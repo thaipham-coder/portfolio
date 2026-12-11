@@ -1,4 +1,4 @@
-import type { Availability, BusyInterval, Slot } from './types';
+import type { Availability, BusyInterval, Slot } from './types.js';
 
 const MINUTE_MS = 60_000;
 

@@ -39,6 +39,8 @@ pnpm install
 pnpm --filter web dev          # http://localhost:3000
 ```
 
+`pnpm --filter web dev` tự chạy `predev` để build các package workspace mà web phụ thuộc (`pnpm --filter "web^..." build`) trước khi mở Next.js: `exports` của các package trỏ vào `dist/` (đã gitignore) nên fresh clone chưa resolve được `@hongthaidotdev/*`. Muốn build riêng từ gốc monorepo: `pnpm --filter "./packages/*" build`.
+
 Kiểm tra chất lượng (đúng lệnh CI chạy):
 
 ```bash

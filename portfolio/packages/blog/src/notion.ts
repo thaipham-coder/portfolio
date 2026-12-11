@@ -1,4 +1,4 @@
-import type { Post, PostStatus } from './types';
+import type { Post, PostStatus } from './types.js';
 
 const NOTION_API_BASE = 'https://api.notion.com/v1';
 const NOTION_VERSION = '2022-06-28';

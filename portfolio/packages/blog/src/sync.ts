@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { Post } from './types';
+import type { Post } from './types.js';
 
 /**
  * Turns arbitrary input into a safe file-name slug: lower-case, every

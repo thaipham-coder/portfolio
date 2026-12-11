@@ -1,8 +1,8 @@
-export { Button } from './components/Button';
-export type { ButtonProps, ButtonVariant } from './components/Button';
-export { Container } from './components/Container';
-export type { ContainerProps } from './components/Container';
-export { ProjectCard } from './components/ProjectCard';
-export type { ProjectCardProps } from './components/ProjectCard';
-export { SectionHeading } from './components/SectionHeading';
-export type { SectionHeadingProps } from './components/SectionHeading';
+export { Button } from './components/Button.js';
+export type { ButtonProps, ButtonVariant } from './components/Button.js';
+export { Container } from './components/Container.js';
+export type { ContainerProps } from './components/Container.js';
+export { ProjectCard } from './components/ProjectCard.js';
+export type { ProjectCardProps } from './components/ProjectCard.js';
+export { SectionHeading } from './components/SectionHeading.js';
+export type { SectionHeadingProps } from './components/SectionHeading.js';

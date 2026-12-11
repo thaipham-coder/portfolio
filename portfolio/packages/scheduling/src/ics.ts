@@ -1,4 +1,4 @@
-import type { Booking } from './calcom';
+import type { Booking } from './calcom.js';
 
 const CRLF = '\r\n';
 const MAX_LINE_LENGTH = 75;
