@@ -14,6 +14,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@hongthaidotdev/blog':
+        specifier: workspace:*
+        version: link:../../packages/blog
       '@hongthaidotdev/scheduling':
         specifier: workspace:*
         version: link:../../packages/scheduling

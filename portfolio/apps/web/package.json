@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@hongthaidotdev/blog": "workspace:*",
     "@hongthaidotdev/scheduling": "workspace:*",
     "@hongthaidotdev/ui": "workspace:*",
     "next": "16.5.1",

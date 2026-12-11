@@ -1,0 +1,19 @@
+{
+  "slug": "hello-world",
+  "title": "Xin chào thế giới",
+  "status": "Published",
+  "tags": ["blog", "gioi-thieu"],
+  "publishedAt": "2026-12-11T00:00:00.000Z",
+  "excerpt": "Bài viết đầu tiên trên blog: vài dòng giới thiệu về trang và những gì tôi sẽ viết ở đây.",
+  "coverR2Url": null,
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Chào mừng bạn đến với blog của Phạm Hồng Thái. Đây là bài viết mẫu được tạo cùng trang blog, nội dung thật sẽ được đồng bộ từ Notion."
+    },
+    {
+      "type": "paragraph",
+      "text": "Tôi sẽ viết về phát triển web, tối ưu hiệu suất, vận hành hạ tầng và cách tôi áp dụng AI/LLM vào công việc hằng ngày."
+    }
+  ]
+}
