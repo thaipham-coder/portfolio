@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const DEMO_PAGE = `import { ProjectCard } from '@hongthaidotdev/ui';
+
+export default function Demo() {
+  return (
+    <main className="mx-auto max-w-3xl p-8">
+      <h1 className="text-2xl font-semibold text-slate-900">UI demo</h1>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <ProjectCard
+          title="Portfolio site"
+          description="A personal site built with Next.js and Tailwind CSS."
+          tags={['next.js', 'tailwind']}
+          href="https://example.com"
+        />
+        <ProjectCard
+          title="Scheduling"
+          description="A booking flow with availability and payments."
+          tags={['react', 'typescript']}
+        />
+      </div>
+    </main>
+  );
+}
+`;
+
+const DEMO_PACKAGE_JSON = `${JSON.stringify(
+  {
+    name: 'ui-demo',
+    private: true,
+    type: 'module',
+    scripts: {
+      dev: 'vite',
+      build: 'vite build',
+    },
+    dependencies: {
+      '@hongthaidotdev/ui': 'latest',
+      react: '^19',
+      'react-dom': '^19',
+    },
+    devDependencies: {
+      '@vitejs/plugin-react': '^5',
+      vite: '^7',
+    },
+  },
+  null,
+  2,
+)}\n`;
+
+const DEMO_README = `# UI demo
+
+Scaffolded by \`ui-demo\` from \`@hongthaidotdev/ui\`.
+
+## Run
+
+\`\`\`bash
+pnpm install && pnpm dev
+\`\`\`
+
+\`demo.tsx\` renders a pair of \`ProjectCard\` components with Tailwind utility classes.
+`;
+
+/**
+ * Scaffolds a runnable demo in `targetDir`: a page using `ProjectCard`, its
+ * package manifest and a README. Purely local: it only writes files with `fs`.
+ */
+export function runDemo(targetDir: string): void {
+  mkdirSync(targetDir, { recursive: true });
+  writeFileSync(join(targetDir, 'demo.tsx'), DEMO_PAGE, 'utf8');
+  writeFileSync(join(targetDir, 'package.json'), DEMO_PACKAGE_JSON, 'utf8');
+  writeFileSync(join(targetDir, 'README.md'), DEMO_README, 'utf8');
+
+  console.log(`UI demo scaffolded in ${targetDir}`);
+  console.log('Next steps:');
+  console.log('  pnpm install && pnpm dev');
+}
+
+/**
+ * True when this module is the process entry point. Both sides are realpathed
+ * so bin shims (symlinks/junctions under `node_modules/.bin`) still match the
+ * module's real location.
+ */
+function isDirectRun(
+  entry: string | undefined = process.argv[1],
+  moduleUrl: string = import.meta.url,
+): boolean {
+  if (!entry) {
+    return false;
+  }
+
+  try {
+    const entryPath = realpathSync(entry);
+    const modulePath = realpathSync(fileURLToPath(moduleUrl));
+    return process.platform === 'win32'
+      ? entryPath.toLowerCase() === modulePath.toLowerCase()
+      : entryPath === modulePath;
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectRun()) {
+  runDemo(process.argv[2] ?? process.cwd());
+}
