@@ -1,4 +1,4 @@
-# Portfolio `phamhongthai.cv`
+﻿# Portfolio `phamhongthai.cv`
 
 Portfolio Next.js cho nhà tuyển dụng: UI kit, blog và lịch đặt chỗ đều là artifact chạy thử được. Monorepo pnpm + Turborepo gồm 3 package publish lên npm (`@hongthaidotdev/ui`, `@hongthaidotdev/blog`, `@hongthaidotdev/scheduling`) và app Next.js tự tiêu thụ chúng.
 
@@ -29,7 +29,7 @@ portfolio/                     # gốc monorepo (mọi lệnh pnpm chạy tại 
 
 ## Yêu cầu
 
-- Node.js 24 (đồng bộ cả CI, sync và release — vitest 5 yêu cầu Node ≥ 22.12).
+- Node.js 26 (đồng bộ cả CI, sync và release).
 - pnpm 9 (`corepack enable && corepack prepare pnpm@9.15.9 --activate`).
 
 ## Cài đặt & chạy
