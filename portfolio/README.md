@@ -29,7 +29,7 @@ portfolio/                     # gốc monorepo (mọi lệnh pnpm chạy tại 
 
 ## Yêu cầu
 
-- Node.js 20+ (CI dùng Node 20 cho app, Node 24 cho sync/release).
+- Node.js 24 (đồng bộ cả CI, sync và release — vitest 5 yêu cầu Node ≥ 22.12).
 - pnpm 9 (`corepack enable && corepack prepare pnpm@9.15.9 --activate`).
 
 ## Cài đặt & chạy
