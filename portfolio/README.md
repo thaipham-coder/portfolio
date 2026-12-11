@@ -47,13 +47,7 @@ Kiểm tra chất lượng (đúng lệnh CI chạy):
 pnpm turbo run lint typecheck test build
 ```
 
-Chạy thử từng package qua CLI (sau khi publish):
-
-```bash
-pnpm dlx @hongthaidotdev/ui demo
-pnpm dlx @hongthaidotdev/blog init
-pnpm dlx @hongthaidotdev/scheduling demo
-```
+> **Không publish npm.** Ba workspace (`ui`, `blog`, `scheduling`) chỉ dùng nội bộ để app build. Website không hiển thị lệnh `pnpm dlx` hay thông tin package đã publish — quyết định ngày 11/12/2026.
 
 ## Biến môi trường
 
@@ -75,10 +69,15 @@ Copy `portfolio/.env.example` thành `apps/web/.env.local` (web app tự nạp) 
 
 ## CI/CD & hạ tầng
 
-- `ci.yml`: push `main` / pull request → `pnpm turbo run lint typecheck test build`.
-- `deploy.yml`: chỉ chạy sau khi CI trên `main` xanh → `vercel deploy --prod`.
-- `sync-blog.yml`: cron 30 phút + chạy tay → PR nội dung blog.
-- `release.yml`: tag `v*` → publish 3 package lên npm.
+Luồng deploy chuẩn (chỉ chạy sau khi CI xanh):
+
+1. `git push origin main` → workflow **CI** (`ci.yml`, job `check`): checkout **v6** (repo SHA-256), pnpm 9, Node **26**, `pnpm install --frozen-lockfile`, rồi `pnpm turbo run lint typecheck test build`.
+2. CI thành công → workflow **Deploy** (`deploy.yml`) chạy qua `workflow_run` với điều kiện `conclusion == 'success'` và `event == 'push'` → `npx vercel deploy --prod --cwd apps/web`.
+3. Deploy cần GitHub **Variables** `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` và **Secret** `VERCEL_TOKEN`.
+4. Vercel Git auto-deploy production phải **tắt** để `deploy.yml` là đường duy nhất lên production.
+5. `sync-blog.yml`: cron 30 phút + chạy tay → PR nội dung blog.
+6. `release.yml`: tag `v*` → publish npm — **hiện không dùng**, đã tạm dừng publish npm.
+
 - **DNS vẫn ở Cloudflare** cho `phamhongthai.cv` (nameserver Cloudflare); không chuyển nameserver sang Vercel. Vercel chỉ nhận domain qua bản ghi DNS.
 - Không hiển thị email/phone trên website; liên hệ qua Cal.com.
 
@@ -88,14 +87,15 @@ Kiểm tra thật ngày **2026-12-11** (PowerShell trên Windows). Chú giải: 
 
 | Kiểm tra | Lệnh | Kết quả thật | Trạng thái |
 |---|---|---|---|
-| DNS apex | `nslookup phamhongthai.cv` | Timeout với resolver nội bộ; hỏi `1.1.1.1`/authoritative: `Name: phamhongthai.cv` nhưng **không có A/AAAA**, chỉ SOA từ `anahi.ns.cloudflare.com`. Domain vẫn do Cloudflare quản lý DNS. | ⏳ chờ trỏ về Vercel |
-| DNS www | `nslookup www.phamhongthai.cv` | `*** can't find www.phamhongthai.cv: Non-existent domain` | ⏳ chờ tạo CNAME |
-| R2 custom domain | `curl.exe -I https://cdn.phamhongthai.cv/blog/hello-world/cover.png` | `HTTP/1.1 404 Not Found` (`Server: cloudflare`) — domain phân giải và phục vụ qua Cloudflare, nhưng chưa có asset tại key này | ⏳ chờ upload asset để xác nhận 200 public read |
-| Prod `/how-it-works` | `curl.exe -I https://phamhongthai.cv/how-it-works` | `curl: (6) Could not resolve host: phamhongthai.cv` | ⏳ chờ deploy |
-| Prod `/book` | `curl.exe -I https://phamhongthai.cv/book` | `curl: (6) Could not resolve host: phamhongthai.cv` | ⏳ chờ deploy |
-| `/book` → `/api/availability` | mở `/book` sau deploy | Chưa kiểm tra được vì site chưa truy cập được | ⏳ chờ deploy |
+| DNS apex | `curl.exe -I https://phamhongthai.cv` | `HTTP/1.1 308` → `Location: https://www.phamhongthai.cv/` (`Server: Vercel`) | ✅ |
+| DNS www | `curl.exe -I https://www.phamhongthai.cv` | `HTTP/1.1 200` | ✅ |
+| R2 custom domain | `curl.exe -I https://cdn.phamhongthai.cv/blog/hello-world/cover.png` | `HTTP/1.1 200`, `image/png`, 70 bytes | ✅ |
+| Prod `/how-it-works` | `curl.exe -I https://www.phamhongthai.cv/how-it-works` | `HTTP/1.1 200`; HTML có "1. Workspace code", không có `pnpm dlx` | ✅ |
+| Prod `/book` | `curl.exe -I https://www.phamhongthai.cv/book` | `HTTP/1.1 200` | ✅ |
+| `/book` → `/api/availability` | `curl.exe "https://www.phamhongthai.cv/api/availability?date=2026-12-12"` | 8 slot `12:00Z–16:00Z` = 19:00–23:00 giờ VN | ✅ |
 
 Ghi chú:
 
-- Bản ghi DNS phải ở chế độ **DNS only** lúc Vercel cấp SSL (sau đó mới cân nhắc proxy). Không thể xác nhận proxy/DNS-only từ ngoài — kiểm tra trong dashboard Cloudflare.
-- Khi các việc trên xong, chạy lại đúng các lệnh trong bảng và đổi ⏳ thành ✅. Mục "Việc của bạn" trong kế hoạch là danh sách gốc các việc cần làm.
+- Publish npm đã **tạm dừng** theo yêu cầu; không tạo tag `v*`, không dùng `NPM_TOKEN`, website không hiển thị lệnh `pnpm dlx`.
+- Bản ghi DNS cần giữ chế độ **DNS only** nếu đổi nameserver/proxy sau này — kiểm tra trong dashboard Cloudflare.
+- Khi thay đổi code, chạy local `pnpm turbo run lint typecheck test build` rồi push `main`; đợi CI xanh rồi Deploy mới là luồng chuẩn.

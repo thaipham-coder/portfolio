@@ -1,0 +1,86 @@
+# Bàn giao dự án — portfolio `phamhongthai.cv`
+
+Cập nhật 11/12/2026. File này dành cho agent hoặc người mới tiếp tay: đọc xong là biết trạng thái, cách chạy, cách deploy và những gì **không được làm lại**.
+
+## 1. Trạng thái production (đã kiểm chứng)
+
+- Website: https://www.phamhongthai.cv (`phamhongthai.cv` → 308 sang `www`).
+- `/`, `/experience`, `/blog`, `/projects/[slug]`, `/book`, `/how-it-works` → 200.
+- `/api/availability?date=YYYY-MM-DD` trả slot 19:00–23:00 giờ VN (Asia/Ho_Chi_Minh).
+- CDN: https://cdn.phamhongthai.cv/blog/hello-world/cover.png → 200 image/png.
+- GitHub: https://github.com/thaipham-coder/portfolio, branch `main`, **object format SHA-256**.
+- Vercel project: `hongthai/portfolio`, Root Directory `portfolio/apps/web`, Node 26.
+- Cal.com event type: `Portfolio chat`, ID `8252731`, 30 phút, mỗi ngày 19:00–23:00.
+- Notion database blog: sync mỗi 30 phút qua workflow, sinh `content/blog/*.json`.
+
+## 2. Cấu trúc
+
+```
+<repo root>/
+├── .github/workflows/       # ci.yml, deploy.yml, sync-blog.yml, release.yml
+├── HANDOFF.md               # file này
+└── portfolio/               # gốc pnpm workspaces
+    ├── apps/web/            # Next.js 16.5.1 (do pnpm create next-app sinh)
+    ├── packages/{ui,blog,scheduling}/
+    ├── content/blog/        # JSON sync từ Notion (commit)
+    ├── config/packages.json
+    ├── scripts/upload-r2.ts
+    └── docs/branch-protection.md
+```
+
+## 3. Lệnh thường dùng
+
+Chạy từ `C:\Users\hongthai\portfolio\portfolio` (gốc monorepo):
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm --filter web dev                       # http://localhost:3000
+pnpm turbo run lint typecheck test build    # đúng lệnh CI chạy
+```
+
+`prebuild` của `apps/web` tự build các workspace dependency (`pnpm --filter "web^..." build`) trước `next build` — **đừng xóa**, nếu không Vercel fresh clone báo `Can't resolve @hongthaidotdev/ui`.
+
+## 4. Luồng CI/CD chuẩn
+
+1. `git push origin main`.
+2. Workflow **CI** (`ci.yml`, job `check`) chạy: `actions/checkout@v6` (bắt buộc vì repo SHA-256; v4 fail), pnpm 9, **Node 26**, `pnpm install --frozen-lockfile`, `pnpm turbo run lint typecheck test build`.
+3. CI xanh → workflow **Deploy** (`deploy.yml`) chạy qua `workflow_run` (`conclusion == success`, `event == push`) → `npx vercel deploy --prod --cwd apps/web`.
+4. Deploy cần: GitHub Secret `VERCEL_TOKEN`; GitHub **Variables** `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; Vercel Project env vars `CALCOM_API_KEY`, `CALCOM_EVENT_TYPE_ID`, `REVALIDATE_SECRET`.
+5. Vercel Git auto-deploy production phải **tắt** để `deploy.yml` là đường duy nhất lên production.
+
+**⚠️ Đang kiểm tra:** workflow Deploy từng fail ở bước Vercel CLI dù CI xanh. Xem mục 7.
+
+## 5. Cấu hình / credentials (không dán vào code hay chat)
+
+| Nơi | Giá trị |
+|---|---|
+| GitHub Secrets | `VERCEL_TOKEN`, `NOTION_TOKEN`, `NOTION_DATABASE_ID`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CALCOM_API_KEY`, `CALCOM_EVENT_TYPE_ID`, `REVALIDATE_SECRET` |
+| GitHub Variables | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` |
+| Vercel Project → Environment Variables (Production) | `CALCOM_API_KEY`, `CALCOM_EVENT_TYPE_ID`, `REVALIDATE_SECRET` |
+| Local `.env` ở gốc monorepo (đã gitignore) | `R2_*`, `R2_BUCKET=phamhongthai-assets` dùng cho `scripts/upload-r2.ts` |
+| Cal.com API | `cal-api-version: 2026-06-12`; endpoints `GET /v2/slots?format=range`, `POST /v2/bookings` |
+
+## 6. Quyết định đã chốt — KHÔNG làm lại
+
+- **Không publish npm.** Workspace `ui/blog/scheduling` chỉ dùng nội bộ. Không tạo tag `v*`, không cần `NPM_TOKEN`, không hiển thị lệnh `pnpm dlx` hay thông tin package trên website. Workflow `release.yml` giữ lại nhưng không dùng.
+- Không hiển thị **email/phone** trên website; liên hệ qua Cal.com.
+- Giờ làm việc: **mỗi ngày 19:00–23:00**, slot 30p, buffer 15p — phải khớp giữa `apps/web/src/config/availability.ts` và Cal.com.
+- Domain DNS vẫn ở Cloudflare; không chuyển nameserver sang Vercel; bản ghi để **DNS only** lúc cấp SSL.
+- Repo SHA-256: clone bằng `git clone`, không `git init` mặc định; mọi workflow dùng `actions/checkout@v6`.
+- Next.js 16.5.1: `apps/web/AGENTS.md` được `next dev` tạo lại tự động — đừng xóa. Đọc guide trong `node_modules/next/dist/docs/` trước khi sửa API Next.
+
+## 7. Công việc đang mở
+
+- Workflow **Deploy** đang fail ở bước `vercel deploy` dù CI xanh. Kiểm tra giá trị 2 GitHub Variables so với file `repo.json` local (xem `C:\Users\hongthai\portfolio\.vercel\repo.json`): `orgId`, `id`. Nếu đúng mà vẫn lỗi, đọc log bước Deploy trong tab Actions của repo và dán lỗi để xử lý tiếp.
+- Tùy chọn: public Notion view (`Share → Publish to web`, link `*.notion.site`) để thay link nội bộ trên `/how-it-works`; bật branch protection `main` yêu cầu check `CI`.
+
+## 8. Kiểm tra sau mỗi thay đổi
+
+```powershell
+cd C:\Users\hongthai\portfolio\portfolio
+pnpm turbo run lint typecheck test build
+git -C C:\Users\hongthai\portfolio status --short
+curl.exe -I https://www.phamhongthai.cv/how-it-works
+curl.exe "https://www.phamhongthai.cv/api/availability?date=2026-12-12"
+curl.exe -I https://cdn.phamhongthai.cv/blog/hello-world/cover.png
+```
