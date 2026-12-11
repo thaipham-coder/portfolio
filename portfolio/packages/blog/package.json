@@ -16,7 +16,8 @@
   "scripts": {
     "test": "vitest run",
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "sync": "node bin/sync.ts"
   },
   "devDependencies": {
     "@types/node": "^26",

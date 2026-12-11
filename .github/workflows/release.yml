@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  # Required for npm trusted publishing (OIDC). Prefer it over NPM_TOKEN:
+  # configure the trusted publisher on npmjs.com for this repository.
+  id-token: write
+
+defaults:
+  run:
+    working-directory: portfolio
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: portfolio/pnpm-lock.yaml
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply package names from config/packages.json
+        run: node scripts/apply-package-names.mjs
+
+      - name: Build packages
+        run: pnpm turbo run build
+
+      - name: Publish the 3 packages to npm
+        # Trusted publishing (id-token) is preferred. NODE_AUTH_TOKEN is only a
+        # fallback: NPM_TOKEN may not exist yet, in which case npm uses the OIDC
+        # exchange configured on npmjs.com. --no-git-checks is needed because
+        # apply-package-names rewrites package.json files before publishing.
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: pnpm -r publish --access public --provenance --no-git-checks

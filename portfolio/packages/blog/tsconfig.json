@@ -4,6 +4,7 @@
     "incremental": false,
     "module": "esnext",
     "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
     "types": ["node"]
   },
   "include": ["src", "bin", "tests"]

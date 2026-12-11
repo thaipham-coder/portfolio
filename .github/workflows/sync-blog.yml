@@ -1,0 +1,54 @@
+name: Sync blog
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-blog
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: portfolio
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: portfolio/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync Published posts from Notion
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+        run: pnpm --filter @hongthaidotdev/blog sync
+
+      - name: Open pull request with the synced content
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "content: sync blog posts from Notion"
+          title: "content: sync blog posts from Notion"
+          body: Automated sync of Published posts from the Notion blog database.
+          branch: blog-sync
+          base: main
+          delete-branch: true
+          add-paths: portfolio/content/blog
