@@ -3,31 +3,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import HomePage from "@/app/page";
 import ExperiencePage from "@/app/experience/page";
 import ProjectPage, { generateStaticParams } from "@/app/projects/[slug]/page";
-import { SkillDemo } from "@/components/SkillDemo";
 import { profile } from "@/data/profile";
 
-const REPO_URL = "https://github.com/thaipham-coder/portfolio";
-
 afterEach(cleanup);
-
-describe("SkillDemo", () => {
-  it("renders the UI demo command and the source link", () => {
-    const sourceHref = `${REPO_URL}/tree/main/portfolio/packages/ui`;
-
-    render(
-      <SkillDemo
-        command="pnpm dlx @hongthaidotdev/ui demo"
-        label="UI kit"
-        sourceHref={sourceHref}
-      />,
-    );
-
-    expect(screen.getByText("pnpm dlx @hongthaidotdev/ui demo")).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: /source/i }).getAttribute("href"),
-    ).toBe(sourceHref);
-  });
-});
 
 describe("HomePage", () => {
   it("renders the hero from profile", () => {
@@ -47,14 +25,10 @@ describe("HomePage", () => {
     }
   });
 
-  it("renders the three runnable demo commands", () => {
+  it("does not advertise unpublished npm packages", () => {
     render(<HomePage />);
 
-    expect(screen.getByText("pnpm dlx @hongthaidotdev/ui demo")).toBeTruthy();
-    expect(screen.getByText("pnpm dlx @hongthaidotdev/blog init")).toBeTruthy();
-    expect(
-      screen.getByText("pnpm dlx @hongthaidotdev/scheduling demo"),
-    ).toBeTruthy();
+    expect(document.body.textContent ?? "").not.toContain("pnpm dlx");
   });
 });
 

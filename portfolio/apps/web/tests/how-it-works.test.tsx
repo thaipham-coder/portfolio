@@ -7,14 +7,13 @@ const REPO_URL = "https://github.com/thaipham-coder/portfolio";
 afterEach(cleanup);
 
 describe("HowItWorksPage", () => {
-  it("renders the three runnable package commands", () => {
+  it("describes the pipelines without advertising npm publishing", () => {
     render(<HowItWorksPage />);
 
-    expect(screen.getByText("pnpm dlx @hongthaidotdev/ui demo")).toBeTruthy();
-    expect(screen.getByText("pnpm dlx @hongthaidotdev/blog init")).toBeTruthy();
-    expect(
-      screen.getByText("pnpm dlx @hongthaidotdev/scheduling demo"),
-    ).toBeTruthy();
+    const text = document.body.textContent ?? "";
+    expect(text).not.toContain("pnpm dlx");
+    expect(text).not.toContain("publish lên npm");
+    expect(text).toContain("Workspace code");
   });
 
   it("names the services behind the four pipelines", () => {

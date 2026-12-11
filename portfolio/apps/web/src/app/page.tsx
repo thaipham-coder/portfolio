@@ -1,27 +1,5 @@
 import { Button, ProjectCard, SectionHeading } from "@hongthaidotdev/ui";
-import packages from "../../../../config/packages.json";
-import { SkillDemo } from "../components/SkillDemo";
 import { profile } from "../data/profile";
-
-const REPO_URL = "https://github.com/thaipham-coder/portfolio";
-
-const demos = [
-  {
-    label: "UI kit",
-    command: `pnpm dlx ${packages.scope}/${packages.names.ui} demo`,
-    packageSlug: packages.names.ui,
-  },
-  {
-    label: "Blog pipeline",
-    command: `pnpm dlx ${packages.scope}/${packages.names.blog} init`,
-    packageSlug: packages.names.blog,
-  },
-  {
-    label: "Scheduling",
-    command: `pnpm dlx ${packages.scope}/${packages.names.scheduling} demo`,
-    packageSlug: packages.names.scheduling,
-  },
-];
 
 export default function Home() {
   return (
@@ -61,24 +39,6 @@ export default function Home() {
               description={project.description}
               tags={project.tags}
               href={`/projects/${project.slug}`}
-            />
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <SectionHeading
-          eyebrow="Chạy thử"
-          title="Ba package, ba lệnh chạy thử"
-          description="Mỗi package đều có CLI demo: chạy lệnh để scaffold một ví dụ tối thiểu ngay trong máy bạn."
-        />
-        <div className="mt-8 grid gap-4 sm:grid-cols-3">
-          {demos.map((demo) => (
-            <SkillDemo
-              key={demo.packageSlug}
-              label={demo.label}
-              command={demo.command}
-              sourceHref={`${REPO_URL}/tree/main/portfolio/packages/${demo.packageSlug}`}
             />
           ))}
         </div>
