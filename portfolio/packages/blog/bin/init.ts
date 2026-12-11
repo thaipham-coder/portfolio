@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ENV_EXAMPLE = `# Notion blog sync configuration.
@@ -32,7 +32,44 @@ export function runInit(targetDir: string): void {
   });
 }
 
-const invokedPath = process.argv[1] ? resolve(process.argv[1]) : '';
-if (invokedPath && invokedPath === fileURLToPath(import.meta.url)) {
-  runInit(process.argv[2] ?? process.cwd());
+/**
+ * Resolves the scaffold target from CLI arguments. A leading `init` token is
+ * a subcommand, not a directory: `blog-init` and `blog-init init` both target
+ * the current directory, while `blog-init init somewhere` and
+ * `blog-init somewhere` target `somewhere`.
+ */
+export function resolveTargetDir(args: string[], cwd: string = process.cwd()): string {
+  const [first, second] = args;
+  if (first === 'init') {
+    return second ?? cwd;
+  }
+  return first ?? cwd;
+}
+
+/**
+ * True when this module is the process entry point. Both sides are realpathed
+ * so bin shims (symlinks/junctions under `node_modules/.bin`) still match the
+ * module's real location.
+ */
+export function isDirectRun(
+  entry: string | undefined = process.argv[1],
+  moduleUrl: string = import.meta.url,
+): boolean {
+  if (!entry) {
+    return false;
+  }
+
+  try {
+    const entryPath = realpathSync(entry);
+    const modulePath = realpathSync(fileURLToPath(moduleUrl));
+    return process.platform === 'win32'
+      ? entryPath.toLowerCase() === modulePath.toLowerCase()
+      : entryPath === modulePath;
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectRun()) {
+  runInit(resolveTargetDir(process.argv.slice(2)));
 }
