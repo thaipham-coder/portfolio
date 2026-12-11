@@ -2,7 +2,7 @@
 
 import { startTransition, useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import type { Booking, Slot } from "@hongthaidotdev/scheduling";
+import type { Booking, Slot } from "@thaipham-coder/scheduling";
 import { availability } from "@/config/availability";
 
 const TIME_FORMAT = new Intl.DateTimeFormat("vi-VN", {

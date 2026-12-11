@@ -3,7 +3,7 @@ import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DEMO_PAGE = `import { ProjectCard } from '@hongthaidotdev/ui';
+const DEMO_PAGE = `import { ProjectCard } from '@thaipham-coder/ui';
 
 export default function Demo() {
   return (
@@ -37,7 +37,7 @@ const DEMO_PACKAGE_JSON = `${JSON.stringify(
       build: 'vite build',
     },
     dependencies: {
-      '@hongthaidotdev/ui': 'latest',
+      '@thaipham-coder/ui': 'latest',
       react: '^19',
       'react-dom': '^19',
     },
@@ -92,7 +92,7 @@ export default defineConfig({
 
 const DEMO_README = `# UI demo
 
-Scaffolded by \`ui-demo\` from \`@hongthaidotdev/ui\`.
+Scaffolded by \`ui-demo\` from \`@thaipham-coder/ui\`.
 
 ## Run
 

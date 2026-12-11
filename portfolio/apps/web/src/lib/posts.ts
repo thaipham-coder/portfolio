@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import type { Post } from "@hongthaidotdev/blog";
+import type { Post } from "@thaipham-coder/blog";
 
 /**
  * Next runs from `apps/web`, so the synced blog content lives two levels up

@@ -1,4 +1,4 @@
-import { Button, ProjectCard, SectionHeading } from "@hongthaidotdev/ui";
+import { Button, ProjectCard, SectionHeading } from "@thaipham-coder/ui";
 import { profile } from "../data/profile";
 
 export default function Home() {

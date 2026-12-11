@@ -17,13 +17,13 @@ importers:
 
   apps/web:
     dependencies:
-      '@hongthaidotdev/blog':
+      '@thaipham-coder/blog':
         specifier: workspace:*
         version: link:../../packages/blog
-      '@hongthaidotdev/scheduling':
+      '@thaipham-coder/scheduling':
         specifier: workspace:*
         version: link:../../packages/scheduling
-      '@hongthaidotdev/ui':
+      '@thaipham-coder/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       next:

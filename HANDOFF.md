@@ -38,7 +38,7 @@ pnpm --filter web dev                       # http://localhost:3000
 pnpm turbo run lint typecheck test build    # đúng lệnh CI chạy
 ```
 
-`prebuild` của `apps/web` tự build các workspace dependency (`pnpm --filter "web^..." build`) trước `next build` — **đừng xóa**, nếu không Vercel fresh clone báo `Can't resolve @hongthaidotdev/ui`.
+`prebuild` của `apps/web` tự build các workspace dependency (`pnpm --filter "web^..." build`) trước `next build` — **đừng xóa**, nếu không Vercel fresh clone báo `Can't resolve @thaipham-coder/ui`.
 
 ## 4. Luồng CI/CD chuẩn
 
@@ -62,7 +62,7 @@ pnpm turbo run lint typecheck test build    # đúng lệnh CI chạy
 
 ## 6. Quyết định đã chốt — KHÔNG làm lại
 
-- **Không publish npm.** Workspace `ui/blog/scheduling` chỉ dùng nội bộ. Không tạo tag `v*`, không cần `NPM_TOKEN`, không hiển thị lệnh `pnpm dlx` hay thông tin package trên website. Workflow `release.yml` giữ lại nhưng không dùng.
+- **Chưa publish.** Workspace `ui/blog/scheduling` hiện chỉ dùng nội bộ; không tạo tag `v*`, website không hiển thị `pnpm dlx`. Khi publish, dùng **GitHub Packages** theo https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry : scope `@thaipham-coder` (trùng account GitHub), registry `https://npm.pkg.github.com`, `publishConfig` trong từng package.json, `GITHUB_TOKEN` + quyền `packages: write`. Không dùng npmjs.org hay `NPM_TOKEN`.
 - Không hiển thị **email/phone** trên website; liên hệ qua Cal.com.
 - Giờ làm việc: **mỗi ngày 19:00–23:00**, slot 30p, buffer 15p — phải khớp giữa `apps/web/src/config/availability.ts` và Cal.com.
 - Domain DNS vẫn ở Cloudflare; không chuyển nameserver sang Vercel; bản ghi để **DNS only** lúc cấp SSL.

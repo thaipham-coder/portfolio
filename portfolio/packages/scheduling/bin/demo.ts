@@ -3,7 +3,7 @@ import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DEMO_SCRIPT = `import { generateSlots, toIcs } from '@hongthaidotdev/scheduling';
+const DEMO_SCRIPT = `import { generateSlots, toIcs } from '@thaipham-coder/scheduling';
 
 const availability = {
   timezone: 'America/New_York',
@@ -52,7 +52,7 @@ const DEMO_PACKAGE_JSON = `${JSON.stringify(
       demo: 'tsx demo.ts',
     },
     dependencies: {
-      '@hongthaidotdev/scheduling': 'latest',
+      '@thaipham-coder/scheduling': 'latest',
     },
     devDependencies: {
       tsx: '^4',
@@ -64,12 +64,12 @@ const DEMO_PACKAGE_JSON = `${JSON.stringify(
 
 const DEMO_README = `# Scheduling demo
 
-Scaffolded by \`scheduling-demo\` from \`@hongthaidotdev/scheduling\`.
+Scaffolded by \`scheduling-demo\` from \`@thaipham-coder/scheduling\`.
 
 ## Create the demo
 
 \`\`\`bash
-pnpm dlx @hongthaidotdev/scheduling demo
+pnpm dlx @thaipham-coder/scheduling demo
 \`\`\`
 
 ## Run

@@ -12,9 +12,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hongthaidotdev/blog": "workspace:*",
-    "@hongthaidotdev/scheduling": "workspace:*",
-    "@hongthaidotdev/ui": "workspace:*",
+    "@thaipham-coder/blog": "workspace:*",
+    "@thaipham-coder/scheduling": "workspace:*",
+    "@thaipham-coder/ui": "workspace:*",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"

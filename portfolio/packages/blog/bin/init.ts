@@ -12,7 +12,7 @@ NOTION_DATABASE_ID=
 const SETUP_COMMANDS = [
   'pnpm install',
   'cp notion-sync.example.env .env',
-  'pnpm --filter @hongthaidotdev/blog sync',
+  'pnpm --filter @thaipham-coder/blog sync',
 ];
 
 /**

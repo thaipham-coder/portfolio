@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { createBooking } = vi.hoisted(() => ({ createBooking: vi.fn() }));
 
-vi.mock("@hongthaidotdev/scheduling", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@hongthaidotdev/scheduling")>();
+vi.mock("@thaipham-coder/scheduling", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@thaipham-coder/scheduling")>();
   return { ...actual, createBooking };
 });
 
-import { BookingError } from "@hongthaidotdev/scheduling";
+import { BookingError } from "@thaipham-coder/scheduling";
 import { GET } from "@/app/api/availability/route";
 import { POST } from "@/app/api/book/route";
 

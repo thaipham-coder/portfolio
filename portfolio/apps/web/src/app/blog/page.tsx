@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
-import { SectionHeading } from "@hongthaidotdev/ui";
+import { SectionHeading } from "@thaipham-coder/ui";
 import { getAllPosts } from "@/lib/posts";
 
 export const metadata: Metadata = {

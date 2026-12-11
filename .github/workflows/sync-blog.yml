@@ -1,4 +1,4 @@
-﻿name: Sync blog
+name: Sync blog
 
 on:
   schedule:
@@ -40,7 +40,7 @@ jobs:
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
-        run: pnpm --filter @hongthaidotdev/blog sync
+        run: pnpm --filter @thaipham-coder/blog sync
 
       - name: Open pull request with the synced content
         uses: peter-evans/create-pull-request@v7

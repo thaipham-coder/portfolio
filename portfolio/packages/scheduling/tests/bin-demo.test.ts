@@ -37,11 +37,11 @@ describe('runDemo', () => {
     expect(demo).toContain('toIcs');
 
     const manifest = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf8'));
-    expect(manifest.dependencies['@hongthaidotdev/scheduling']).toBeTruthy();
+    expect(manifest.dependencies['@thaipham-coder/scheduling']).toBeTruthy();
     expect(manifest.scripts.demo).toBeTruthy();
 
     const readme = readFileSync(join(targetDir, 'README.md'), 'utf8');
-    expect(readme).toContain('pnpm dlx @hongthaidotdev/scheduling demo');
+    expect(readme).toContain('pnpm dlx @thaipham-coder/scheduling demo');
 
     const output = log.mock.calls.flat().join('\n');
     expect(output).toContain('pnpm install && pnpm demo');

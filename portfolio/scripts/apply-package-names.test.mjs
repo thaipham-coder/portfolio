@@ -30,7 +30,7 @@ test('applyPackageNames writes names from config and rewrites web specifiers', (
     writeJson(join(tmp, 'apps', 'web', 'package.json'), {
       name: 'web',
       dependencies: {
-        '@hongthaidotdev/ui': 'workspace:*',
+        '@thaipham-coder/ui': 'workspace:*',
       },
     });
 

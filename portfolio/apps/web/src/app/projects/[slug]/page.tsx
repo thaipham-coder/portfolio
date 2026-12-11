@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Button } from "@hongthaidotdev/ui";
+import { Button } from "@thaipham-coder/ui";
 import { profile } from "../../../data/profile";
 
 export function generateStaticParams() {

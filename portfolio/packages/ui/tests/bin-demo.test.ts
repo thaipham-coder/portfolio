@@ -39,7 +39,7 @@ describe('runDemo', () => {
     expect(manifest.scripts.dev).toBeTruthy();
 
     const readme = readFileSync(join(targetDir, 'README.md'), 'utf8');
-    expect(readme).toContain('@hongthaidotdev/ui');
+    expect(readme).toContain('@thaipham-coder/ui');
 
     const output = log.mock.calls.flat().join('\n');
     expect(output).toContain('pnpm install && pnpm dev');

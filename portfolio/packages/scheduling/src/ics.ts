@@ -52,7 +52,7 @@ export function toIcs(booking: Booking, summary = 'Portfolio chat'): string {
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${escapeText(booking.id)}@hongthaidotdev`,
+    `UID:${escapeText(booking.id)}@thaipham-coder`,
     `DTSTAMP:${formatUtcDate(new Date().toISOString())}`,
     `DTSTART:${formatUtcDate(booking.start)}`,
     `DTEND:${formatUtcDate(booking.end)}`,

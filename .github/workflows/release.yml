@@ -1,4 +1,4 @@
-﻿name: Release
+name: Release
 
 on:
   push:
@@ -6,9 +6,7 @@ on:
 
 permissions:
   contents: read
-  # Required for npm trusted publishing (OIDC). Prefer it over NPM_TOKEN:
-  # configure the trusted publisher on npmjs.com for this repository.
-  id-token: write
+  packages: write
 
 defaults:
   run:
@@ -29,7 +27,7 @@ jobs:
           node-version: 26
           cache: pnpm
           cache-dependency-path: portfolio/pnpm-lock.yaml
-          registry-url: https://registry.npmjs.org
+          registry-url: https://npm.pkg.github.com
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -40,11 +38,11 @@ jobs:
       - name: Build packages
         run: pnpm turbo run build
 
-      - name: Publish the 3 packages to npm
-        # Trusted publishing (id-token) is preferred. NODE_AUTH_TOKEN is only a
-        # fallback: NPM_TOKEN may not exist yet, in which case npm uses the OIDC
-        # exchange configured on npmjs.com. --no-git-checks is needed because
-        # apply-package-names rewrites package.json files before publishing.
+      # GitHub Packages (https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry)
+      # - scope must match the GitHub account: @thaipham-coder
+      # - authentication uses GITHUB_TOKEN with packages: write
+      # - registry is configured by publishConfig in each package.json
+      - name: Publish the 3 packages to GitHub Packages
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: pnpm -r publish --access public --provenance --no-git-checks
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm -r publish --access public --no-git-checks

@@ -1,6 +1,6 @@
-﻿# Portfolio `phamhongthai.cv`
+# Portfolio `phamhongthai.cv`
 
-Portfolio Next.js cho nhà tuyển dụng: UI kit, blog và lịch đặt chỗ đều là artifact chạy thử được. Monorepo pnpm + Turborepo gồm 3 package publish lên npm (`@hongthaidotdev/ui`, `@hongthaidotdev/blog`, `@hongthaidotdev/scheduling`) và app Next.js tự tiêu thụ chúng.
+Portfolio Next.js cho nhà tuyển dụng: UI kit, blog và lịch đặt chỗ đều là artifact chạy thử được. Monorepo pnpm + Turborepo gồm 3 workspace (`@thaipham-coder/ui`, `@thaipham-coder/blog`, `@thaipham-coder/scheduling`) và app Next.js tự tiêu thụ chúng. Khi publish thì dùng **GitHub Packages**, không phải npmjs.org.
 
 ## Tài liệu
 
@@ -39,7 +39,7 @@ pnpm install
 pnpm --filter web dev          # http://localhost:3000
 ```
 
-`pnpm --filter web dev` tự chạy `predev` để build các package workspace mà web phụ thuộc (`pnpm --filter "web^..." build`) trước khi mở Next.js: `exports` của các package trỏ vào `dist/` (đã gitignore) nên fresh clone chưa resolve được `@hongthaidotdev/*`. Muốn build riêng từ gốc monorepo: `pnpm --filter "./packages/*" build`.
+`pnpm --filter web dev` tự chạy `predev` để build các package workspace mà web phụ thuộc (`pnpm --filter "web^..." build`) trước khi mở Next.js: `exports` của các package trỏ vào `dist/` (đã gitignore) nên fresh clone chưa resolve được `@thaipham-coder/*`. Muốn build riêng từ gốc monorepo: `pnpm --filter "./packages/*" build`.
 
 Kiểm tra chất lượng (đúng lệnh CI chạy):
 
@@ -47,7 +47,7 @@ Kiểm tra chất lượng (đúng lệnh CI chạy):
 pnpm turbo run lint typecheck test build
 ```
 
-> **Không publish npm.** Ba workspace (`ui`, `blog`, `scheduling`) chỉ dùng nội bộ để app build. Website không hiển thị lệnh `pnpm dlx` hay thông tin package đã publish — quyết định ngày 11/12/2026.
+> **Chưa publish.** Ba workspace (`ui`, `blog`, `scheduling`) hiện chỉ dùng nội bộ để app build. Website không hiển thị lệnh `pnpm dlx` hay thông tin package. Khi publish, làm theo [GitHub Packages npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry): scope `@thaipham-coder`, registry `https://npm.pkg.github.com`, xác thực bằng `GITHUB_TOKEN` có quyền `packages: write`.
 
 ## Biến môi trường
 
@@ -63,7 +63,7 @@ Copy `portfolio/.env.example` thành `apps/web/.env.local` (web app tự nạp) 
 
 ## Blog, asset & đặt lịch
 
-- **Blog (Notion):** Notion database là nguồn chân lý. Sync thủ công từ gốc monorepo: `node --env-file=.env packages/blog/bin/sync.ts` sinh `content/blog/*.json` (hoặc `pnpm --filter @hongthaidotdev/blog sync` nếu đã export biến môi trường). Workflow `sync-blog.yml` chạy mỗi 30 phút và mở PR với nội dung đã sync. App đọc JSON lúc build, cache `hours` (`cacheComponents`), có thể làm mới on-demand qua `POST /api/revalidate` (header `x-revalidate-secret`).
+- **Blog (Notion):** Notion database là nguồn chân lý. Sync thủ công từ gốc monorepo: `node --env-file=.env packages/blog/bin/sync.ts` sinh `content/blog/*.json` (hoặc `pnpm --filter @thaipham-coder/blog sync` nếu đã export biến môi trường). Workflow `sync-blog.yml` chạy mỗi 30 phút và mở PR với nội dung đã sync. App đọc JSON lúc build, cache `hours` (`cacheComponents`), có thể làm mới on-demand qua `POST /api/revalidate` (header `x-revalidate-secret`).
 - **Asset (Cloudflare R2):** `node --env-file=.env scripts/upload-r2.ts <slug> <file>` upload lên bucket `phamhongthai-assets`, phục vụ công khai qua `https://cdn.phamhongthai.cv` (đã cấu hình trong `apps/web/next.config.ts`).
 - **Đặt lịch (Cal.com):** `/book` gọi `/api/availability` và `/api/book`; Cal.com là nguồn chân lý cho slot trống và xử lý booking thật, sau đó trả file `.ics`.
 
@@ -76,7 +76,7 @@ Luồng deploy chuẩn (chỉ chạy sau khi CI xanh):
 3. Deploy cần GitHub **Variables** `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` và **Secret** `VERCEL_TOKEN`.
 4. Vercel Git auto-deploy production phải **tắt** để `deploy.yml` là đường duy nhất lên production.
 5. `sync-blog.yml`: cron 30 phút + chạy tay → PR nội dung blog.
-6. `release.yml`: tag `v*` → publish npm — **hiện không dùng**, đã tạm dừng publish npm.
+6. `release.yml`: tag `v*` → publish 3 package lên **GitHub Packages** (`packages: write`, `NODE_AUTH_TOKEN: GITHUB_TOKEN`, `publishConfig.registry`). **Chưa kích hoạt** — chưa tạo tag.
 
 - **DNS vẫn ở Cloudflare** cho `phamhongthai.cv` (nameserver Cloudflare); không chuyển nameserver sang Vercel. Vercel chỉ nhận domain qua bản ghi DNS.
 - Không hiển thị email/phone trên website; liên hệ qua Cal.com.
@@ -96,6 +96,6 @@ Kiểm tra thật ngày **2026-12-11** (PowerShell trên Windows). Chú giải: 
 
 Ghi chú:
 
-- Publish npm đã **tạm dừng** theo yêu cầu; không tạo tag `v*`, không dùng `NPM_TOKEN`, website không hiển thị lệnh `pnpm dlx`.
+- Chưa publish: không tạo tag `v*`, website không hiển thị lệnh `pnpm dlx`. Không dùng npmjs.org/`NPM_TOKEN` — luồng publish là GitHub Packages.
 - Bản ghi DNS cần giữ chế độ **DNS only** nếu đổi nameserver/proxy sau này — kiểm tra trong dashboard Cloudflare.
 - Khi thay đổi code, chạy local `pnpm turbo run lint typecheck test build` rồi push `main`; đợi CI xanh rồi Deploy mới là luồng chuẩn.

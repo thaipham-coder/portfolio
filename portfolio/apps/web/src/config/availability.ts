@@ -1,4 +1,4 @@
-import type { Availability } from "@hongthaidotdev/scheduling";
+import type { Availability } from "@thaipham-coder/scheduling";
 
 /**
  * Working hours rendered on the site and used to configure the Cal.com

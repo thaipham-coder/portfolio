@@ -1,4 +1,4 @@
-import { generateSlots, type Slot } from "@hongthaidotdev/scheduling";
+import { generateSlots, type Slot } from "@thaipham-coder/scheduling";
 import { availability } from "@/config/availability";
 
 const CALCOM_SLOTS_URL = "https://api.cal.com/v2/slots";

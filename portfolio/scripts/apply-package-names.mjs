@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /** Scope used before names are applied; config/packages.json is the source of truth. */
-const DEFAULT_SCOPE = '@hongthaidotdev';
+const DEFAULT_SCOPE = '@thaipham-coder';
 
 const DEPENDENCY_FIELDS = [
   'dependencies',
@@ -23,7 +23,7 @@ function writeJson(filePath, value) {
 /**
  * Applies package names from config/packages.json:
  * - sets `name` to `@<scope>/<name>` for the ui, blog and scheduling packages
- * - rewrites `@hongthaidotdev/*` specifiers in apps/web/package.json to `@<scope>/*`
+ * - rewrites `@thaipham-coder/*` specifiers in apps/web/package.json to `@<scope>/*`
  *
  * @param {string} rootDir monorepo root (the directory containing config/)
  */

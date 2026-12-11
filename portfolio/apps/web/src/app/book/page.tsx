@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SectionHeading } from "@hongthaidotdev/ui";
+import { SectionHeading } from "@thaipham-coder/ui";
 import { BookingForm } from "@/components/BookingForm";
 import { availability } from "@/config/availability";
 

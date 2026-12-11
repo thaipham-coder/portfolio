@@ -1,5 +1,5 @@
 {
-  "name": "@hongthaidotdev/scheduling",
+  "name": "@thaipham-coder/scheduling",
   "version": "0.1.0",
   "type": "module",
   "main": "./dist/src/index.js",
@@ -22,5 +22,9 @@
     "@types/node": "^26",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "repository": "https://github.com/thaipham-coder/portfolio.git",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
   }
 }

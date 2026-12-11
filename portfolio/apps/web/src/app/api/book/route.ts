@@ -1,5 +1,5 @@
-import { BookingError, createBooking, toIcs } from "@hongthaidotdev/scheduling";
-import type { BookingInput } from "@hongthaidotdev/scheduling";
+import { BookingError, createBooking, toIcs } from "@thaipham-coder/scheduling";
+import type { BookingInput } from "@thaipham-coder/scheduling";
 
 interface BookRequestBody {
   slotStart?: unknown;
