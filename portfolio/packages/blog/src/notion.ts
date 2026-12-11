@@ -37,6 +37,8 @@ interface NotionPage {
 
 interface NotionQueryResponse {
   results?: NotionPage[];
+  has_more?: boolean;
+  next_cursor?: string | null;
 }
 
 function readProperty(page: NotionPage, name: string): NotionProperty | undefined {
@@ -90,24 +92,34 @@ export async function fetchPublishedPosts({
   token,
   databaseId,
 }: FetchPublishedPostsInput): Promise<Post[]> {
-  const response = await fetch(`${NOTION_API_BASE}/databases/${databaseId}/query`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Notion-Version': NOTION_VERSION,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ page_size: 100 }),
-  });
+  const results: NotionPage[] = [];
+  let cursor: string | null = null;
 
-  if (!response.ok) {
-    throw new Error(
-      `Notion query failed (${response.status} ${response.statusText}) for database ${databaseId}`,
-    );
-  }
+  do {
+    const body: { page_size: number; start_cursor?: string } = { page_size: 100 };
+    if (cursor) body.start_cursor = cursor;
 
-  const data = (await response.json()) as NotionQueryResponse;
-  const results = Array.isArray(data.results) ? data.results : [];
+    const response = await fetch(`${NOTION_API_BASE}/databases/${databaseId}/query`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Notion-Version': NOTION_VERSION,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `Notion query failed (${response.status} ${response.statusText}) for database ${databaseId}`,
+      );
+    }
+
+    const data = (await response.json()) as NotionQueryResponse;
+    if (Array.isArray(data.results)) results.push(...data.results);
+
+    cursor = data.has_more && data.next_cursor ? data.next_cursor : null;
+  } while (cursor);
 
   return results
     .map(mapPageToPost)

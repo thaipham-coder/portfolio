@@ -29,7 +29,7 @@ export async function writePosts(posts: Post[], outDir: string): Promise<string[
     }
 
     const filePath = join(outDir, `${slug}.json`);
-    await writeFile(filePath, `${JSON.stringify(post, null, 2)}\n`, 'utf8');
+    await writeFile(filePath, `${JSON.stringify({ ...post, slug }, null, 2)}\n`, 'utf8');
     written.push(filePath);
   }
 

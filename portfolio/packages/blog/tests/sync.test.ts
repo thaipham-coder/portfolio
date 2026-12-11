@@ -184,6 +184,83 @@ describe('fetchPublishedPosts', () => {
       'Notion-Version': '2022-06-28',
     });
   });
+
+  it('follows has_more/next_cursor and keeps Published posts from every page', async () => {
+    const responses = [
+      {
+        object: 'list',
+        results: [
+          pageFixture({
+            id: 'page-a',
+            title: 'Page A',
+            slug: 'page-a',
+            status: 'Published',
+            tags: [],
+            publishedAt: null,
+            excerpt: '',
+            cover: null,
+          }),
+        ],
+        has_more: true,
+        next_cursor: 'cursor-2',
+      },
+      {
+        object: 'list',
+        results: [
+          pageFixture({
+            id: 'page-b',
+            title: 'Draft B',
+            slug: 'draft-b',
+            status: 'Draft',
+            tags: [],
+            publishedAt: null,
+            excerpt: '',
+            cover: null,
+          }),
+          pageFixture({
+            id: 'page-c',
+            title: 'Page C',
+            slug: 'page-c',
+            status: 'Published',
+            tags: [],
+            publishedAt: null,
+            excerpt: '',
+            cover: null,
+          }),
+        ],
+        has_more: false,
+        next_cursor: null,
+      },
+    ];
+
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, _init?: RequestInit): Promise<Response> => {
+        const url =
+          typeof input === 'string'
+            ? input
+            : input instanceof URL
+              ? input.href
+              : input.url;
+        if (url !== NOTION_QUERY_URL) throw new Error(`Unexpected fetch: ${url}`);
+
+        const response = responses.shift();
+        if (!response) throw new Error('Unexpected extra fetch');
+
+        return new Response(JSON.stringify(response), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      },
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const posts = await fetchPublishedPosts({ token: 'secret-token', databaseId: 'db-123' });
+
+    expect(posts.map((post) => post.slug)).toEqual(['page-a', 'page-c']);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const secondBody = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+    expect(secondBody.start_cursor).toBe('cursor-2');
+  });
 });
 
 describe('sanitizeSlug', () => {
@@ -228,6 +305,7 @@ describe('writePosts', () => {
 
       const traversal = JSON.parse(await readFile(join(outDir, 'etc-passwd.json'), 'utf8'));
       expect(traversal.title).toBe('Traversal');
+      expect(traversal.slug).toBe('etc-passwd');
     } finally {
       await rm(outDir, { recursive: true, force: true });
     }
