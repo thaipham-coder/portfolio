@@ -2,8 +2,12 @@
   "name": "@hongthaidotdev/blog",
   "version": "0.1.0",
   "type": "module",
+  "bin": {
+    "blog-init": "./dist/bin/init.js"
+  },
   "scripts": {
     "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
