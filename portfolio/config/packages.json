@@ -1,0 +1,8 @@
+{
+  "scope": "@hongthaidotdev",
+  "names": {
+    "ui": "ui",
+    "blog": "blog",
+    "scheduling": "scheduling"
+  }
+}
