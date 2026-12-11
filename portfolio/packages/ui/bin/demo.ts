@@ -50,6 +50,46 @@ const DEMO_PACKAGE_JSON = `${JSON.stringify(
   2,
 )}\n`;
 
+const DEMO_INDEX_HTML = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UI demo</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/main.tsx"></script>
+  </body>
+</html>
+`;
+
+const DEMO_ENTRY = `import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+
+import Demo from './demo';
+
+const rootElement = document.getElementById('root');
+
+if (!rootElement) {
+  throw new Error('Root element #root not found');
+}
+
+createRoot(rootElement).render(
+  <StrictMode>
+    <Demo />
+  </StrictMode>,
+);
+`;
+
+const DEMO_VITE_CONFIG = `import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [react()],
+});
+`;
+
 const DEMO_README = `# UI demo
 
 Scaffolded by \`ui-demo\` from \`@hongthaidotdev/ui\`.
@@ -60,16 +100,20 @@ Scaffolded by \`ui-demo\` from \`@hongthaidotdev/ui\`.
 pnpm install && pnpm dev
 \`\`\`
 
-\`demo.tsx\` renders a pair of \`ProjectCard\` components with Tailwind utility classes.
+\`main.tsx\` mounts \`demo.tsx\`, which renders a pair of \`ProjectCard\` components with Tailwind utility classes.
 `;
 
 /**
- * Scaffolds a runnable demo in `targetDir`: a page using `ProjectCard`, its
- * package manifest and a README. Purely local: it only writes files with `fs`.
+ * Scaffolds a runnable demo in `targetDir`: a page using `ProjectCard`, the
+ * Vite entry (HTML, React mount and config), its package manifest and a README.
+ * Purely local: it only writes files with `fs`.
  */
 export function runDemo(targetDir: string): void {
   mkdirSync(targetDir, { recursive: true });
   writeFileSync(join(targetDir, 'demo.tsx'), DEMO_PAGE, 'utf8');
+  writeFileSync(join(targetDir, 'main.tsx'), DEMO_ENTRY, 'utf8');
+  writeFileSync(join(targetDir, 'index.html'), DEMO_INDEX_HTML, 'utf8');
+  writeFileSync(join(targetDir, 'vite.config.ts'), DEMO_VITE_CONFIG, 'utf8');
   writeFileSync(join(targetDir, 'package.json'), DEMO_PACKAGE_JSON, 'utf8');
   writeFileSync(join(targetDir, 'README.md'), DEMO_README, 'utf8');
 

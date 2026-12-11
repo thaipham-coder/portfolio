@@ -45,6 +45,32 @@ describe('runDemo', () => {
     expect(output).toContain('pnpm install && pnpm dev');
   });
 
+  it('scaffolds a runnable Vite entry: index.html, main.tsx and vite.config.ts', () => {
+    const targetDir = makeTempDir();
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    runDemo(targetDir);
+
+    expect(existsSync(join(targetDir, 'index.html'))).toBe(true);
+    expect(existsSync(join(targetDir, 'main.tsx'))).toBe(true);
+    expect(existsSync(join(targetDir, 'vite.config.ts'))).toBe(true);
+
+    const html = readFileSync(join(targetDir, 'index.html'), 'utf8');
+    expect(html).toContain('id="root"');
+    expect(html).toContain('src="/main.tsx"');
+
+    const main = readFileSync(join(targetDir, 'main.tsx'), 'utf8');
+    expect(main).toContain("from 'react'");
+    expect(main).toContain("from 'react-dom/client'");
+    expect(main).toContain("from './demo'");
+    expect(main).toContain('createRoot');
+    expect(main).toContain('<Demo />');
+
+    const viteConfig = readFileSync(join(targetDir, 'vite.config.ts'), 'utf8');
+    expect(viteConfig).toContain("from '@vitejs/plugin-react'");
+    expect(viteConfig).toContain('react()');
+  });
+
   it('creates the target directory when it does not exist yet', () => {
     const targetDir = join(makeTempDir(), 'nested', 'demo');
     vi.spyOn(console, 'log').mockImplementation(() => {});
