@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 /** Scope used before names are applied; config/packages.json is the source of truth. */
 const DEFAULT_SCOPE = '@hongthaidotdev';
@@ -57,6 +58,8 @@ export function applyPackageNames(rootDir) {
   writeJson(webPackageJsonPath, webPackageJson);
 }
 
-if (import.meta.main) {
+const invokedScript = process.argv[1] ? pathToFileURL(resolve(process.argv[1])).href : '';
+
+if (invokedScript === import.meta.url) {
   applyPackageNames(process.cwd());
 }
