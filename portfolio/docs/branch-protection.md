@@ -13,6 +13,13 @@ The `main` branch should only receive changes that passed CI. Configure this in 
 
 Branch protection is a second layer of safety, not the main gate. The primary deploy gate is the `workflow_run` trigger in `.github/workflows/deploy.yml`: production deploys only run after the **CI** workflow on `main` completes with `conclusion == 'success'`. If the Branch protection section is not available in the GitHub UI (or a required-check name cannot be found), it can be skipped without blocking the plan.
 
+## Vercel setup
+
+The deploy workflow runs in CI without a local `.vercel/project.json`, so it needs these repository settings (GitHub: **Settings → Secrets and variables → Actions**):
+
+- Secret `VERCEL_TOKEN`.
+- Variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (copy them from `.vercel/project.json` after running `vercel link` locally, or from the Vercel project settings). Without them the Vercel CLI cannot tell which project to deploy.
+
 ## Notes
 
 - This repository uses the **SHA-256** Git object format. Some older GitHub features and third-party tools do not support SHA-256 repositories; branch protection is not affected, but keep it in mind when enabling other integrations.
