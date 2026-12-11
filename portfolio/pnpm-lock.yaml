@@ -61,6 +61,18 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0))
 
+  packages/scheduling:
+    devDependencies:
+      '@types/node':
+        specifier: ^26
+        version: 26.6.12
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0))
+
   packages/ui:
     devDependencies:
       '@types/node':
