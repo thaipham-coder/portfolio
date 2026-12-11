@@ -55,7 +55,7 @@ pnpm dlx @hongthaidotdev/scheduling demo
 
 ## Biến môi trường
 
-Copy `portfolio/.env.example` thành `apps/web/.env.local` (cho web app) hoặc `.env` (cho script), rồi điền giá trị. **Không commit giá trị thật** — `.env` và `.env.*` đã bị `.gitignore` chặn, chỉ `.env.example` được track.
+Copy `portfolio/.env.example` thành `apps/web/.env.local` (web app tự nạp) hoặc `.env` ở gốc monorepo cho các script, rồi điền giá trị. Script **không tự đọc** `.env`: nạp bằng `node --env-file=.env ...` (Node ≥ 20.6) hoặc export biến trong shell trước khi chạy. **Không commit giá trị thật** — `.env` và `.env.*` đã bị `.gitignore` chặn, chỉ `.env.example` được track.
 
 | Biến | Dùng ở đâu |
 |---|---|
@@ -67,8 +67,8 @@ Copy `portfolio/.env.example` thành `apps/web/.env.local` (cho web app) hoặc 
 
 ## Blog, asset & đặt lịch
 
-- **Blog (Notion):** Notion database là nguồn chân lý. `pnpm --filter @hongthaidotdev/blog sync` sinh `content/blog/*.json`; workflow `sync-blog.yml` chạy mỗi 30 phút và mở PR với nội dung đã sync. App đọc JSON lúc build, cache `hours` (`cacheComponents`), có thể làm mới on-demand qua `POST /api/revalidate` (header `x-revalidate-secret`).
-- **Asset (Cloudflare R2):** `node scripts/upload-r2.ts <slug> <file>` upload lên bucket `phamhongthai-assets`, phục vụ công khai qua `https://cdn.phamhongthai.cv` (đã cấu hình trong `apps/web/next.config.ts`).
+- **Blog (Notion):** Notion database là nguồn chân lý. Sync thủ công từ gốc monorepo: `node --env-file=.env packages/blog/bin/sync.ts` sinh `content/blog/*.json` (hoặc `pnpm --filter @hongthaidotdev/blog sync` nếu đã export biến môi trường). Workflow `sync-blog.yml` chạy mỗi 30 phút và mở PR với nội dung đã sync. App đọc JSON lúc build, cache `hours` (`cacheComponents`), có thể làm mới on-demand qua `POST /api/revalidate` (header `x-revalidate-secret`).
+- **Asset (Cloudflare R2):** `node --env-file=.env scripts/upload-r2.ts <slug> <file>` upload lên bucket `phamhongthai-assets`, phục vụ công khai qua `https://cdn.phamhongthai.cv` (đã cấu hình trong `apps/web/next.config.ts`).
 - **Đặt lịch (Cal.com):** `/book` gọi `/api/availability` và `/api/book`; Cal.com là nguồn chân lý cho slot trống và xử lý booking thật, sau đó trả file `.ics`.
 
 ## CI/CD & hạ tầng
