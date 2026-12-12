@@ -8,11 +8,17 @@
   --foreground: #0f172a;
   --primary: #059669;
   --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
   --muted: #f1f5f9;
   --muted-foreground: #475569;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
   --border: #e2e8f0;
+  --input: #e2e8f0;
   --ring: #059669;
   --radius: 0.625rem;
+  --radius-md: calc(var(--radius) - 2px);
 }
 
 @theme inline {
@@ -20,9 +26,15 @@
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
+  --color-input: var(--input);
   --color-ring: var(--ring);
   --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
 }
