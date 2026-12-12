@@ -1,6 +1,7 @@
 'use client';
 
 import { createAgent } from '@ui-sdk/react/agent';
+import { requestConfirmation } from './confirm';
 import { classify } from './policy';
 
 export type Agent = ReturnType<typeof createAgent>;
@@ -23,8 +24,7 @@ export function getAgent(): Agent {
       const decision = classify(step);
       if (decision === 'allow') return true;
       if (decision === 'deny') return false;
-      // TODO(task-12): show the confirmation dialog and return the person's answer.
-      return false;
+      return requestConfirmation(step);
     },
   });
 
