@@ -1,7 +1,9 @@
 "use client";
 
 import { startTransition, useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { Slot } from "@thaipham-coder/scheduling";
+import { BookingAgentControl } from "@/agent/primitives/booking-control";
 import { BookingForm, todayInTimeZone } from "@/components/BookingForm";
 import type { BookingDraft } from "@/components/BookingForm";
 
@@ -14,6 +16,7 @@ const EMPTY_DRAFT: BookingDraft = {
 };
 
 export function BookingSection() {
+  const router = useRouter();
   const [draft, setDraft] = useState<BookingDraft>(EMPTY_DRAFT);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(true);
@@ -24,6 +27,13 @@ export function BookingSection() {
     setDraft((current) => ({ ...current, slotStart: null }));
     setRefreshKey((key) => key + 1);
   }, []);
+
+  const openBooking = useCallback(() => {
+    router.push("/book");
+    document
+      .querySelector('[data-slot="booking"]')
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [router]);
 
   // The current date is read after mount: Next.js cannot prerender `new Date()`.
   useEffect(() => {
@@ -69,13 +79,20 @@ export function BookingSection() {
   }, [draft.date, refreshKey]);
 
   return (
-    <BookingForm
+    <BookingAgentControl
       value={draft}
-      onValueChange={setDraft}
       slots={slots}
-      slotsLoading={slotsLoading}
-      slotsError={slotsError}
-      refresh={refresh}
-    />
+      onValueChange={setDraft}
+      onOpen={openBooking}
+    >
+      <BookingForm
+        value={draft}
+        onValueChange={setDraft}
+        slots={slots}
+        slotsLoading={slotsLoading}
+        slotsError={slotsError}
+        refresh={refresh}
+      />
+    </BookingAgentControl>
   );
 }

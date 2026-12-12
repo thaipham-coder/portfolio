@@ -3,6 +3,12 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { BookingForm } from "@/components/BookingForm";
 import { BookingSection } from "@/components/booking-section";
 
+// BookingSection uses the app router to navigate for an agent's `open` action;
+// jsdom renders it without a router, so provide the one method it calls.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 const SLOT = {
   start: "2026-12-14T12:00:00.000Z",
   end: "2026-12-14T12:30:00.000Z",
