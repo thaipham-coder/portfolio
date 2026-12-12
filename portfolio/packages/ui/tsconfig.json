@@ -5,7 +5,10 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "types": ["node"]
+    "types": ["node"],
+    "paths": {
+      "@thaipham-coder/ui/*": ["./src/*"]
+    }
   },
   "include": ["src", "bin", "tests"]
 }
