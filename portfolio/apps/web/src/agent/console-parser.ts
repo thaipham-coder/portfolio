@@ -117,6 +117,11 @@ function parseBook(input: string, action: string | undefined): ConsoleCommand {
     });
   }
 
+  if (action === 'open' || action === 'close') {
+    if (tail(input, 3)) return fail(`/act book ${action} không nhận tham số`);
+    return act({ ref: BOOKING_REF, action });
+  }
+
   if (action === 'submit') {
     if (tail(input, 3)) return fail('/act book submit không nhận tham số');
     return act({ ref: BOOKING_SUBMIT_REF, action: 'submit' });

@@ -37,6 +37,7 @@ const HELP = [
   '/act filter <tag>',
   '/act book date YYYY-MM-DD',
   '/act book time HH:mm',
+  '/act book open|close',
   '/act book name|email|notes <text>',
   '/act book submit',
   '/help — danh sách lệnh',

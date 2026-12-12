@@ -27,6 +27,8 @@ describe('parseConsoleCommand', () => {
       '/act book time 19:00',
       { kind: 'act', steps: [{ ref: 'Đặt lịch', action: 'setTime', args: ['19:00'] }] },
     ],
+    ['/act book open', { kind: 'act', steps: [{ ref: 'Đặt lịch', action: 'open' }] }],
+    ['/act book close', { kind: 'act', steps: [{ ref: 'Đặt lịch', action: 'close' }] }],
     ['/act book submit', { kind: 'act', steps: [{ ref: 'booking-submit', action: 'submit' }] }],
   ])('%s', (input, expected) => {
     expect(parseConsoleCommand(input)).toMatchObject(expected);
@@ -50,6 +52,7 @@ describe('parseConsoleCommand', () => {
     expect(parseConsoleCommand('/act').kind).toBe('error');
     expect(parseConsoleCommand('/act book date 15-12-2026').kind).toBe('error');
     expect(parseConsoleCommand('/act book time 7pm').kind).toBe('error');
+    expect(parseConsoleCommand('/act book open now').kind).toBe('error');
     expect(() => parseConsoleCommand('/act book')).not.toThrow();
   });
 });
