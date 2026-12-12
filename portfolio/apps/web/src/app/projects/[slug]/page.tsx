@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@thaipham-coder/ui/components/button";
 import { profile } from "../../../data/profile";
@@ -59,7 +60,7 @@ export default async function ProjectPage({
         {project.body}
       </p>
       <div className="flex flex-wrap gap-3">
-        <Button render={<a href="/" />} nativeButton={false}>Về trang chủ</Button>
+        <Button render={<Link href="/" />} nativeButton={false}>Về trang chủ</Button>
         <Button render={<a href="/experience" />} nativeButton={false} variant="ghost">
           Kinh nghiệm
         </Button>
