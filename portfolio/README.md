@@ -47,7 +47,7 @@ Kiểm tra chất lượng (đúng lệnh CI chạy):
 pnpm turbo run lint typecheck test build
 ```
 
-> **Chưa publish.** Ba workspace (`ui`, `blog`, `scheduling`) hiện chỉ dùng nội bộ để app build. Website không hiển thị lệnh `pnpm dlx` hay thông tin package. Khi publish, làm theo [GitHub Packages npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry): scope `@thaipham-coder`, registry `https://npm.pkg.github.com`, xác thực bằng `GITHUB_TOKEN` có quyền `packages: write`.
+> **Đã publish `v0.1.0` lên GitHub Packages.** Ba workspace (`ui`, `blog`, `scheduling`) cũng dùng nội bộ để app build. Website không hiển thị lệnh `pnpm dlx` hay thông tin package. Luồng publish theo [GitHub Packages npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry): scope `@thaipham-coder`, registry `https://npm.pkg.github.com`, `GITHUB_TOKEN` + `packages: write`. Để publish version mới: tăng `version` trong 3 package.json rồi push tag `v...`.
 
 ## Biến môi trường
 

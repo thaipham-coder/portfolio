@@ -62,7 +62,7 @@ pnpm turbo run lint typecheck test build    # đúng lệnh CI chạy
 
 ## 6. Quyết định đã chốt — KHÔNG làm lại
 
-- **Chưa publish.** Workspace `ui/blog/scheduling` hiện chỉ dùng nội bộ; không tạo tag `v*`, website không hiển thị `pnpm dlx`. Khi publish, dùng **GitHub Packages** theo https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry : scope `@thaipham-coder` (trùng account GitHub), registry `https://npm.pkg.github.com`, `publishConfig` trong từng package.json, `GITHUB_TOKEN` + quyền `packages: write`. Không dùng npmjs.org hay `NPM_TOKEN`.
+- **Đã publish.** Tag `v0.1.0` đã push; workflow `release.yml` publish 3 package `@thaipham-coder/{ui,blog,scheduling}@0.1.0` lên **GitHub Packages** (liên kết repo `portfolio`). Theo https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry : scope trùng account GitHub, registry `https://npm.pkg.github.com`, `publishConfig`, `GITHUB_TOKEN` + `packages: write`. Không dùng npmjs.org/`NPM_TOKEN`. Website vẫn **không hiển thị** lệnh `pnpm dlx`.
 - Không hiển thị **email/phone** trên website; liên hệ qua Cal.com.
 - Giờ làm việc: **mỗi ngày 19:00–23:00**, slot 30p, buffer 15p — phải khớp giữa `apps/web/src/config/availability.ts` và Cal.com.
 - Domain DNS vẫn ở Cloudflare; không chuyển nameserver sang Vercel; bản ghi để **DNS only** lúc cấp SSL.
@@ -71,8 +71,9 @@ pnpm turbo run lint typecheck test build    # đúng lệnh CI chạy
 
 ## 7. Công việc đang mở
 
-- Đã xử lý xong lỗi Deploy: Vercel CLI tự nối Root Directory `portfolio/apps/web` vào `working-directory`, gây path nhân đôi. Workflow giờ chạy `vercel deploy` từ **repo root** (`${{ github.workspace }}`) → CI + Deploy đều `success` tại `af38776`. Không còn việc mở bắt buộc.
-- Tùy chọn: public Notion view (`Share → Publish to web`, link `*.notion.site`) để thay link nội bộ trên `/how-it-works`; bật branch protection `main` yêu cầu check `CI`.
+- Đã xử lý xong lỗi Deploy: Vercel CLI tự nối Root Directory `portfolio/apps/web` vào `working-directory`, gây path nhân đôi. Workflow giờ chạy `vercel deploy` từ **repo root** (`${{ github.workspace }}`) → CI + Deploy đều `success` tại `af38776`.
+- **Đã xong:** publish GitHub Packages `v0.1.0` (Release success); branch protection `main` với required check `check` (xác nhận trong Edit rule).
+- Còn tùy chọn: public Notion view (`Share → Publish to web`, link `*.notion.site`) để thay link nội bộ trên `/how-it-works` — cần bạn cung cấp link vì Notion tự mở app desktop.
 
 ## 8. Kiểm tra sau mỗi thay đổi
 
