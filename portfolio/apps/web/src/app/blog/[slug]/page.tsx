@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cacheLife } from "next/cache";
-import { Button } from "@thaipham-coder/ui/components/Button";
+import { Button } from "@thaipham-coder/ui/components/button";
 import { getAllPosts, getPostBySlug } from "@/lib/posts";
 
 export function generateStaticParams() {
@@ -97,8 +97,8 @@ export default async function BlogPostPage({
         </div>
       ) : null}
       <div className="flex flex-wrap gap-3">
-        <Button href="/blog">Tất cả bài viết</Button>
-        <Button href="/" variant="ghost">
+        <Button render={<a href="/blog" />} nativeButton={false}>Tất cả bài viết</Button>
+        <Button render={<a href="/" />} nativeButton={false} variant="ghost">
           Về trang chủ
         </Button>
       </div>

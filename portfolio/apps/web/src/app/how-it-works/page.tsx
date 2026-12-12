@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Button } from "@thaipham-coder/ui/components/Button";
+import { Button } from "@thaipham-coder/ui/components/button";
 import { SectionHeading } from "@thaipham-coder/ui/components/SectionHeading";
 import { profile } from "../../data/profile";
 
@@ -119,7 +119,7 @@ export default function HowItWorksPage() {
       </section>
 
       <div>
-        <Button href={REPO_URL} variant="ghost">
+        <Button render={<a href={REPO_URL} />} nativeButton={false} variant="ghost">
           Xem toàn bộ source trên GitHub
         </Button>
       </div>

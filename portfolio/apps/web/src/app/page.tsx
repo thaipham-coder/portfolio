@@ -1,4 +1,4 @@
-import { Button } from "@thaipham-coder/ui/components/Button";
+import { Button } from "@thaipham-coder/ui/components/button";
 import { ProjectCard } from "@thaipham-coder/ui/components/ProjectCard";
 import { SectionHeading } from "@thaipham-coder/ui/components/SectionHeading";
 import { profile } from "../data/profile";
@@ -20,8 +20,8 @@ export default function Home() {
           {profile.location} · {profile.timezone}
         </p>
         <div className="flex flex-wrap gap-3">
-          <Button href="/experience">Kinh nghiệm</Button>
-          <Button href="/book" variant="ghost">
+          <Button render={<a href="/experience" />} nativeButton={false}>Kinh nghiệm</Button>
+          <Button render={<a href="/book" />} nativeButton={false} variant="ghost">
             Đặt lịch trò chuyện
           </Button>
         </div>

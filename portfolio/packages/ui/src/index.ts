@@ -1,8 +1,23 @@
-export { Button } from './components/Button.js';
-export type { ButtonProps, ButtonVariant } from './components/Button.js';
+export { Button, buttonVariants } from './components/button.js';
 export { Container } from './components/Container.js';
 export type { ContainerProps } from './components/Container.js';
+export {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+  FieldTitle,
+} from './components/field.js';
+export { Input } from './components/input.js';
+export { Label } from './components/label.js';
 export { ProjectCard } from './components/ProjectCard.js';
 export type { ProjectCardProps } from './components/ProjectCard.js';
 export { SectionHeading } from './components/SectionHeading.js';
 export type { SectionHeadingProps } from './components/SectionHeading.js';
+export { Separator } from './components/separator.js';
+export { Textarea } from './components/textarea.js';
