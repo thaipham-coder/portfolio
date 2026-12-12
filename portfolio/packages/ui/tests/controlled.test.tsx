@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Input, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from '../src';
+import { Dialog, Input, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from '../src';
 
 afterEach(cleanup);
 
@@ -25,6 +25,21 @@ describe('controlled inputs', () => {
     fireEvent.click(screen.getByRole('switch'));
     expect(onCheckedChange).toHaveBeenCalledWith(true, expect.anything());
     expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('Dialog: controlled open, đóng không tự đổi khi parent giữ open', () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog open onOpenChange={onOpenChange}>
+        <Dialog.Content aria-describedby={undefined}>
+          <Dialog.Title>Xác nhận</Dialog.Title>
+          <Dialog.Close>Đóng</Dialog.Close>
+        </Dialog.Content>
+      </Dialog>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
   it('Tabs: controlled value', () => {
