@@ -3,6 +3,8 @@
 /* Tailwind v4 phải quét component nằm ngoài app. */
 @source "../";
 
+@custom-variant dark (&:is(.dark *));
+
 :root {
   --background: #ffffff;
   --foreground: #0f172a;
@@ -25,6 +27,17 @@
   --ring: #059669;
   --radius: 0.625rem;
   --radius-md: calc(var(--radius) - 2px);
+}
+
+.dark {
+  --background: #0b1220;
+  --foreground: #e2e8f0;
+  --primary: #34d399;
+  --primary-foreground: #052e22;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --border: #1e293b;
+  --ring: #34d399;
 }
 
 @theme inline {

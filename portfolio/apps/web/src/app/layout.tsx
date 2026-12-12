@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Container } from "@thaipham-coder/ui/components/Container";
+import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeToggle } from "@/components/theme-toggle";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -35,28 +37,34 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="vi"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
-        <header className="border-b border-slate-200">
-          <Container>
-            <nav
-              aria-label="Điều hướng chính"
-              className="flex flex-wrap items-center gap-x-6 gap-y-2 py-4 text-sm font-medium"
-            >
-              {NAV_ITEMS.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="text-slate-600 transition-colors hover:text-emerald-700"
+        <ThemeProvider>
+          <header className="border-b border-border">
+            <Container>
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
+                <nav
+                  aria-label="Điều hướng chính"
+                  className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium"
                 >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </Container>
-        </header>
-        <Container className="flex flex-1 flex-col">{children}</Container>
+                  {NAV_ITEMS.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="text-muted-foreground transition-colors hover:text-primary"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </nav>
+                <ThemeToggle />
+              </div>
+            </Container>
+          </header>
+          <Container className="flex flex-1 flex-col">{children}</Container>
+        </ThemeProvider>
       </body>
     </html>
   );
