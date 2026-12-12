@@ -1,7 +1,6 @@
 import { Button } from "@thaipham-coder/ui/components/button";
-import { ProjectCard } from "@thaipham-coder/ui/components/ProjectCard";
-import { SectionHeading } from "@thaipham-coder/ui/components/SectionHeading";
 import { profile } from "../data/profile";
+import { ProjectsSection } from "../components/projects-section";
 
 export default function Home() {
   return (
@@ -27,24 +26,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section>
-        <SectionHeading
-          eyebrow="Dự án"
-          title="Sản phẩm & dự án"
-          description="Những dự án tôi đã xây và vận hành, từ nền tảng thương mại điện tử đến ứng dụng AI/LLM nội bộ."
-        />
-        <div className="mt-8 grid gap-6 sm:grid-cols-2">
-          {profile.projects.map((project) => (
-            <ProjectCard
-              key={project.slug}
-              title={project.title}
-              description={project.description}
-              tags={project.tags}
-              href={`/projects/${project.slug}`}
-            />
-          ))}
-        </div>
-      </section>
+      <ProjectsSection projects={profile.projects} />
     </div>
   );
 }
