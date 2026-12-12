@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Container } from "@thaipham-coder/ui/components/Container";
 import { ConfirmProvider } from "@/agent/confirm";
+import { WebMcpRegistrar } from "@/agent/register-webmcp";
 import { AgentConsole } from "@/components/agent-console";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </Container>
             </header>
             <Container className="flex flex-1 flex-col">{children}</Container>
+            <WebMcpRegistrar />
             <AgentConsole />
           </ConfirmProvider>
         </ThemeProvider>
