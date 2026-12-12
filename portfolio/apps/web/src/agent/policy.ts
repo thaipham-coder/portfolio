@@ -1,0 +1,41 @@
+export interface AgentStepView {
+  component?: string;
+  action: string;
+  confirm?: string;
+}
+
+export type PolicyDecision = 'allow' | 'confirm' | 'deny';
+
+interface PolicyRule {
+  component: string;
+  action: string;
+  decision: Exclude<PolicyDecision, 'deny'>;
+}
+
+const RULES: readonly PolicyRule[] = [
+  { component: 'theme', action: 'setValue', decision: 'allow' },
+  { component: 'project-filter', action: 'clear', decision: 'allow' },
+  { component: 'booking', action: 'setTime', decision: 'allow' },
+  { component: 'booking-submit', action: 'submit', decision: 'confirm' },
+];
+
+/**
+ * Guardrail policy for agent steps (design §7.3).
+ *
+ * - `expect` is always allowed: it only observes, it never changes the page.
+ * - An explicit `confirm` on the step upgrades any other rule to `confirm`.
+ * - Everything unmatched is denied.
+ */
+export function classify(step: AgentStepView): PolicyDecision {
+  if (step.action === 'expect') return 'allow';
+  if (step.confirm) return 'confirm';
+
+  const rule = RULES.find(
+    (candidate) => candidate.component === step.component && candidate.action === step.action,
+  );
+  return rule?.decision ?? 'deny';
+}
+
+export function webmcpAllow(step: AgentStepView): boolean {
+  return classify(step) === 'allow';
+}
