@@ -110,6 +110,7 @@ export function BookingAgentControl({
   return (
     <parts.Root
       aria-label="Đặt lịch"
+      data-agent-anchor="booking"
       value={value}
       slots={slots}
       onValueChange={onValueChange}

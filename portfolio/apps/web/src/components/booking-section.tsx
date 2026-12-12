@@ -31,7 +31,7 @@ export function BookingSection() {
   const openBooking = useCallback(() => {
     router.push("/book");
     document
-      .querySelector('[data-slot="booking"]')
+      .querySelector('[data-agent-anchor="booking"]')
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [router]);
 
