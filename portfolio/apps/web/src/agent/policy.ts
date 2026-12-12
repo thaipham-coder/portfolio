@@ -15,7 +15,14 @@ interface PolicyRule {
 const RULES: readonly PolicyRule[] = [
   { component: 'theme', action: 'setValue', decision: 'allow' },
   { component: 'project-filter', action: 'clear', decision: 'allow' },
+  { component: 'project-filter', action: 'setValue', decision: 'allow' },
+  { component: 'booking', action: 'open', decision: 'allow' },
+  { component: 'booking', action: 'close', decision: 'allow' },
   { component: 'booking', action: 'setTime', decision: 'allow' },
+  { component: 'booking', action: 'setDate', decision: 'allow' },
+  { component: 'booking', action: 'setName', decision: 'allow' },
+  { component: 'booking', action: 'setEmail', decision: 'allow' },
+  { component: 'booking', action: 'setNotes', decision: 'allow' },
   { component: 'booking-submit', action: 'submit', decision: 'confirm' },
 ];
 
