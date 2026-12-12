@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Input, Textarea } from '../src';
+import { Input, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from '../src';
 
 afterEach(cleanup);
 
@@ -17,5 +17,26 @@ describe('controlled inputs', () => {
   it('Textarea: nhận value từ ngoài', () => {
     render(<Textarea aria-label="Ghi chú" value="giữ" onChange={() => {}} />);
     expect((screen.getByLabelText('Ghi chú') as HTMLTextAreaElement).value).toBe('giữ');
+  });
+
+  it('Switch: controlled checked + onCheckedChange', () => {
+    const onCheckedChange = vi.fn();
+    render(<Switch aria-label="Tối" checked={false} onCheckedChange={onCheckedChange} />);
+    fireEvent.click(screen.getByRole('switch'));
+    expect(onCheckedChange).toHaveBeenCalledWith(true, expect.anything());
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('Tabs: controlled value', () => {
+    const onValueChange = vi.fn();
+    render(
+      <Tabs value="a" onValueChange={onValueChange}>
+        <TabsList><TabsTrigger value="a">A</TabsTrigger><TabsTrigger value="b">B</TabsTrigger></TabsList>
+        <TabsContent value="a">Nội dung A</TabsContent>
+      </Tabs>,
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'B' }));
+    expect(onValueChange).toHaveBeenCalledWith('b', expect.anything());
+    expect(screen.getByText('Nội dung A')).toBeTruthy();
   });
 });

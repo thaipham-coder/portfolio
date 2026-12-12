@@ -19,5 +19,19 @@ export { ProjectCard } from './components/ProjectCard.js';
 export type { ProjectCardProps } from './components/ProjectCard.js';
 export { SectionHeading } from './components/SectionHeading.js';
 export type { SectionHeadingProps } from './components/SectionHeading.js';
+export {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectScrollDownButton,
+  SelectScrollUpButton,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from './components/select.js';
 export { Separator } from './components/separator.js';
+export { Switch } from './components/switch.js';
+export { Tabs, TabsContent, TabsList, TabsTrigger, tabsListVariants } from './components/tabs.js';
 export { Textarea } from './components/textarea.js';
