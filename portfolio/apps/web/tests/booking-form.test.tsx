@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { BookingForm } from "@/components/BookingForm";
+import { BookingSection } from "@/components/booking-section";
 
 const SLOT = {
   start: "2026-12-14T12:00:00.000Z",
@@ -45,8 +46,21 @@ afterEach(() => {
 });
 
 describe("BookingForm", () => {
+  it("prefill từ ngoài và báo thay đổi qua onValueChange", () => {
+    const onValueChange = vi.fn();
+    render(
+      <BookingForm
+        value={{ date: "2026-12-14", slotStart: null, name: "A", email: "a@example.com", notes: "" }}
+        onValueChange={onValueChange}
+      />,
+    );
+    expect((screen.getByLabelText("Tên") as HTMLInputElement).value).toBe("A");
+    fireEvent.change(screen.getByLabelText("Tên"), { target: { value: "B" } });
+    expect(onValueChange).toHaveBeenCalledWith(expect.objectContaining({ name: "B" }));
+  });
+
   it("shows the conflict message when the slot was just booked", async () => {
-    render(<BookingForm />);
+    render(<BookingSection />);
 
     fireEvent.click(await screen.findByRole("button", { name: "19:00" }));
     fireEvent.change(screen.getByLabelText("Tên"), { target: { value: "Nguyễn Văn A" } });
