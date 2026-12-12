@@ -35,7 +35,7 @@ const RULES: readonly PolicyRule[] = [
  */
 export function classify(step: AgentStepView): PolicyDecision {
   if (step.action === 'expect') return 'allow';
-  if (step.confirm) return 'confirm';
+  if (step.confirm !== undefined) return 'confirm';
 
   const rule = RULES.find(
     (candidate) => candidate.component === step.component && candidate.action === step.action,

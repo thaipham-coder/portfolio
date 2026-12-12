@@ -16,6 +16,7 @@ describe('classify', () => {
     [{ component: 'booking', action: 'setNotes' }, 'allow'],
     [{ component: 'booking-submit', action: 'submit' }, 'confirm'],
     [{ component: 'theme', action: 'setValue', confirm: 'Chắc chưa?' }, 'confirm'],
+    [{ component: 'theme', action: 'setValue', confirm: '' }, 'confirm'],
     [{ component: 'booking', action: 'submit' }, 'deny'],
     [{ component: 'booking', action: 'submit', confirm: 'Xác nhận' }, 'confirm'],
     [{ action: 'expect', confirm: 'Chắc chưa?' }, 'allow'],
