@@ -19,7 +19,7 @@
   },
   "scripts": {
     "test": "vitest run",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/rewrite-dist-imports.mjs packages/ui/dist",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
