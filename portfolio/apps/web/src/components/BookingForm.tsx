@@ -159,9 +159,9 @@ export function BookingForm() {
     const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
 
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
-        <h2 className="text-lg font-semibold text-emerald-900">Đã đặt lịch thành công</h2>
-        <p className="mt-2 text-sm text-emerald-800">
+      <div className="rounded-2xl border border-primary/20 bg-primary/10 p-6">
+        <h2 className="text-lg font-semibold text-primary">Đã đặt lịch thành công</h2>
+        <p className="mt-2 text-sm text-primary">
           {formatDay(booking.start.slice(0, 10))} · {formatTime(booking.start)} - {formatTime(booking.end)} (
           {availability.timezone})
         </p>
@@ -169,7 +169,7 @@ export function BookingForm() {
           <p className="mt-2 text-sm">
             <a
               href={booking.meetingUrl}
-              className="font-medium text-emerald-700 underline"
+              className="font-medium text-primary underline"
               target="_blank"
               rel="noreferrer"
             >
@@ -181,14 +181,14 @@ export function BookingForm() {
           <a
             href={icsHref}
             download="booking.ics"
-            className="inline-flex items-center rounded-full bg-slate-900 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-700"
+            className="inline-flex items-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Tải file .ics
           </a>
           <button
             type="button"
             onClick={() => setConfirmation(null)}
-            className="inline-flex items-center rounded-full border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-100"
+            className="inline-flex items-center rounded-full border border-input px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
           >
             Đặt lịch khác
           </button>
@@ -200,7 +200,7 @@ export function BookingForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-8">
       <section className="flex flex-col gap-4">
-        <label className="flex flex-col gap-2 text-sm font-medium text-slate-900">
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
           Chọn ngày
           <input
             type="date"
@@ -210,20 +210,20 @@ export function BookingForm() {
               setDate(event.target.value);
               refresh();
             }}
-            className="w-full max-w-xs rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            className="w-full max-w-xs rounded-lg border border-input px-3 py-2 text-sm text-foreground"
           />
         </label>
 
-        {slotsLoading ? <p className="text-sm text-slate-500">Đang tải khung giờ trống…</p> : null}
+        {slotsLoading ? <p className="text-sm text-muted-foreground">Đang tải khung giờ trống…</p> : null}
         {slotsError ? (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-destructive">
             {slotsError}
           </p>
         ) : null}
 
         {!slotsLoading && !slotsError && slots.length > 0 ? (
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-slate-900">
+            <span className="text-sm font-medium text-foreground">
               Khung giờ trống ({availability.timezone})
             </span>
             <ul className="flex flex-wrap gap-2">
@@ -240,9 +240,9 @@ export function BookingForm() {
                       className={[
                         "rounded-full border px-4 py-2 text-sm transition-colors",
                         isSelected
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : "border-slate-300 text-slate-900 hover:bg-slate-100",
-                        slot.available ? "" : "cursor-not-allowed border-slate-200 text-slate-400 line-through",
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-input text-foreground hover:bg-muted",
+                        slot.available ? "" : "cursor-not-allowed border-border text-muted-foreground line-through",
                       ].join(" ")}
                     >
                       {formatTime(slot.start)}
@@ -255,44 +255,44 @@ export function BookingForm() {
         ) : null}
 
         {!slotsLoading && !slotsError && slots.length === 0 ? (
-          <p className="text-sm text-slate-500">Ngày này chưa có khung giờ trống.</p>
+          <p className="text-sm text-muted-foreground">Ngày này chưa có khung giờ trống.</p>
         ) : null}
       </section>
 
       <section className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-2 text-sm font-medium text-slate-900">
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
           Tên
           <input
             type="text"
             value={name}
             required
             onChange={(event) => setName(event.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-lg border border-input px-3 py-2 text-sm"
           />
         </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-slate-900">
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
           Email
           <input
             type="email"
             value={email}
             required
             onChange={(event) => setEmail(event.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-lg border border-input px-3 py-2 text-sm"
           />
         </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-slate-900 sm:col-span-2">
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground sm:col-span-2">
           Ghi chú
           <textarea
             value={notes}
             rows={3}
             onChange={(event) => setNotes(event.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-lg border border-input px-3 py-2 text-sm"
           />
         </label>
       </section>
 
       {submitError ? (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           {submitError}
         </p>
       ) : null}
@@ -301,7 +301,7 @@ export function BookingForm() {
         <button
           type="submit"
           disabled={!selected || submitting}
-          className="inline-flex items-center rounded-full bg-slate-900 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+          className="inline-flex items-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? "Đang đặt lịch…" : "Xác nhận đặt lịch"}
         </button>

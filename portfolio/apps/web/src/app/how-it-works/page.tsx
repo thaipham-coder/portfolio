@@ -72,27 +72,27 @@ export default function HowItWorksPage() {
       />
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-emerald-600">
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-primary">
           Bốn pipeline
         </h2>
         <ol className="flex flex-col gap-6">
           {pipelines.map((pipeline) => (
             <li
               key={pipeline.title}
-              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+              className="rounded-2xl border border-border bg-card p-6 shadow-sm"
             >
-              <h3 className="text-lg font-semibold text-slate-900">
+              <h3 className="text-lg font-semibold text-foreground">
                 {pipeline.title}
               </h3>
-              <pre className="mt-3 overflow-x-auto rounded-lg bg-slate-50 px-4 py-3 text-xs text-slate-700">
+              <pre className="mt-3 overflow-x-auto rounded-lg bg-muted px-4 py-3 text-xs text-foreground">
                 <code>{pipeline.diagram}</code>
               </pre>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600">
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                 {pipeline.description}
               </p>
               <a
                 href={pipeline.href}
-                className="mt-3 inline-block text-sm font-medium text-emerald-700 underline-offset-4 hover:underline"
+                className="mt-3 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
               >
                 {pipeline.linkLabel}
               </a>
@@ -102,17 +102,17 @@ export default function HowItWorksPage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-emerald-600">
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-primary">
           Xem cách quản lý nội dung
         </h2>
-        <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
+        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
           Blog được viết và xuất bản trong Notion, sau đó đồng bộ về repo qua GitHub Actions. Bạn có thể mở view công khai (chỉ các bài Published) để thấy cách nội dung được tổ chức.
         </p>
         <a
           href={NOTION_PUBLIC_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm font-medium text-emerald-700 underline-offset-4 hover:underline"
+          className="text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
           Xem blog trên Notion →
         </a>

@@ -34,9 +34,20 @@
   --foreground: #e2e8f0;
   --primary: #34d399;
   --primary-foreground: #052e22;
+  --secondary: #1e293b;
+  --secondary-foreground: #e2e8f0;
   --muted: #1e293b;
   --muted-foreground: #94a3b8;
+  --accent: #1e293b;
+  --accent-foreground: #e2e8f0;
+  --card: #0f172a;
+  --card-foreground: #e2e8f0;
+  --popover: #0f172a;
+  --popover-foreground: #e2e8f0;
+  --destructive: #f87171;
+  --destructive-foreground: #450a0a;
   --border: #1e293b;
+  --input: #334155;
   --ring: #34d399;
 }
 

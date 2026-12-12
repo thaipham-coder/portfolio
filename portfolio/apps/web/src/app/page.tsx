@@ -7,16 +7,16 @@ export default function Home() {
   return (
     <div className="flex flex-col gap-20 py-16">
       <section className="flex flex-col gap-6">
-        <p className="text-sm font-semibold uppercase tracking-widest text-emerald-600">
+        <p className="text-sm font-semibold uppercase tracking-widest text-primary">
           {profile.role}
         </p>
-        <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
+        <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
           {profile.name}
         </h1>
-        <p className="max-w-2xl text-lg leading-relaxed text-slate-600">
+        <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {profile.bio}
         </p>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted-foreground">
           {profile.location} · {profile.timezone}
         </p>
         <div className="flex flex-wrap gap-3">
