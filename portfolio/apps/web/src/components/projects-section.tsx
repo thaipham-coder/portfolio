@@ -10,9 +10,11 @@ import {
 } from "@thaipham-coder/ui/components/select";
 import { ProjectCard } from "@thaipham-coder/ui/components/ProjectCard";
 import { SectionHeading } from "@thaipham-coder/ui/components/SectionHeading";
+import {
+  ALL_TAGS,
+  ProjectFilterAgentControl,
+} from "@/agent/primitives/project-filter-control";
 import type { Project } from "@/data/profile";
-
-const ALL_TAGS = "all";
 
 export function ProjectsSection({ projects }: { projects: Project[] }) {
   const [value, setValue] = useState<string>(ALL_TAGS);
@@ -33,24 +35,30 @@ export function ProjectsSection({ projects }: { projects: Project[] }) {
           title="Sản phẩm & dự án"
           description="Những dự án tôi đã xây và vận hành, từ nền tảng thương mại điện tử đến ứng dụng AI/LLM nội bộ."
         />
-        <Select
-          items={items}
+        <ProjectFilterAgentControl
           value={value}
-          onValueChange={(next) => {
-            if (next !== null) setValue(next);
-          }}
+          items={items}
+          onValueChange={setValue}
         >
-          <SelectTrigger aria-label="Lọc dự án" className="w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {items.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <Select
+            items={items}
+            value={value}
+            onValueChange={(next) => {
+              if (next !== null) setValue(next);
+            }}
+          >
+            <SelectTrigger aria-label="Lọc dự án" className="w-44">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {items.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </ProjectFilterAgentControl>
       </div>
       <div className="mt-8 grid gap-6 sm:grid-cols-2">
         {visibleProjects.map((project) => (
