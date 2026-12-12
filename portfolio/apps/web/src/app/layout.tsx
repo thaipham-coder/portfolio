@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Container } from "@thaipham-coder/ui";
+import { Container } from "@thaipham-coder/ui/components/Container";
 import "./globals.css";
 
 const geistSans = Geist({

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SectionHeading } from "@thaipham-coder/ui";
+import { SectionHeading } from "@thaipham-coder/ui/components/SectionHeading";
 import { profile } from "../../data/profile";
 
 export const metadata: Metadata = {

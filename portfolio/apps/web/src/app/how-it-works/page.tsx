@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Button, SectionHeading } from "@thaipham-coder/ui";
+import { Button } from "@thaipham-coder/ui/components/Button";
+import { SectionHeading } from "@thaipham-coder/ui/components/SectionHeading";
 import { profile } from "../../data/profile";
 
 const REPO_URL = "https://github.com/thaipham-coder/portfolio";
