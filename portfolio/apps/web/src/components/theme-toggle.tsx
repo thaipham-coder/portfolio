@@ -9,12 +9,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@thaipham-coder/ui/components/select";
-
-const THEME_OPTIONS = [
-  { value: "light", label: "Sáng" },
-  { value: "dark", label: "Tối" },
-  { value: "system", label: "Theo hệ thống" },
-];
+import {
+  THEME_ITEMS,
+  ThemeAgentControl,
+} from "@/agent/primitives/theme-control";
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
@@ -32,23 +30,25 @@ export function ThemeToggle() {
   }
 
   return (
-    <Select
-      items={THEME_OPTIONS}
-      value={theme ?? "system"}
-      onValueChange={(value) => {
-        if (value !== null) setTheme(value);
-      }}
-    >
-      <SelectTrigger aria-label="Giao diện">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {THEME_OPTIONS.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <ThemeAgentControl value={theme ?? "system"} onValueChange={setTheme}>
+      <Select
+        items={THEME_ITEMS}
+        value={theme ?? "system"}
+        onValueChange={(value) => {
+          if (value !== null) setTheme(value);
+        }}
+      >
+        <SelectTrigger aria-label="Giao diện">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {THEME_ITEMS.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </ThemeAgentControl>
   );
 }
