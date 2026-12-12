@@ -4,6 +4,10 @@ import { profile } from "../../data/profile";
 
 const REPO_URL = "https://github.com/thaipham-coder/portfolio";
 
+// Public Notion view: only posts with Status = Published are shown.
+const NOTION_PUBLIC_URL =
+  "https://app.notion.com/p/43338221278480cc85e3f14ed71df28c?v=43338221278480ab9253000cb2f958c7&source=copy_link";
+
 interface Pipeline {
   title: string;
   diagram: string;
@@ -94,6 +98,23 @@ export default function HowItWorksPage() {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-emerald-600">
+          Xem cách quản lý nội dung
+        </h2>
+        <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
+          Blog được viết và xuất bản trong Notion, sau đó đồng bộ về repo qua GitHub Actions. Bạn có thể mở view công khai (chỉ các bài Published) để thấy cách nội dung được tổ chức.
+        </p>
+        <a
+          href={NOTION_PUBLIC_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm font-medium text-emerald-700 underline-offset-4 hover:underline"
+        >
+          Xem blog trên Notion →
+        </a>
       </section>
 
       <div>
