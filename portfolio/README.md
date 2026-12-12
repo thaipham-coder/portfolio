@@ -74,7 +74,7 @@ Luồng deploy chuẩn (chỉ chạy sau khi CI xanh):
 1. `git push origin main` → workflow **CI** (`ci.yml`, job `check`): checkout **v6** (repo SHA-256), pnpm 9, Node **26**, `pnpm install --frozen-lockfile`, rồi `pnpm turbo run lint typecheck test build`.
 2. CI thành công → workflow **Deploy** (`deploy.yml`) chạy qua `workflow_run` với điều kiện `conclusion == 'success'` và `event == 'push'` → `npx vercel deploy --prod --cwd apps/web`.
 3. Deploy cần GitHub **Variables** `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` và **Secret** `VERCEL_TOKEN`.
-4. Vercel Git auto-deploy production phải **tắt** để `deploy.yml` là đường duy nhất lên production.
+4. Vercel Git auto-deploy production **đã tắt**: Settings → Build and Deployment → Ignored Build Step = **Don’t build anything** (CLI deploy trong `deploy.yml` không bị ảnh hưởng).
 5. `sync-blog.yml`: cron 30 phút + chạy tay → PR nội dung blog.
 6. `release.yml`: tag `v*` → publish 3 package lên **GitHub Packages** (`packages: write`, `NODE_AUTH_TOKEN: GITHUB_TOKEN`, `publishConfig.registry`). **Chưa kích hoạt** — chưa tạo tag.
 

@@ -46,9 +46,9 @@ pnpm turbo run lint typecheck test build    # đúng lệnh CI chạy
 2. Workflow **CI** (`ci.yml`, job `check`) chạy: `actions/checkout@v6` (bắt buộc vì repo SHA-256; v4 fail), pnpm 9, **Node 26**, `pnpm install --frozen-lockfile`, `pnpm turbo run lint typecheck test build`.
 3. CI xanh → workflow **Deploy** (`deploy.yml`) chạy qua `workflow_run` (`conclusion == success`, `event == push`) → `npx vercel deploy --prod --cwd apps/web`.
 4. Deploy cần: GitHub Secret `VERCEL_TOKEN`; GitHub **Variables** `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; Vercel Project env vars `CALCOM_API_KEY`, `CALCOM_EVENT_TYPE_ID`, `REVALIDATE_SECRET`.
-5. Vercel Git auto-deploy production phải **tắt** để `deploy.yml` là đường duy nhất lên production.
+5. Vercel Git auto-deploy production **đã tắt** (11/12/2026): Project Settings → Build and Deployment → Ignored Build Step = **Don’t build anything**. CLI deploy trong `deploy.yml` không bị ảnh hưởng.
 
-**⚠️ Đang kiểm tra:** workflow Deploy từng fail ở bước Vercel CLI dù CI xanh. Xem mục 7.
+**Đã kiểm chứng (11/12/2026):** CI `success` và Deploy `success` tại commit `af38776`; `https://www.phamhongthai.cv/how-it-works` trả 200.
 
 ## 5. Cấu hình / credentials (không dán vào code hay chat)
 
@@ -71,7 +71,7 @@ pnpm turbo run lint typecheck test build    # đúng lệnh CI chạy
 
 ## 7. Công việc đang mở
 
-- Workflow **Deploy** đang fail ở bước `vercel deploy` dù CI xanh. Kiểm tra giá trị 2 GitHub Variables so với file `repo.json` local (xem `C:\Users\hongthai\portfolio\.vercel\repo.json`): `orgId`, `id`. Nếu đúng mà vẫn lỗi, đọc log bước Deploy trong tab Actions của repo và dán lỗi để xử lý tiếp.
+- Đã xử lý xong lỗi Deploy: Vercel CLI tự nối Root Directory `portfolio/apps/web` vào `working-directory`, gây path nhân đôi. Workflow giờ chạy `vercel deploy` từ **repo root** (`${{ github.workspace }}`) → CI + Deploy đều `success` tại `af38776`. Không còn việc mở bắt buộc.
 - Tùy chọn: public Notion view (`Share → Publish to web`, link `*.notion.site`) để thay link nội bộ trên `/how-it-works`; bật branch protection `main` yêu cầu check `CI`.
 
 ## 8. Kiểm tra sau mỗi thay đổi

@@ -23,4 +23,4 @@ The deploy workflow runs in CI without a local `.vercel/project.json`, so it nee
 ## Notes
 
 - This repository uses the **SHA-256** Git object format. Some older GitHub features and third-party tools do not support SHA-256 repositories; branch protection is not affected, but keep it in mind when enabling other integrations.
-- Disable **auto-deploy** of the Vercel Git integration (Project → Settings → Git → Production Branch auto-deploy, or "Ignored Build Step") so Vercel does not deploy on every push while CI is red. Let the `deploy.yml` workflow be the only path to production.
+- Vercel Git auto-deploy is **already disabled**: Project → Settings → Build and Deployment → Ignored Build Step = "Don't build anything". Git pushes no longer create production deployments; only `deploy.yml` does. CLI deployments are unaffected.
