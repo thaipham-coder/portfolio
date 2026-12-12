@@ -73,7 +73,7 @@ pnpm turbo run lint typecheck test build    # đúng lệnh CI chạy
 
 - Đã xử lý xong lỗi Deploy: Vercel CLI tự nối Root Directory `portfolio/apps/web` vào `working-directory`, gây path nhân đôi. Workflow giờ chạy `vercel deploy` từ **repo root** (`${{ github.workspace }}`) → CI + Deploy đều `success` tại `af38776`.
 - **Đã xong:** publish GitHub Packages `v0.1.0` (Release success); branch protection `main` với required check `check` (xác nhận trong Edit rule).
-- Còn tùy chọn: public Notion view (`Share → Publish to web`, link `*.notion.site`) để thay link nội bộ trên `/how-it-works` — cần bạn cung cấp link vì Notion tự mở app desktop.
+- **Đã xong:** Notion database `Blogs` đã ở chế độ "Anyone on the web with link" (view lọc `Status = Published`); link public đã đưa vào `/how-it-works` (`Xem blog trên Notion`). Không còn việc mở bắt buộc.
 
 ## 8. Kiểm tra sau mỗi thay đổi
 
