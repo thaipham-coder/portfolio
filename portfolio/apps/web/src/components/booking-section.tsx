@@ -4,6 +4,7 @@ import { startTransition, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Slot } from "@thaipham-coder/scheduling";
 import { BookingAgentControl } from "@/agent/primitives/booking-control";
+import { BookingSubmitControl } from "@/agent/primitives/booking-submit-control";
 import { BookingForm, todayInTimeZone } from "@/components/BookingForm";
 import type { BookingDraft } from "@/components/BookingForm";
 
@@ -92,6 +93,7 @@ export function BookingSection() {
         slotsLoading={slotsLoading}
         slotsError={slotsError}
         refresh={refresh}
+        renderSubmit={() => <BookingSubmitControl />}
       />
     </BookingAgentControl>
   );
