@@ -31,18 +31,22 @@ describe("HowItWorksPage", () => {
     }
   });
 
-  it("links every pipeline to the repository and leaves no placeholder", () => {
+  it("links every pipeline to the repository and exposes the public Notion view", () => {
     render(<HowItWorksPage />);
 
     expect(document.body.textContent ?? "").not.toContain("TBD");
 
     const links = screen.getAllByRole("link");
 
-    expect(links.length).toBeGreaterThanOrEqual(4);
-    for (const link of links) {
-      expect(link.getAttribute("href")).toMatch(
-        new RegExp(`^${REPO_URL.replaceAll(".", "\\.")}`),
-      );
-    }
+    expect(links.length).toBeGreaterThanOrEqual(5);
+
+    const repoLinks = links.filter((link) =>
+      (link.getAttribute("href") ?? "").startsWith(REPO_URL),
+    );
+    expect(repoLinks.length).toBeGreaterThanOrEqual(4);
+
+    expect(
+      screen.getByRole("link", { name: /Xem blog trên Notion/i }).getAttribute("href"),
+    ).toContain("app.notion.com/p/");
   });
 });
