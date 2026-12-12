@@ -65,6 +65,8 @@ const parts = createParts(bookingSubmitPrimitive, { root: 'button' });
 export interface BookingSubmitControlProps {
   /** Test-only: stands in for the bridge's decision on the guarded step. */
   allowOverride?: SubmitAllow;
+  /** Mirrors the form's submit state so the button reflects it. */
+  disabled?: boolean;
 }
 
 /**
@@ -72,9 +74,9 @@ export interface BookingSubmitControlProps {
  * here - a native button, not a Base UI control - so its ARIA and events
  * don't collide with another owner.
  */
-export function BookingSubmitControl({ allowOverride }: BookingSubmitControlProps) {
+export function BookingSubmitControl({ allowOverride, disabled }: BookingSubmitControlProps) {
   return (
-    <parts.Root allowOverride={allowOverride} className={buttonVariants()}>
+    <parts.Root allowOverride={allowOverride} disabled={disabled} className={buttonVariants()}>
       {CONFIRM}
     </parts.Root>
   );

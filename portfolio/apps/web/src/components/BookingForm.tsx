@@ -29,8 +29,11 @@ export interface BookingFormProps {
   slotsError?: string | null;
   /** Re-fetches availability and clears the selected slot. */
   refresh?: () => void;
-  /** Replaces the default submit button, e.g. for an agent-driven wrapper. */
-  renderSubmit?: () => ReactNode;
+  /**
+   * Replaces the default submit button, e.g. for an agent-driven wrapper.
+   * `disabled` mirrors the default button so custom controls can reflect it.
+   */
+  renderSubmit?: (state: { disabled: boolean }) => ReactNode;
 }
 
 interface BookingResponse {
@@ -89,6 +92,9 @@ export function BookingForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    // `form.requestSubmit()` bypasses a disabled button, so guard re-entry here.
+    if (submitting) return;
 
     if (!selected) {
       setSubmitError("Vui lòng chọn một khung giờ.");
@@ -281,7 +287,7 @@ export function BookingForm({
 
       <div>
         {renderSubmit ? (
-          renderSubmit()
+          renderSubmit({ disabled: !selected || submitting })
         ) : (
           <button
             type="submit"

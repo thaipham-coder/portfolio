@@ -29,6 +29,17 @@ export function BookingSection() {
     setRefreshKey((key) => key + 1);
   }, []);
 
+  // Clearing the date means no day is selected: drop the previous day's slots
+  // right away instead of leaving them stale until the next fetch.
+  const updateDraft = useCallback((next: BookingDraft) => {
+    if (!next.date) {
+      setSlots([]);
+      setSlotsError(null);
+      setSlotsLoading(false);
+    }
+    setDraft(next);
+  }, []);
+
   const openBooking = useCallback(() => {
     router.push("/book");
     document
@@ -83,17 +94,17 @@ export function BookingSection() {
     <BookingAgentControl
       value={draft}
       slots={slots}
-      onValueChange={setDraft}
+      onValueChange={updateDraft}
       onOpen={openBooking}
     >
       <BookingForm
         value={draft}
-        onValueChange={setDraft}
+        onValueChange={updateDraft}
         slots={slots}
         slotsLoading={slotsLoading}
         slotsError={slotsError}
         refresh={refresh}
-        renderSubmit={() => <BookingSubmitControl />}
+        renderSubmit={({ disabled }) => <BookingSubmitControl disabled={disabled} />}
       />
     </BookingAgentControl>
   );
