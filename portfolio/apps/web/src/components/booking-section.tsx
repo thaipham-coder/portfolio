@@ -104,7 +104,11 @@ export function BookingSection() {
         slotsLoading={slotsLoading}
         slotsError={slotsError}
         refresh={refresh}
-        renderSubmit={({ disabled }) => <BookingSubmitControl disabled={disabled} />}
+        renderSubmit={({ disabled }) => (
+          <span className="sr-only">
+            <BookingSubmitControl disabled={disabled} />
+          </span>
+        )}
       />
     </BookingAgentControl>
   );
