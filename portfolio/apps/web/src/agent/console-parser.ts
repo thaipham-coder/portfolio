@@ -1,4 +1,10 @@
 import type { AgentStep } from '@ui-sdk/core/agent';
+import {
+  SITE_NAV_REF,
+  externalUrl,
+  isRouteHref,
+  resolveDestination,
+} from '@/lib/navigation';
 
 /**
  * A line typed into the agent console, parsed but not run.
@@ -71,6 +77,10 @@ export function parseConsoleCommand(input: string): ConsoleCommand {
       return { kind: 'query', text: tail(trimmed, 1) };
     case '/act':
       return parseAct(trimmed, words);
+    case '/go':
+      return parseGo(words);
+    case '/open':
+      return parseOpen(words);
     default:
       return fail(`Lệnh không hợp lệ: ${head}. Gõ /help để xem các lệnh.`);
   }
@@ -98,6 +108,40 @@ function parseAct(input: string, words: string[]): ConsoleCommand {
     default:
       return fail(target ? `Đối tượng không hợp lệ: ${target}` : 'Thiếu đối tượng sau /act');
   }
+}
+
+function parseGo(words: string[]): ConsoleCommand {
+  const [first, second, ...rest] = words;
+  if (!first) {
+    return fail('Thiếu đích. Cú pháp: /go home|experience|blog|book|how-it-works');
+  }
+  if (rest.length > 0) return fail(`/go ${first} không nhận thêm tham số`);
+
+  let href: string | null;
+  if (first === 'post' || first === 'project') {
+    if (!second) return fail(`Thiếu slug. Cú pháp: /go ${first} <slug>`);
+    href = first === 'post' ? `/blog/${second}` : `/projects/${second}`;
+  } else {
+    if (second !== undefined) return fail(`/go ${first} không nhận thêm tham số`);
+    href = resolveDestination(first);
+  }
+
+  if (href === null || !isRouteHref(href)) {
+    return fail(`Đích không hợp lệ: ${second ?? first}`);
+  }
+
+  return act({ ref: SITE_NAV_REF, action: 'navigate', args: [href] });
+}
+
+function parseOpen(words: string[]): ConsoleCommand {
+  const [name, ...rest] = words;
+  if (!name || rest.length > 0) {
+    return fail('Cú pháp: /open github|notion');
+  }
+  if (externalUrl(name) === null) {
+    return fail(`Liên kết ngoài không hợp lệ: ${name}`);
+  }
+  return act({ ref: SITE_NAV_REF, action: 'openExternal', args: [name] });
 }
 
 function parseBook(input: string, action: string | undefined): ConsoleCommand {
