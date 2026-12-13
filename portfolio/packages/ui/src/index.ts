@@ -69,6 +69,24 @@ export {
   SelectValue,
 } from './components/select.js';
 export { Separator } from './components/separator.js';
+export {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetOverlay,
+  SheetTitle,
+} from './components/sheet.js';
+export type {
+  SheetCloseProps,
+  SheetContentProps,
+  SheetDescriptionProps,
+  SheetHeaderProps,
+  SheetOverlayProps,
+  SheetProps,
+  SheetTitleProps,
+} from './components/sheet.js';
 export { Toaster } from './components/sonner.js';
 export { Switch } from './components/switch.js';
 export { Tabs, TabsContent, TabsList, TabsTrigger, tabsListVariants } from './components/tabs.js';
