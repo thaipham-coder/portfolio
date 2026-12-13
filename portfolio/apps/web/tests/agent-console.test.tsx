@@ -37,6 +37,8 @@ it('/help in danh sách lệnh và /clear xóa log', async () => {
   render(<AgentConsole agent={agent} />);
   submit('/help');
   expect(await screen.findByText(/\/snapshot/)).toBeTruthy();
+  expect(screen.getByText(/\/go home/)).toBeTruthy();
+  expect(screen.getByText(/\/open github/)).toBeTruthy();
   submit('/snapshot');
   expect(await screen.findByText(/c1/)).toBeTruthy();
   submit('/clear');
@@ -48,4 +50,35 @@ it('lệnh sai cú pháp hiển thị lỗi parse', async () => {
   render(<AgentConsole agent={agent} />);
   submit('không phải lệnh');
   expect(await screen.findByText(/Lệnh không hợp lệ/)).toBeTruthy();
+});
+
+it('/go blog gửi bước navigate tới site-nav', async () => {
+  const act = vi.fn(async () => ({ ok: true }));
+  const agent = { snapshot: () => [], query: vi.fn(), act };
+  render(<AgentConsole agent={agent} />);
+  submit('/go blog');
+  expect(await screen.findByText(/"ok": true/)).toBeTruthy();
+  expect(act).toHaveBeenCalledWith({
+    steps: [{ ref: 'Dieu huong trang', action: 'navigate', args: ['/blog'] }],
+  });
+});
+
+it('/open github gửi bước openExternal tới site-nav', async () => {
+  const act = vi.fn(async () => ({ ok: true }));
+  const agent = { snapshot: () => [], query: vi.fn(), act };
+  render(<AgentConsole agent={agent} />);
+  submit('/open github');
+  expect(await screen.findByText(/"ok": true/)).toBeTruthy();
+  expect(act).toHaveBeenCalledWith({
+    steps: [{ ref: 'Dieu huong trang', action: 'openExternal', args: ['github'] }],
+  });
+});
+
+it('/go evil://x hiển thị lỗi parse và không gọi act', async () => {
+  const act = vi.fn();
+  const agent = { snapshot: () => [], query: vi.fn(), act };
+  render(<AgentConsole agent={agent} />);
+  submit('/go evil://x');
+  expect(await screen.findByText(/Đích không hợp lệ/)).toBeTruthy();
+  expect(act).not.toHaveBeenCalled();
 });
