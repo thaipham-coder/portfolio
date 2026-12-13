@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cacheLife } from "next/cache";
-import { Button } from "@thaipham-coder/ui/components/button";
 import { getAllPosts, getPostBySlug } from "@/lib/posts";
 
 export function generateStaticParams() {
@@ -97,12 +95,9 @@ export default async function BlogPostPage({
           {blocks}
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-3">
-        <Button render={<Link href="/blog" />} nativeButton={false}>Tất cả bài viết</Button>
-        <Button render={<Link href="/" />} nativeButton={false} variant="ghost">
-          Về trang chủ
-        </Button>
-      </div>
+      <p className="text-sm text-muted-foreground">
+        Gõ <code>/go blog</code> để xem tất cả bài viết, <code>/go home</code> để về trang chủ.
+      </p>
     </article>
   );
 }

@@ -6,12 +6,15 @@ import { Button } from '@thaipham-coder/ui/components/button';
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
 } from '@thaipham-coder/ui/components/card';
+import { Field } from '@thaipham-coder/ui/components/field';
 import { Input } from '@thaipham-coder/ui/components/input';
 import { Label } from '@thaipham-coder/ui/components/label';
 import { ScrollArea } from '@thaipham-coder/ui/components/scroll-area';
+import { Separator } from '@thaipham-coder/ui/components/separator';
 import { getAgent } from '@/agent/agent';
 import { parseConsoleCommand } from '@/agent/console-parser';
 
@@ -33,11 +36,15 @@ interface ConsoleEntry {
 const HELP = [
   '/snapshot — liệt kê component trên trang',
   '/query <text> — tìm component theo tên',
+  '/go home|experience|blog|book|how-it-works - open page',
+  '/go post <slug> - open blog post',
+  '/go project <slug> - open project',
+  '/open github|notion|meeting - open external link',
   '/act theme light|dark|system',
   '/act filter <tag>',
   '/act book date YYYY-MM-DD',
   '/act book time HH:mm',
-  '/act book open|close',
+  '/act book open|close|reset',
   '/act book name|email|notes <text>',
   '/act book submit',
   '/help — danh sách lệnh',
@@ -112,6 +119,7 @@ export function AgentConsole({ agent }: { agent?: AgentLike }) {
             Agent console
             <Badge variant="secondary">{entries.length}</Badge>
           </CardTitle>
+          <CardDescription>Gõ /help để xem các lệnh.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           <ScrollArea className="h-48 rounded-lg border border-border">
@@ -124,7 +132,7 @@ export function AgentConsole({ agent }: { agent?: AgentLike }) {
                     <Badge variant="outline" className="w-fit font-mono">
                       {entry.command}
                     </Badge>
-                    <pre className="break-words whitespace-pre-wrap text-muted-foreground">
+                    <pre className="whitespace-pre-wrap text-muted-foreground">
                       {entry.result}
                     </pre>
                   </li>
@@ -132,22 +140,25 @@ export function AgentConsole({ agent }: { agent?: AgentLike }) {
               )}
             </ol>
           </ScrollArea>
+          <Separator />
           <form
             aria-label="Console lệnh"
             onSubmit={handleSubmit}
             className="flex flex-col gap-1.5"
           >
-            <Label htmlFor="agent-console-command">Lệnh</Label>
-            <div className="flex gap-2">
-              <Input
-                id="agent-console-command"
-                value={value}
-                onChange={(event) => setValue(event.target.value)}
-                placeholder="/snapshot"
-                autoComplete="off"
-              />
-              <Button type="submit">Chạy</Button>
-            </div>
+            <Field aria-label="Console lenh">
+              <Label htmlFor="agent-console-command">Lệnh</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="agent-console-command"
+                  value={value}
+                  onValueChange={setValue}
+                  placeholder="/snapshot"
+                  autoComplete="off"
+                />
+                <Button type="submit">Chạy</Button>
+              </div>
+            </Field>
           </form>
         </CardContent>
       </Card>

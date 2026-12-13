@@ -1,13 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@thaipham-coder/ui/components/select";
+import { Badge } from "@thaipham-coder/ui/components/badge";
 import { ProjectCard } from "@thaipham-coder/ui/components/ProjectCard";
 import { SectionHeading } from "@thaipham-coder/ui/components/SectionHeading";
 import {
@@ -40,35 +34,22 @@ export function ProjectsSection({ projects }: { projects: Project[] }) {
           items={items}
           onValueChange={setValue}
         >
-          <Select
-            items={items}
-            value={value}
-            onValueChange={(next) => {
-              if (next !== null) setValue(next);
-            }}
-          >
-            <SelectTrigger aria-label="Lọc dự án" className="w-44">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {items.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Badge variant="outline">Filter: {value}</Badge>
+          <span className="sr-only">Type /act filter tag</span>
         </ProjectFilterAgentControl>
       </div>
       <div className="mt-8 grid gap-6 sm:grid-cols-2">
         {visibleProjects.map((project) => (
-          <ProjectCard
-            key={project.slug}
-            title={project.title}
-            description={project.description}
-            tags={project.tags}
-            href={`/projects/${project.slug}`}
-          />
+          <div key={project.slug} className="flex flex-col gap-2">
+            <ProjectCard
+              title={project.title}
+              description={project.description}
+              tags={project.tags}
+            />
+            <code className="text-xs text-muted-foreground">
+              /go project {project.slug}
+            </code>
+          </div>
         ))}
       </div>
     </section>

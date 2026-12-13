@@ -1,15 +1,18 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { Booking, Slot } from "@thaipham-coder/scheduling";
 import { availability } from "@/config/availability";
+import { setMeetingUrl } from "@/lib/meeting-url";
 
 const TIME_FORMAT = new Intl.DateTimeFormat("vi-VN", {
   timeZone: availability.timezone,
   hour: "2-digit",
   minute: "2-digit",
 });
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Controlled draft of a booking, owned by the parent (see `BookingSection`). */
 export interface BookingDraft {
@@ -42,7 +45,7 @@ interface BookingResponse {
 }
 
 export function todayInTimeZone(): string {
-  // en-CA formats as YYYY-MM-DD, which is exactly what <input type="date"> wants.
+  // en-CA formats as YYYY-MM-DD, the shape the booking API takes.
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: availability.timezone,
     year: "numeric",
@@ -73,18 +76,9 @@ export function BookingForm({
   refresh = () => {},
   renderSubmit,
 }: BookingFormProps) {
-  // The current date is read after mount: Next.js cannot prerender `new Date()`.
-  const [today, setToday] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<BookingResponse | null>(null);
-
-  useEffect(() => {
-    const current = todayInTimeZone();
-    startTransition(() => {
-      setToday(current);
-    });
-  }, []);
 
   const selected = value.slotStart
     ? (slots.find((slot) => slot.start === value.slotStart) ?? null)
@@ -98,6 +92,12 @@ export function BookingForm({
 
     if (!selected) {
       setSubmitError("Vui lòng chọn một khung giờ.");
+      return;
+    }
+
+    // No native input enforces this any more: the agent can prefill anything.
+    if (!EMAIL_PATTERN.test(value.email)) {
+      setSubmitError("Invalid email.");
       return;
     }
 
@@ -134,6 +134,7 @@ export function BookingForm({
       }
 
       setConfirmation({ booking: data.booking, ics: data.ics });
+      setMeetingUrl(data.booking.meetingUrl ?? null);
       onValueChange({ ...value, name: "", email: "", notes: "" });
       refresh();
     } catch {
@@ -145,64 +146,70 @@ export function BookingForm({
 
   if (confirmation) {
     const { booking, ics } = confirmation;
-    const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
 
     return (
       <div className="rounded-2xl border border-primary/20 bg-primary/10 p-6">
         <h2 className="text-lg font-semibold text-primary">Đã đặt lịch thành công</h2>
         <p className="mt-2 text-sm text-primary">
-          {formatDay(booking.start.slice(0, 10))} · {formatTime(booking.start)} - {formatTime(booking.end)} (
-          {availability.timezone})
+          {formatDay(booking.start.slice(0, 10))} · {formatTime(booking.start)} -{" "}
+          {formatTime(booking.end)} ({availability.timezone})
         </p>
         {booking.meetingUrl ? (
           <p className="mt-2 text-sm">
-            <a
-              href={booking.meetingUrl}
-              className="font-medium text-primary underline"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Link cuộc họp
-            </a>
+            Link cuộc họp:{" "}
+            <span className="font-medium text-primary">{booking.meetingUrl}</span>{" "}
+            <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+              /open meeting
+            </code>
           </p>
         ) : null}
-        <div className="mt-4 flex flex-wrap gap-3">
-          <a
-            href={icsHref}
-            download="booking.ics"
-            className="inline-flex items-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Tải file .ics
-          </a>
-          <button
-            type="button"
-            onClick={() => setConfirmation(null)}
-            className="inline-flex items-center rounded-full border border-input px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-          >
-            Đặt lịch khác
-          </button>
-        </div>
+        <p className="mt-4 text-sm font-medium text-foreground">File .ics</p>
+        <pre className="mt-1 overflow-x-auto rounded-lg bg-muted px-4 py-3 text-xs text-foreground">
+          <code>{ics}</code>
+        </pre>
       </div>
     );
   }
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-8">
-      <section className="flex flex-col gap-4">
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-          Chọn ngày
-          <input
-            type="date"
-            value={value.date}
-            min={today || undefined}
-            onChange={(event) => {
-              onValueChange({ ...value, date: event.target.value, slotStart: null });
-            }}
-            className="w-full max-w-xs rounded-lg border border-input px-3 py-2 text-sm text-foreground"
-          />
-        </label>
+      <dl className="grid gap-4 text-sm sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <dt className="font-medium text-foreground">Ngày</dt>
+          <dd className="text-muted-foreground">
+            {value.date ? formatDay(value.date) : "Chưa chọn"}
+          </dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="font-medium text-foreground">Giờ</dt>
+          <dd className="text-muted-foreground">
+            {selected
+              ? `${formatTime(selected.start)} - ${formatTime(selected.end)}`
+              : "Chưa chọn"}
+          </dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="font-medium text-foreground">Tên</dt>
+          <dd className="text-muted-foreground">{value.name || "Chưa nhập"}</dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="font-medium text-foreground">Email</dt>
+          <dd className="text-muted-foreground">{value.email || "Chưa nhập"}</dd>
+        </div>
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <dt className="font-medium text-foreground">Ghi chú</dt>
+          <dd className="text-muted-foreground">{value.notes || "Không có"}</dd>
+        </div>
+      </dl>
 
-        {slotsLoading ? <p className="text-sm text-muted-foreground">Đang tải khung giờ trống…</p> : null}
+      <section className="flex flex-col gap-4">
+        <span className="text-sm font-medium text-foreground">
+          Khung giờ trống ({availability.timezone})
+        </span>
+
+        {slotsLoading ? (
+          <p className="text-sm text-muted-foreground">Đang tải khung giờ trống…</p>
+        ) : null}
         {slotsError ? (
           <p role="alert" className="text-sm text-destructive">
             {slotsError}
@@ -210,73 +217,31 @@ export function BookingForm({
         ) : null}
 
         {!slotsLoading && !slotsError && slots.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-foreground">
-              Khung giờ trống ({availability.timezone})
-            </span>
-            <ul className="flex flex-wrap gap-2">
-              {slots.map((slot) => {
-                const isSelected = value.slotStart === slot.start;
+          <ul className="flex flex-wrap gap-2">
+            {slots.map((slot) => {
+              const isSelected = value.slotStart === slot.start;
 
-                return (
-                  <li key={slot.start}>
-                    <button
-                      type="button"
-                      disabled={!slot.available}
-                      aria-pressed={isSelected}
-                      onClick={() => onValueChange({ ...value, slotStart: slot.start })}
-                      className={[
-                        "rounded-full border px-4 py-2 text-sm transition-colors",
-                        isSelected
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-input text-foreground hover:bg-muted",
-                        slot.available ? "" : "cursor-not-allowed border-border text-muted-foreground line-through",
-                      ].join(" ")}
-                    >
-                      {formatTime(slot.start)}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+              return (
+                <li
+                  key={slot.start}
+                  className={[
+                    "rounded-full border px-4 py-2 text-sm",
+                    isSelected
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-input text-foreground",
+                    slot.available ? "" : "border-border text-muted-foreground line-through",
+                  ].join(" ")}
+                >
+                  {formatTime(slot.start)}
+                </li>
+              );
+            })}
+          </ul>
         ) : null}
 
         {!slotsLoading && !slotsError && slots.length === 0 ? (
           <p className="text-sm text-muted-foreground">Ngày này chưa có khung giờ trống.</p>
         ) : null}
-      </section>
-
-      <section className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-          Tên
-          <input
-            type="text"
-            value={value.name}
-            required
-            onChange={(event) => onValueChange({ ...value, name: event.target.value })}
-            className="rounded-lg border border-input px-3 py-2 text-sm"
-          />
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-          Email
-          <input
-            type="email"
-            value={value.email}
-            required
-            onChange={(event) => onValueChange({ ...value, email: event.target.value })}
-            className="rounded-lg border border-input px-3 py-2 text-sm"
-          />
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground sm:col-span-2">
-          Ghi chú
-          <textarea
-            value={value.notes}
-            rows={3}
-            onChange={(event) => onValueChange({ ...value, notes: event.target.value })}
-            className="rounded-lg border border-input px-3 py-2 text-sm"
-          />
-        </label>
       </section>
 
       {submitError ? (
@@ -285,19 +250,7 @@ export function BookingForm({
         </p>
       ) : null}
 
-      <div>
-        {renderSubmit ? (
-          renderSubmit({ disabled: !selected || submitting })
-        ) : (
-          <button
-            type="submit"
-            disabled={!selected || submitting}
-            className="inline-flex items-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {submitting ? "Đang đặt lịch…" : "Xác nhận đặt lịch"}
-          </button>
-        )}
-      </div>
+      {renderSubmit ? <div>{renderSubmit({ disabled: !selected || submitting })}</div> : null}
     </form>
   );
 }

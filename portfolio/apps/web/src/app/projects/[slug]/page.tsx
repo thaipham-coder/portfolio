@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Button } from "@thaipham-coder/ui/components/button";
 import { profile } from "../../../data/profile";
 
 export function generateStaticParams() {
@@ -59,12 +57,9 @@ export default async function ProjectPage({
       <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
         {project.body}
       </p>
-      <div className="flex flex-wrap gap-3">
-        <Button render={<Link href="/" />} nativeButton={false}>Về trang chủ</Button>
-        <Button render={<a href="/experience" />} nativeButton={false} variant="ghost">
-          Kinh nghiệm
-        </Button>
-      </div>
+      <p className="text-sm text-muted-foreground">
+        Gõ <code>/go home</code> để về trang chủ, <code>/go experience</code> để xem kinh nghiệm.
+      </p>
     </article>
   );
 }

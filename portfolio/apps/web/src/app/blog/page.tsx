@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { SectionHeading } from "@thaipham-coder/ui/components/SectionHeading";
 import { getAllPosts } from "@/lib/posts";
@@ -49,12 +48,7 @@ export default async function BlogPage() {
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="text-lg font-semibold text-foreground">
-                    <Link
-                      href={`/blog/${post.slug}`}
-                      className="transition-colors hover:text-primary"
-                    >
-                      {post.title}
-                    </Link>
+                    {post.title}
                   </h2>
                   {publishedAt ? (
                     <time
@@ -67,6 +61,9 @@ export default async function BlogPage() {
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                   {post.excerpt}
+                </p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Đọc bài: <code>/go post {post.slug}</code>
                 </p>
                 {post.tags.length > 0 ? (
                   <ul className="mt-3 flex flex-wrap gap-2">

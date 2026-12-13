@@ -1,0 +1,115 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import { createAgent } from '@ui-sdk/react/agent';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SiteNavControl } from '@/agent/primitives/site-nav-control';
+import { NAV_ITEMS, REPO_URL, SITE_NAV_REF } from '@/lib/navigation';
+
+afterEach(cleanup);
+
+function renderControl(meetingUrl?: string | null) {
+  const onNavigate = vi.fn();
+  const onOpenExternal = vi.fn();
+  render(
+    <SiteNavControl
+      href="/"
+      items={NAV_ITEMS}
+      meetingUrl={meetingUrl}
+      onNavigate={onNavigate}
+      onOpenExternal={onOpenExternal}
+    />,
+  );
+  return { onNavigate, onOpenExternal };
+}
+
+describe('SiteNavControl', () => {
+  it('registers a named navigation surface with navigate and openExternal actions', () => {
+    const agent = createAgent();
+    renderControl();
+
+    const surface = agent
+      .snapshot()
+      .find((component) => component.ref === SITE_NAV_REF || component.label === SITE_NAV_REF);
+
+    expect(surface?.actions).toEqual(expect.arrayContaining(['navigate', 'openExternal']));
+  });
+
+  it('navigates to a valid route through the agent', async () => {
+    const agent = createAgent();
+    const { onNavigate } = renderControl();
+
+    const result = await agent.act({
+      steps: [{ ref: SITE_NAV_REF, action: 'navigate', args: ['/blog'] }],
+    });
+
+    expect(result.ok).toBe(true);
+    expect(onNavigate).toHaveBeenCalledWith('/blog');
+  });
+
+  it('refuses to navigate to an external URL', async () => {
+    const agent = createAgent();
+    const { onNavigate } = renderControl();
+
+    const result = await agent.act({
+      steps: [{ ref: SITE_NAV_REF, action: 'navigate', args: ['https://evil.com'] }],
+    });
+
+    expect(result.ok).toBe(false);
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it('opens a known external link through the agent', async () => {
+    const agent = createAgent();
+    const { onOpenExternal } = renderControl();
+
+    const result = await agent.act({
+      steps: [{ ref: SITE_NAV_REF, action: 'openExternal', args: ['github'] }],
+    });
+
+    expect(result.ok).toBe(true);
+    expect(onOpenExternal).toHaveBeenCalledWith(REPO_URL);
+  });
+
+  it('refuses an unknown external link', async () => {
+    const agent = createAgent();
+    const { onOpenExternal } = renderControl();
+
+    const result = await agent.act({
+      steps: [{ ref: SITE_NAV_REF, action: 'openExternal', args: ['evil'] }],
+    });
+
+    expect(result.ok).toBe(false);
+    expect(onOpenExternal).not.toHaveBeenCalled();
+  });
+
+  it('opens the booked meeting link through the agent', async () => {
+    const agent = createAgent();
+    const meetingUrl = 'https://meet.example/x';
+    const { onOpenExternal } = renderControl(meetingUrl);
+
+    const result = await agent.act({
+      steps: [{ ref: SITE_NAV_REF, action: 'openExternal', args: ['meeting'] }],
+    });
+
+    expect(result.ok).toBe(true);
+    expect(onOpenExternal).toHaveBeenCalledWith(meetingUrl);
+  });
+
+  it('refuses the meeting link before a booking exists', async () => {
+    const agent = createAgent();
+    const { onOpenExternal } = renderControl(null);
+
+    const result = await agent.act({
+      steps: [{ ref: SITE_NAV_REF, action: 'openExternal', args: ['meeting'] }],
+    });
+
+    expect(result.ok).toBe(false);
+    expect(onOpenExternal).not.toHaveBeenCalled();
+  });
+
+  it('renders no mouse-operable controls', () => {
+    renderControl();
+
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});

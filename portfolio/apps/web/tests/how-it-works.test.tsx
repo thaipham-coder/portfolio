@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import HowItWorksPage from "@/app/how-it-works/page";
-
-const REPO_URL = "https://github.com/thaipham-coder/portfolio";
+import { NOTION_PUBLIC_URL, REPO_URL } from "@/lib/navigation";
 
 afterEach(cleanup);
 
@@ -31,22 +30,15 @@ describe("HowItWorksPage", () => {
     }
   });
 
-  it("links every pipeline to the repository and exposes the public Notion view", () => {
+  it("shows every destination as text with its command", () => {
     render(<HowItWorksPage />);
 
-    expect(document.body.textContent ?? "").not.toContain("TBD");
-
-    const links = screen.getAllByRole("link");
-
-    expect(links.length).toBeGreaterThanOrEqual(5);
-
-    const repoLinks = links.filter((link) =>
-      (link.getAttribute("href") ?? "").startsWith(REPO_URL),
-    );
-    expect(repoLinks.length).toBeGreaterThanOrEqual(4);
-
-    expect(
-      screen.getByRole("link", { name: /Xem blog trên Notion/i }).getAttribute("href"),
-    ).toContain("app.notion.com/p/");
+    const text = document.body.textContent ?? "";
+    expect(text).not.toContain("TBD");
+    expect(text.split(REPO_URL).length - 1).toBeGreaterThanOrEqual(4);
+    expect(text).toContain(NOTION_PUBLIC_URL);
+    expect(text).toContain("/open github");
+    expect(text).toContain("/open notion");
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 });

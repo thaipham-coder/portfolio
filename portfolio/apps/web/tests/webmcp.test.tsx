@@ -75,6 +75,9 @@ it('allow từ chối bước cần confirm và cho phép bước an toàn', () 
     allow!({ ref: 'theme', component: 'theme', action: 'setValue', args: ['dark'] }, context),
   ).toBe(true);
   expect(
+    allow!({ ref: 'nav', component: 'site-nav', action: 'navigate', args: ['/blog'] }, context),
+  ).toBe(true);
+  expect(
     allow!({ ref: 'book', component: 'booking-submit', action: 'submit', args: [] }, context),
   ).toBe(false);
   expect(
