@@ -1,8 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { extname, join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const SRC = join(process.cwd(), "src");
+
+/** Only code can be bundled into the client; docs may name env vars and modules. */
+const CODE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
 
 function walk(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -11,7 +14,7 @@ function walk(directory: string): string[] {
   });
 }
 
-const files = walk(SRC);
+const files = walk(SRC).filter((file) => CODE_EXTENSIONS.has(extname(file)));
 const toRelative = (file: string) => relative(SRC, file).split(sep).join("/");
 const read = (file: string) => readFileSync(file, "utf8");
 
