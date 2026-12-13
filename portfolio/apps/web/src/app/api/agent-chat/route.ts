@@ -3,6 +3,7 @@ import {
   createUIMessageStreamResponse,
   streamText,
   toUIMessageStream,
+  type ModelMessage,
   type UIMessage,
 } from 'ai';
 import { getModel } from '@/agent/model/provider';
@@ -15,6 +16,22 @@ interface AgentChatBody {
 }
 
 /**
+ * Same-origin guard: browsers send `Origin`, non-browser clients usually do
+ * not. An absent header is allowed; a present one must match this request's
+ * origin.
+ */
+function isSameOrigin(request: Request): boolean {
+  const origin = request.headers.get('origin');
+  if (origin === null) return true;
+
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * `POST /api/agent-chat` -> UI message stream.
  *
  * Server half of the agent bridge: it keeps the model key on the server and
@@ -23,10 +40,18 @@ interface AgentChatBody {
  * `addToolOutput`.
  */
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) {
+    return Response.json({ error: 'Origin không hợp lệ' }, { status: 403 });
+  }
+
   let body: AgentChatBody;
 
   try {
-    body = (await request.json()) as AgentChatBody;
+    const parsed: unknown = await request.json();
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return Response.json({ error: 'Body phải là JSON object' }, { status: 400 });
+    }
+    body = parsed as AgentChatBody;
   } catch {
     return Response.json({ error: 'Body phải là JSON hợp lệ' }, { status: 400 });
   }
@@ -44,11 +69,20 @@ export async function POST(request: Request) {
     return Response.json({ error: message }, { status: 503 });
   }
 
+  let messages: ModelMessage[];
+
+  try {
+    messages = await convertToModelMessages(body.messages as UIMessage[]);
+  } catch {
+    return Response.json({ error: 'Messages không hợp lệ' }, { status: 400 });
+  }
+
   const result = streamText({
     model,
     tools: agentTools,
     system: SYSTEM_PROMPT,
-    messages: await convertToModelMessages(body.messages as UIMessage[]),
+    messages,
+    abortSignal: request.signal,
   });
 
   return createUIMessageStreamResponse({

@@ -25,6 +25,17 @@ describe('console shortcut', () => {
     expect(await screen.findByLabelText('Lệnh')).toBeTruthy();
   });
 
+  it.each([
+    ['Ctrl+A without Shift', { key: 'a', code: 'KeyA', ctrlKey: true }],
+    ['Shift+A without Ctrl or Meta', { key: 'A', code: 'KeyA', shiftKey: true }],
+  ])('stays closed with %s', (_, keys) => {
+    render(<AgentConsole agent={agent} />);
+
+    fireEvent.keyDown(window, keys);
+
+    expect(screen.queryByLabelText('Lệnh')).toBeNull();
+  });
+
   it('opens while focus is inside another input', async () => {
     render(
       <>

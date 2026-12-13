@@ -100,6 +100,7 @@ Provider **chưa được gắn/cấu hình**; console vẫn dùng được ở 
 
   `/help` và `/clear` chỉ là lệnh console, không có tool.
 - `POST /api/agent-chat` (`app/api/agent-chat/route.ts`) là nửa server: giữ key ở server và stream tool call về console qua `streamText` + `SYSTEM_PROMPT`.
+- Route chỉ chặn cross-origin bằng header `Origin` (request không có `Origin` vẫn được phép cho client không phải browser); endpoint **không có auth hay rate limit**. Trước khi bật provider (`AGENT_API_KEY`), phải gate `/api/agent-chat` ở tầng deployment (WAF/proxy/edge auth) — nếu không, đây là proxy mở dùng key của chủ site.
 - Env (chỉ đọc server-side trong `model/provider.ts`): `AGENT_MODEL_PROVIDER` là model id của AI Gateway (ví dụ `openai/gpt-5-mini`), `AGENT_API_KEY` là key trả tiền cho model. Thiếu một trong hai → `getModel()` throw `Agent model chưa được cấu hình` và route trả 503.
 
 ## Thêm một surface
@@ -121,6 +122,10 @@ Provider **chưa được gắn/cấu hình**; console vẫn dùng được ở 
 ## WebMCP
 
 `register-webmcp.tsx` đăng ký `act/query/snapshot` với `document.modelContext` khi browser hỗ trợ, và gỡ khi unmount. `allow` của WebMCP chỉ cho bước policy `allow`; bước `confirm` bị từ chối vì WebMCP không có UI xác nhận của người dùng. Đây là API draft, không có trong DOM lib nên type được khai báo cục bộ.
+
+## Yêu cầu môi trường
+
+`ai@7` yêu cầu Node >= 22.
 
 ## Beta pin
 

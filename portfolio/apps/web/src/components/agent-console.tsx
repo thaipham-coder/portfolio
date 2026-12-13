@@ -276,16 +276,15 @@ export function AgentConsole({
         }
 
         for (const stage of stages.slice(1, -1)) log.push(stage);
+        const refused = actRefused(result);
         const detail = format(result);
-        log.push(stages[stages.length - 1], detail);
+        log.push(refused ? 'error' : stages[stages.length - 1], detail);
 
-        if (command.kind === 'act' && !actRefused(result)) {
+        if (command.kind === 'act' && !refused) {
           highlightAgentTarget(command.steps[0].ref);
         }
 
-        return actRefused(result)
-          ? { status: 'error', detail }
-          : { status: 'ok', detail };
+        return refused ? { status: 'error', detail } : { status: 'ok', detail };
       } catch (error) {
         const detail = formatError(error);
         log.push('error', detail);
