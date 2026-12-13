@@ -51,9 +51,15 @@ describe('console shortcut', () => {
     expect(await screen.findByLabelText('Lệnh')).toBeTruthy();
   });
 
-  it('has no mouse-operable Agent control while the sheet is closed', () => {
+  it('opens with the floating Agent button and exposes its state', async () => {
     render(<AgentConsole agent={agent} />);
 
-    expect(screen.queryByRole('button', { name: /Agent/i })).toBeNull();
+    const button = screen.getByRole('button', { name: 'Mở Agent console' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(button.className).toContain('z-40');
+
+    fireEvent.click(button);
+
+    expect(await screen.findByLabelText('Lệnh')).toBeTruthy();
   });
 });

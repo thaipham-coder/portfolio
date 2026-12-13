@@ -4,9 +4,9 @@ Cầu nối giữa trang web và agent: console gõ lệnh, bridge chạy hành 
 
 ## Console
 
-`AgentConsole` (`components/agent-console.tsx`) là **sheet bên phải** của `packages/ui`, mount một lần trong `app/layout.tsx`; không có nút nổi trên trang.
+`AgentConsole` (`components/agent-console.tsx`) là **sheet bên phải** của `packages/ui`, mount một lần trong `app/layout.tsx`.
 
-- `Ctrl/Cmd+Shift+A` mở sheet (hoạt động cả khi focus đang ở input khác); `Escape` hoặc nút X đóng.
+- Nút nổi `Agent` ở giữa đáy màn hình hoặc `Ctrl/Cmd+Shift+A` mở sheet (phím tắt hoạt động cả khi focus đang ở input khác); `Escape` hoặc nút X đóng.
 - Ô nhập nhận hai loại dòng: bắt đầu bằng `/` → chạy lệnh cục bộ qua parser; còn lại → gửi cho model qua `POST /api/agent-chat`.
 - Hội thoại model và log lệnh nằm chung một danh sách cuộn; mỗi lệnh có timeline hoạt động riêng.
 

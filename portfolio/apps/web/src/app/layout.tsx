@@ -39,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <ThemeProvider>
           <ConfirmProvider>
-            <Container className="flex flex-1 flex-col">{children}</Container>
+            <Container className="flex flex-1 flex-col pb-24">{children}</Container>
             <SiteNavBridge items={NAV_ITEMS} />
             <ThemeBridge />
             <WebMcpRegistrar />
