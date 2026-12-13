@@ -74,6 +74,7 @@ export function ProjectFilterAgentControl({
   return (
     <parts.Root
       aria-label="Lọc dự án"
+      data-agent-ref="Lọc dự án"
       value={value}
       items={items}
       onValueChange={onValueChange}

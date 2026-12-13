@@ -2,6 +2,14 @@
 
 Cầu nối giữa trang web và agent: console gõ lệnh, bridge chạy hành động, policy quyết định có cho phép hay không.
 
+## Console
+
+`AgentConsole` (`components/agent-console.tsx`) là **sheet bên phải** của `packages/ui`, mount một lần trong `app/layout.tsx`; không có nút nổi trên trang.
+
+- `Ctrl/Cmd+Shift+A` mở sheet (hoạt động cả khi focus đang ở input khác); `Escape` hoặc nút X đóng.
+- Ô nhập nhận hai loại dòng: bắt đầu bằng `/` → chạy lệnh cục bộ qua parser; còn lại → gửi cho model qua `POST /api/agent-chat`.
+- Hội thoại model và log lệnh nằm chung một danh sách cuộn; mỗi lệnh có timeline hoạt động riêng.
+
 ## Luồng
 
 ```
@@ -39,6 +47,21 @@ AgentConsole (components/agent-console.tsx)
 | `/help`, `/clear` | danh sách lệnh, xóa log |
 - `resolveSlot` (`src/lib/resolve-slot.ts`) là nguồn duy nhất để khớp `HH:mm` với slot đã tải.
 
+## Activity
+
+`activity.ts` là pipeline thuần cho timeline của một lượt lệnh; `ActivityTimeline` (`components/activity-timeline.tsx`) chỉ render.
+
+| stage | nhãn |
+|---|---|
+| `collecting` | Đang lấy dữ liệu trang... |
+| `preparing` | Đang chuẩn bị nội dung |
+| `rendering` | Đang dựng giao diện |
+| `done` | Hoàn tất |
+| `error` | Có lỗi xảy ra |
+
+- `planForCommand`: `snapshot`/`query` → `collecting → done`; `act` → `preparing → rendering → done`; `help`/`clear`/`error` không có stage kế hoạch (chỉ một event `done`/`error` kèm chi tiết).
+- Tool call của model đi qua `toolPartEvent` (`model/tool-activity.ts`): `input-streaming` → `preparing`, `input-available` → `rendering`, `output-available` → `done`, `output-error` → `error`; các trạng thái approval hiện "Chờ xác nhận" / "Đã xác nhận" / "Đã từ chối".
+
 ## Policy table
 
 | component | action | decision |
@@ -57,6 +80,29 @@ Thứ tự áp dụng trong `classify`:
 2. Step có `confirm` khác rỗng → luôn `confirm`, kể cả khi chưa có luật.
 3. Không khớp luật nào → deny.
 
+## Model bridge
+
+Provider **chưa được gắn/cấu hình**; console vẫn dùng được ở chế độ gõ lệnh tay.
+
+- `model/tools.ts` khai báo 8 tool AI SDK: `snapshot`, `query`, `go`, `open`, `theme`, `filter`, `book`, `book_submit`. Tool không có `execute`: server chỉ chuyển tool call về client, console chạy bằng `onToolCall` rồi báo kết quả qua `addToolOutput`.
+- `toConsoleCommand(name, input)` đổi tool call thành đúng dòng lệnh console, rồi đi qua cùng `runCommand` như gõ tay:
+
+| tool | lệnh console |
+|---|---|
+| `snapshot` | `/snapshot` |
+| `query { text }` | `/query <text>` |
+| `go { destination }` | `/go <destination>` |
+| `open { name }` | `/open <name>` |
+| `theme { value }` | `/act theme <value>` |
+| `filter { tag }` | `/act filter <tag>` |
+| `book { action, value? }` | `/act book <action> [value]` |
+| `book_submit` | `/act book submit` (vẫn cần xác nhận) |
+
+  `/help` và `/clear` chỉ là lệnh console, không có tool.
+- `POST /api/agent-chat` (`app/api/agent-chat/route.ts`) là nửa server: giữ key ở server và stream tool call về console qua `streamText` + `SYSTEM_PROMPT`.
+- Route chỉ chặn cross-origin bằng header `Origin` (request không có `Origin` vẫn được phép cho client không phải browser); endpoint **không có auth hay rate limit**. Trước khi bật provider (`AGENT_API_KEY`), phải gate `/api/agent-chat` ở tầng deployment (WAF/proxy/edge auth) — nếu không, đây là proxy mở dùng key của chủ site.
+- Env (chỉ đọc server-side trong `model/provider.ts`): `AGENT_MODEL_PROVIDER` là model id của AI Gateway (ví dụ `openai/gpt-5-mini`), `AGENT_API_KEY` là key trả tiền cho model. Thiếu một trong hai → `getModel()` throw `Agent model chưa được cấu hình` và route trả 503.
+
 ## Thêm một surface
 
 1. **Primitive** trong `src/agent/primitives/<name>-control.tsx`:
@@ -65,7 +111,7 @@ Thứ tự áp dụng trong `classify`:
    - `api` dùng `createChange(context)` để phát thay đổi; state cuối cùng vẫn do parent giữ.
    - `createParts(primitive, { root: "div" })`, rồi export component wrapper với controlled props (`value`, `onValueChange`, …).
 2. **Policy**: thêm dòng vào `RULES` trong `policy.ts` (hoặc để deny mặc định nếu nguy hiểm).
-3. **Parser**: thêm lệnh vào `console-parser.ts` và mô tả trong `HELP` của `agent-console.tsx`.
+3. **Parser**: thêm lệnh vào `console-parser.ts` và mô tả trong `HELP` của `agent-console.tsx`. Nếu model cũng nên gọi được, thêm tool trong `model/tools.ts` và map trong `toConsoleCommand`.
 4. **Test** trong `apps/web/tests/`:
    - primitive: `createAgent()` thật + `agent.act({ steps: [{ ref, action, args }] })`, assert `onValueChange` (nhớ `source: "agent"`).
    - policy: thêm case vào `policy.test.ts`.
@@ -76,6 +122,10 @@ Thứ tự áp dụng trong `classify`:
 ## WebMCP
 
 `register-webmcp.tsx` đăng ký `act/query/snapshot` với `document.modelContext` khi browser hỗ trợ, và gỡ khi unmount. `allow` của WebMCP chỉ cho bước policy `allow`; bước `confirm` bị từ chối vì WebMCP không có UI xác nhận của người dùng. Đây là API draft, không có trong DOM lib nên type được khai báo cục bộ.
+
+## Yêu cầu môi trường
+
+`ai@7` yêu cầu Node >= 22.
 
 ## Beta pin
 

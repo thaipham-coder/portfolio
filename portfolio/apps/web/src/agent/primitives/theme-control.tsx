@@ -71,6 +71,7 @@ export function ThemeAgentControl({
   return (
     <parts.Root
       aria-label="Giao diện"
+      data-agent-ref="Giao diện"
       value={value}
       onValueChange={onValueChange}
     >

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Dialog, Input, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from '../src';
+import { Dialog, Input, Sheet, SheetClose, SheetContent, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from '../src';
 
 afterEach(cleanup);
 
@@ -40,6 +40,24 @@ describe('controlled inputs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
     expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('Sheet: controlled open, nội dung chỉ hiện khi mở và đóng gọi onOpenChange', () => {
+    const onOpenChange = vi.fn();
+    const sheet = (open: boolean) => (
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent>
+          Nội dung
+          <SheetClose>Đóng</SheetClose>
+        </SheetContent>
+      </Sheet>
+    );
+    const { rerender } = render(sheet(false));
+    expect(screen.queryByText('Nội dung')).toBeNull();
+    rerender(sheet(true));
+    expect(screen.getByText('Nội dung')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
   });
 
   it('Tabs: controlled value', () => {
