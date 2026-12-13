@@ -15,6 +15,7 @@ describe("HomePage", () => {
       screen.getByRole("heading", { level: 1, name: profile.name }),
     ).toBeTruthy();
     expect(screen.getByText(profile.bio)).toBeTruthy();
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 
   it("renders every project", () => {

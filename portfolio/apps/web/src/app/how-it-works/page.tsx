@@ -1,13 +1,7 @@
 import type { Metadata } from "next";
-import { Button } from "@thaipham-coder/ui/components/button";
 import { SectionHeading } from "@thaipham-coder/ui/components/SectionHeading";
+import { NOTION_PUBLIC_URL, REPO_URL } from "@/lib/navigation";
 import { profile } from "../../data/profile";
-
-const REPO_URL = "https://github.com/thaipham-coder/portfolio";
-
-// Public Notion view: only posts with Status = Published are shown.
-const NOTION_PUBLIC_URL =
-  "https://app.notion.com/p/43338221278480cc85e3f14ed71df28c?v=43338221278480ab9253000cb2f958c7&source=copy_link";
 
 interface Pipeline {
   title: string;
@@ -90,12 +84,9 @@ export default function HowItWorksPage() {
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                 {pipeline.description}
               </p>
-              <a
-                href={pipeline.href}
-                className="mt-3 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
-              >
-                {pipeline.linkLabel}
-              </a>
+              <p className="mt-3 text-sm text-muted-foreground">
+                {pipeline.linkLabel} - {pipeline.href}
+              </p>
             </li>
           ))}
         </ol>
@@ -106,23 +97,13 @@ export default function HowItWorksPage() {
           Xem cách quản lý nội dung
         </h2>
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Blog được viết và xuất bản trong Notion, sau đó đồng bộ về repo qua GitHub Actions. Bạn có thể mở view công khai (chỉ các bài Published) để thấy cách nội dung được tổ chức.
+          Blog được viết và xuất bản trong Notion, sau đó đồng bộ về repo qua GitHub Actions. View công khai (chỉ các bài Published): {NOTION_PUBLIC_URL} - gõ <code>/open notion</code> để mở.
         </p>
-        <a
-          href={NOTION_PUBLIC_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-        >
-          Xem blog trên Notion →
-        </a>
       </section>
 
-      <div>
-        <Button render={<a href={REPO_URL} />} nativeButton={false} variant="ghost">
-          Xem toàn bộ source trên GitHub
-        </Button>
-      </div>
+      <p className="text-sm text-muted-foreground">
+        Toàn bộ source: {REPO_URL} - gõ <code>/open github</code> để mở.
+      </p>
     </div>
   );
 }

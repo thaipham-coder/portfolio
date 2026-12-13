@@ -1,4 +1,3 @@
-import { Button } from "@thaipham-coder/ui/components/button";
 import { profile } from "../data/profile";
 import { ProjectsSection } from "../components/projects-section";
 
@@ -18,12 +17,10 @@ export default function Home() {
         <p className="text-sm text-muted-foreground">
           {profile.location} · {profile.timezone}
         </p>
-        <div className="flex flex-wrap gap-3">
-          <Button render={<a href="/experience" />} nativeButton={false}>Kinh nghiệm</Button>
-          <Button render={<a href="/book" />} nativeButton={false} variant="ghost">
-            Đặt lịch trò chuyện
-          </Button>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          Gõ <code>/go experience</code> để xem kinh nghiệm,{" "}
+          <code>/go book</code> để đặt lịch trò chuyện.
+        </p>
       </section>
 
       <ProjectsSection projects={profile.projects} />
