@@ -86,6 +86,7 @@ export function SiteNavControl({
     <parts.Root
       className="sr-only"
       aria-label={SITE_NAV_REF}
+      data-agent-ref={SITE_NAV_REF}
       href={href}
       items={items}
       meetingUrl={meetingUrl}
