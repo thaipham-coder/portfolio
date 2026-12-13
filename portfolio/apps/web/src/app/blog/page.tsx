@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
-import { SectionHeading } from "@thaipham-coder/ui";
+import { SectionHeading } from "@thaipham-coder/ui/components/SectionHeading";
 import { getAllPosts } from "@/lib/posts";
 
 export const metadata: Metadata = {
@@ -34,7 +34,7 @@ export default async function BlogPage() {
       />
 
       {posts.length === 0 ? (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           Chưa có bài viết nào được xuất bản.
         </p>
       ) : (
@@ -45,13 +45,13 @@ export default async function BlogPage() {
             return (
               <li
                 key={post.slug}
-                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                className="rounded-2xl border border-border bg-card p-6 shadow-sm"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="text-lg font-semibold text-slate-900">
+                  <h2 className="text-lg font-semibold text-foreground">
                     <Link
                       href={`/blog/${post.slug}`}
-                      className="transition-colors hover:text-emerald-700"
+                      className="transition-colors hover:text-primary"
                     >
                       {post.title}
                     </Link>
@@ -59,13 +59,13 @@ export default async function BlogPage() {
                   {publishedAt ? (
                     <time
                       dateTime={post.publishedAt ?? undefined}
-                      className="text-sm text-slate-500"
+                      className="text-sm text-muted-foreground"
                     >
                       {publishedAt}
                     </time>
                   ) : null}
                 </div>
-                <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                   {post.excerpt}
                 </p>
                 {post.tags.length > 0 ? (
@@ -73,7 +73,7 @@ export default async function BlogPage() {
                     {post.tags.map((tag) => (
                       <li
                         key={tag}
-                        className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+                        className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground"
                       >
                         {tag}
                       </li>

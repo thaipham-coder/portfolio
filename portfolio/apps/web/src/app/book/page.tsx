@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { SectionHeading } from "@thaipham-coder/ui";
-import { BookingForm } from "@/components/BookingForm";
+import { SectionHeading } from "@thaipham-coder/ui/components/SectionHeading";
+import { BookingSection } from "@/components/booking-section";
 import { availability } from "@/config/availability";
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export default function BookPage() {
         title="Chọn giờ trò chuyện"
         description={`Mỗi ngày ${availability.startHour}:00–${availability.endHour}:00 (${availability.timezone}), khung ${availability.slotMinutes} phút. Khung giờ trống được đồng bộ trực tiếp từ Cal.com; sau khi xác nhận bạn nhận được file .ics để thêm vào lịch.`}
       />
-      <BookingForm />
+      <BookingSection />
     </div>
   );
 }

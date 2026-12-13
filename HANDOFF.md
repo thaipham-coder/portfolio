@@ -1,6 +1,6 @@
 # Bàn giao dự án — portfolio `phamhongthai.cv`
 
-Cập nhật 11/12/2026. File này dành cho agent hoặc người mới tiếp tay: đọc xong là biết trạng thái, cách chạy, cách deploy và những gì **không được làm lại**.
+Cập nhật 12/12/2026. File này dành cho agent hoặc người mới tiếp tay: đọc xong là biết trạng thái, cách chạy, cách deploy và những gì **không được làm lại**.
 
 ## 1. Trạng thái production (đã kiểm chứng)
 
@@ -85,3 +85,12 @@ curl.exe -I https://www.phamhongthai.cv/how-it-works
 curl.exe "https://www.phamhongthai.cv/api/availability?date=2026-12-12"
 curl.exe -I https://cdn.phamhongthai.cv/blog/hello-world/cover.png
 ```
+
+## 9. UI package & agent bridge
+
+Phát triển trên nhánh `feature/ui-agent-bridge`. Không đổi deploy/credentials ở mục 4–5.
+
+- **`packages/ui` (shadcn monorepo):** dual exports — `"."` → `dist` cho consumer publish; `./components/*`, `./lib/*`, `./hooks/*`, `./globals.css` → source cho monorepo. `apps/web` import subpath source. Quy ước thêm component: `packages/ui/CONTRIBUTING.md`.
+- **Dark mode:** next-themes (attribute `class`), token `:root`/`.dark` trong `packages/ui/src/styles/globals.css`; toggle Sáng/Tối/Hệ thống ở header.
+- **Agent console / WebMCP:** `apps/web/src/agent/` (policy → confirm → primitives, console parser, WebMCP registrar). Console hỗ trợ `/snapshot`, `/query`, `/act theme|filter|book ...`, `/help`, `/clear`. WebMCP (`document.modelContext`) là API draft: chỉ đăng ký khi browser hỗ trợ và luôn từ chối bước cần confirm. Docs: `apps/web/src/agent/README.md`.
+- **Test riêng:** `pnpm --filter @thaipham-coder/ui test`, `pnpm --filter web test`; full vẫn là `pnpm turbo run lint typecheck test build`.

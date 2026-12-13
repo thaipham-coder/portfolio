@@ -1,0 +1,51 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { AgentConsole } from '@/components/agent-console';
+
+afterEach(cleanup);
+
+function submit(value: string) {
+  fireEvent.change(screen.getByLabelText('Lệnh'), { target: { value } });
+  fireEvent.submit(screen.getByRole('form', { name: 'Console lệnh' }));
+}
+
+it('/snapshot hiển thị JSON từ agent', async () => {
+  const agent = { snapshot: () => [{ ref: 'c1', component: 'theme' }], query: vi.fn(), act: vi.fn() };
+  render(<AgentConsole agent={agent} />);
+  submit('/snapshot');
+  expect(await screen.findByText(/c1/)).toBeTruthy();
+});
+
+it('/act book submit hiển thị lỗi khi bị từ chối, không treo', async () => {
+  const agent = { snapshot: () => [], query: vi.fn(), act: vi.fn(async () => ({ ok: false, error: { step: 0, message: 'Refused' } })) };
+  render(<AgentConsole agent={agent} />);
+  submit('/act book submit');
+  expect(await screen.findByText(/Refused/)).toBeTruthy();
+});
+
+it('/query gọi agent.query với nội dung sau lệnh', async () => {
+  const query = vi.fn(async () => [{ ref: 'q1', component: 'select' }]);
+  const agent = { snapshot: () => [], query, act: vi.fn() };
+  render(<AgentConsole agent={agent} />);
+  submit('/query giao diện');
+  expect(await screen.findByText(/q1/)).toBeTruthy();
+  expect(query).toHaveBeenCalledWith({ text: 'giao diện' });
+});
+
+it('/help in danh sách lệnh và /clear xóa log', async () => {
+  const agent = { snapshot: () => [{ ref: 'c1' }], query: vi.fn(), act: vi.fn() };
+  render(<AgentConsole agent={agent} />);
+  submit('/help');
+  expect(await screen.findByText(/\/snapshot/)).toBeTruthy();
+  submit('/snapshot');
+  expect(await screen.findByText(/c1/)).toBeTruthy();
+  submit('/clear');
+  expect(screen.queryByText(/c1/)).toBeNull();
+});
+
+it('lệnh sai cú pháp hiển thị lỗi parse', async () => {
+  const agent = { snapshot: () => [], query: vi.fn(), act: vi.fn() };
+  render(<AgentConsole agent={agent} />);
+  submit('không phải lệnh');
+  expect(await screen.findByText(/Lệnh không hợp lệ/)).toBeTruthy();
+});

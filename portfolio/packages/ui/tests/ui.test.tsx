@@ -63,8 +63,12 @@ describe('SectionHeading', () => {
 });
 
 describe('Button', () => {
-  it('renders a link when href is provided', () => {
-    const html = renderToStaticMarkup(<Button href="/contact">Get in touch</Button>);
+  it('renders a link when the render prop is provided', () => {
+    const html = renderToStaticMarkup(
+      <Button render={<a href="/contact" />} nativeButton={false}>
+        Get in touch
+      </Button>,
+    );
 
     expect(html).toContain('<a');
     expect(html).toContain('href="/contact"');
@@ -76,6 +80,6 @@ describe('Button', () => {
 
     expect(html).toContain('<button');
     expect(html).toContain('Read more');
-    expect(html).not.toContain('bg-slate-900');
+    expect(html).not.toContain('bg-primary');
   });
 });

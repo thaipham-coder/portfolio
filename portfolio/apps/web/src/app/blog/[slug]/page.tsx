@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cacheLife } from "next/cache";
-import { Button } from "@thaipham-coder/ui";
+import { Button } from "@thaipham-coder/ui/components/button";
 import { getAllPosts, getPostBySlug } from "@/lib/posts";
 
 export function generateStaticParams() {
@@ -69,36 +70,36 @@ export default async function BlogPostPage({
 
   return (
     <article className="flex flex-col gap-6 py-16">
-      <p className="text-sm font-semibold uppercase tracking-widest text-emerald-600">
+      <p className="text-sm font-semibold uppercase tracking-widest text-primary">
         Blog
       </p>
-      <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
+      <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
         {post.title}
       </h1>
-      <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500">
+      <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
         {publishedAt ? (
           <time dateTime={post.publishedAt ?? undefined}>{publishedAt}</time>
         ) : null}
         {post.tags.map((tag) => (
           <span
             key={tag}
-            className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+            className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground"
           >
             {tag}
           </span>
         ))}
       </div>
-      <p className="max-w-2xl text-lg leading-relaxed text-slate-600">
+      <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
         {post.excerpt}
       </p>
       {blocks.length > 0 ? (
-        <div className="flex max-w-2xl flex-col gap-4 text-base leading-relaxed text-slate-700">
+        <div className="flex max-w-2xl flex-col gap-4 text-base leading-relaxed text-foreground">
           {blocks}
         </div>
       ) : null}
       <div className="flex flex-wrap gap-3">
-        <Button href="/blog">Tất cả bài viết</Button>
-        <Button href="/" variant="ghost">
+        <Button render={<Link href="/blog" />} nativeButton={false}>Tất cả bài viết</Button>
+        <Button render={<Link href="/" />} nativeButton={false} variant="ghost">
           Về trang chủ
         </Button>
       </div>

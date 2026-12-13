@@ -1,7 +1,7 @@
 "use client";
 
-import { startTransition, useCallback, useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import { startTransition, useEffect, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import type { Booking, Slot } from "@thaipham-coder/scheduling";
 import { availability } from "@/config/availability";
 
@@ -11,12 +11,37 @@ const TIME_FORMAT = new Intl.DateTimeFormat("vi-VN", {
   minute: "2-digit",
 });
 
+/** Controlled draft of a booking, owned by the parent (see `BookingSection`). */
+export interface BookingDraft {
+  date: string;
+  slotStart: string | null;
+  name: string;
+  email: string;
+  notes: string;
+}
+
+export interface BookingFormProps {
+  value: BookingDraft;
+  onValueChange: (next: BookingDraft) => void;
+  /** Slots for `value.date`; loaded and owned by the parent section. */
+  slots?: Slot[];
+  slotsLoading?: boolean;
+  slotsError?: string | null;
+  /** Re-fetches availability and clears the selected slot. */
+  refresh?: () => void;
+  /**
+   * Replaces the default submit button, e.g. for an agent-driven wrapper.
+   * `disabled` mirrors the default button so custom controls can reflect it.
+   */
+  renderSubmit?: (state: { disabled: boolean }) => ReactNode;
+}
+
 interface BookingResponse {
   booking: Booking;
   ics: string;
 }
 
-function todayInTimeZone(): string {
+export function todayInTimeZone(): string {
   // en-CA formats as YYYY-MM-DD, which is exactly what <input type="date"> wants.
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: availability.timezone,
@@ -39,71 +64,37 @@ function formatDay(date: string): string {
   });
 }
 
-export function BookingForm() {
+export function BookingForm({
+  value,
+  onValueChange,
+  slots = [],
+  slotsLoading = false,
+  slotsError = null,
+  refresh = () => {},
+  renderSubmit,
+}: BookingFormProps) {
   // The current date is read after mount: Next.js cannot prerender `new Date()`.
   const [today, setToday] = useState("");
-  const [date, setDate] = useState("");
-  const [slots, setSlots] = useState<Slot[]>([]);
-  const [slotsLoading, setSlotsLoading] = useState(true);
-  const [slotsError, setSlotsError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<Slot | null>(null);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<BookingResponse | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
-
-  const refresh = useCallback(() => {
-    setSlotsLoading(true);
-    setSlotsError(null);
-    setSelected(null);
-    setRefreshKey((key) => key + 1);
-  }, []);
 
   useEffect(() => {
     const current = todayInTimeZone();
     startTransition(() => {
       setToday(current);
-      setDate(current);
     });
   }, []);
 
-  useEffect(() => {
-    if (!date) {
-      return;
-    }
-
-    let active = true;
-
-    void (async () => {
-      try {
-        const response = await fetch(`/api/availability?date=${encodeURIComponent(date)}`);
-        if (!response.ok) {
-          throw new Error(`Availability failed with ${response.status}`);
-        }
-
-        const data = (await response.json()) as { slots: Slot[] };
-        if (!active) return;
-        setSlots(data.slots);
-        setSlotsError(null);
-      } catch {
-        if (!active) return;
-        setSlots([]);
-        setSlotsError("Không tải được khung giờ trống. Vui lòng thử lại.");
-      } finally {
-        if (active) setSlotsLoading(false);
-      }
-    })();
-
-    return () => {
-      active = false;
-    };
-  }, [date, refreshKey]);
+  const selected = value.slotStart
+    ? (slots.find((slot) => slot.start === value.slotStart) ?? null)
+    : null;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    // `form.requestSubmit()` bypasses a disabled button, so guard re-entry here.
+    if (submitting) return;
 
     if (!selected) {
       setSubmitError("Vui lòng chọn một khung giờ.");
@@ -121,9 +112,9 @@ export function BookingForm() {
         body: JSON.stringify({
           slotStart: selected.start,
           slotEnd: selected.end,
-          name,
-          email,
-          notes,
+          name: value.name,
+          email: value.email,
+          notes: value.notes,
         }),
       });
 
@@ -143,9 +134,7 @@ export function BookingForm() {
       }
 
       setConfirmation({ booking: data.booking, ics: data.ics });
-      setName("");
-      setEmail("");
-      setNotes("");
+      onValueChange({ ...value, name: "", email: "", notes: "" });
       refresh();
     } catch {
       setSubmitError("Không thể đặt lịch. Vui lòng thử lại.");
@@ -159,9 +148,9 @@ export function BookingForm() {
     const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
 
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
-        <h2 className="text-lg font-semibold text-emerald-900">Đã đặt lịch thành công</h2>
-        <p className="mt-2 text-sm text-emerald-800">
+      <div className="rounded-2xl border border-primary/20 bg-primary/10 p-6">
+        <h2 className="text-lg font-semibold text-primary">Đã đặt lịch thành công</h2>
+        <p className="mt-2 text-sm text-primary">
           {formatDay(booking.start.slice(0, 10))} · {formatTime(booking.start)} - {formatTime(booking.end)} (
           {availability.timezone})
         </p>
@@ -169,7 +158,7 @@ export function BookingForm() {
           <p className="mt-2 text-sm">
             <a
               href={booking.meetingUrl}
-              className="font-medium text-emerald-700 underline"
+              className="font-medium text-primary underline"
               target="_blank"
               rel="noreferrer"
             >
@@ -181,14 +170,14 @@ export function BookingForm() {
           <a
             href={icsHref}
             download="booking.ics"
-            className="inline-flex items-center rounded-full bg-slate-900 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-700"
+            className="inline-flex items-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Tải file .ics
           </a>
           <button
             type="button"
             onClick={() => setConfirmation(null)}
-            className="inline-flex items-center rounded-full border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-100"
+            className="inline-flex items-center rounded-full border border-input px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
           >
             Đặt lịch khác
           </button>
@@ -200,35 +189,34 @@ export function BookingForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-8">
       <section className="flex flex-col gap-4">
-        <label className="flex flex-col gap-2 text-sm font-medium text-slate-900">
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
           Chọn ngày
           <input
             type="date"
-            value={date}
+            value={value.date}
             min={today || undefined}
             onChange={(event) => {
-              setDate(event.target.value);
-              refresh();
+              onValueChange({ ...value, date: event.target.value, slotStart: null });
             }}
-            className="w-full max-w-xs rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            className="w-full max-w-xs rounded-lg border border-input px-3 py-2 text-sm text-foreground"
           />
         </label>
 
-        {slotsLoading ? <p className="text-sm text-slate-500">Đang tải khung giờ trống…</p> : null}
+        {slotsLoading ? <p className="text-sm text-muted-foreground">Đang tải khung giờ trống…</p> : null}
         {slotsError ? (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-destructive">
             {slotsError}
           </p>
         ) : null}
 
         {!slotsLoading && !slotsError && slots.length > 0 ? (
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-slate-900">
+            <span className="text-sm font-medium text-foreground">
               Khung giờ trống ({availability.timezone})
             </span>
             <ul className="flex flex-wrap gap-2">
               {slots.map((slot) => {
-                const isSelected = selected?.start === slot.start;
+                const isSelected = value.slotStart === slot.start;
 
                 return (
                   <li key={slot.start}>
@@ -236,13 +224,13 @@ export function BookingForm() {
                       type="button"
                       disabled={!slot.available}
                       aria-pressed={isSelected}
-                      onClick={() => setSelected(slot)}
+                      onClick={() => onValueChange({ ...value, slotStart: slot.start })}
                       className={[
                         "rounded-full border px-4 py-2 text-sm transition-colors",
                         isSelected
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : "border-slate-300 text-slate-900 hover:bg-slate-100",
-                        slot.available ? "" : "cursor-not-allowed border-slate-200 text-slate-400 line-through",
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-input text-foreground hover:bg-muted",
+                        slot.available ? "" : "cursor-not-allowed border-border text-muted-foreground line-through",
                       ].join(" ")}
                     >
                       {formatTime(slot.start)}
@@ -255,56 +243,60 @@ export function BookingForm() {
         ) : null}
 
         {!slotsLoading && !slotsError && slots.length === 0 ? (
-          <p className="text-sm text-slate-500">Ngày này chưa có khung giờ trống.</p>
+          <p className="text-sm text-muted-foreground">Ngày này chưa có khung giờ trống.</p>
         ) : null}
       </section>
 
       <section className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-2 text-sm font-medium text-slate-900">
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
           Tên
           <input
             type="text"
-            value={name}
+            value={value.name}
             required
-            onChange={(event) => setName(event.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            onChange={(event) => onValueChange({ ...value, name: event.target.value })}
+            className="rounded-lg border border-input px-3 py-2 text-sm"
           />
         </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-slate-900">
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
           Email
           <input
             type="email"
-            value={email}
+            value={value.email}
             required
-            onChange={(event) => setEmail(event.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            onChange={(event) => onValueChange({ ...value, email: event.target.value })}
+            className="rounded-lg border border-input px-3 py-2 text-sm"
           />
         </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-slate-900 sm:col-span-2">
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground sm:col-span-2">
           Ghi chú
           <textarea
-            value={notes}
+            value={value.notes}
             rows={3}
-            onChange={(event) => setNotes(event.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            onChange={(event) => onValueChange({ ...value, notes: event.target.value })}
+            className="rounded-lg border border-input px-3 py-2 text-sm"
           />
         </label>
       </section>
 
       {submitError ? (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           {submitError}
         </p>
       ) : null}
 
       <div>
-        <button
-          type="submit"
-          disabled={!selected || submitting}
-          className="inline-flex items-center rounded-full bg-slate-900 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
-        >
-          {submitting ? "Đang đặt lịch…" : "Xác nhận đặt lịch"}
-        </button>
+        {renderSubmit ? (
+          renderSubmit({ disabled: !selected || submitting })
+        ) : (
+          <button
+            type="submit"
+            disabled={!selected || submitting}
+            className="inline-flex items-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {submitting ? "Đang đặt lịch…" : "Xác nhận đặt lịch"}
+          </button>
+        )}
       </div>
     </form>
   );

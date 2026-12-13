@@ -1,0 +1,57 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Dialog, Input, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from '../src';
+
+afterEach(cleanup);
+
+describe('controlled inputs', () => {
+  it('Input: parent giữ value thì giá trị hiển thị không tự đổi', () => {
+    const onValueChange = vi.fn();
+    render(<Input aria-label="Tên" value="A" onValueChange={onValueChange} />);
+    fireEvent.change(screen.getByLabelText('Tên'), { target: { value: 'B' } });
+    expect(onValueChange).toHaveBeenCalledWith('B', expect.anything());
+    expect((screen.getByLabelText('Tên') as HTMLInputElement).value).toBe('A');
+  });
+
+  it('Textarea: nhận value từ ngoài', () => {
+    render(<Textarea aria-label="Ghi chú" value="giữ" onChange={() => {}} />);
+    expect((screen.getByLabelText('Ghi chú') as HTMLTextAreaElement).value).toBe('giữ');
+  });
+
+  it('Switch: controlled checked + onCheckedChange', () => {
+    const onCheckedChange = vi.fn();
+    render(<Switch aria-label="Tối" checked={false} onCheckedChange={onCheckedChange} />);
+    fireEvent.click(screen.getByRole('switch'));
+    expect(onCheckedChange).toHaveBeenCalledWith(true, expect.anything());
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('Dialog: controlled open, đóng không tự đổi khi parent giữ open', () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog open onOpenChange={onOpenChange}>
+        <Dialog.Content aria-describedby={undefined}>
+          <Dialog.Title>Xác nhận</Dialog.Title>
+          <Dialog.Close>Đóng</Dialog.Close>
+        </Dialog.Content>
+      </Dialog>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('Tabs: controlled value', () => {
+    const onValueChange = vi.fn();
+    render(
+      <Tabs value="a" onValueChange={onValueChange}>
+        <TabsList><TabsTrigger value="a">A</TabsTrigger><TabsTrigger value="b">B</TabsTrigger></TabsList>
+        <TabsContent value="a">Nội dung A</TabsContent>
+      </Tabs>,
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'B' }));
+    expect(onValueChange).toHaveBeenCalledWith('b', expect.anything());
+    expect(screen.getByText('Nội dung A')).toBeTruthy();
+  });
+});
