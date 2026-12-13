@@ -88,9 +88,10 @@ curl.exe -I https://cdn.phamhongthai.cv/blog/hello-world/cover.png
 
 ## 9. UI package & agent bridge
 
-Phát triển trên nhánh `feature/ui-agent-bridge`. Không đổi deploy/credentials ở mục 4–5.
+Phát triển trên nhánh `feature/full-agent-only`. Không đổi deploy/credentials ở mục 4–5.
 
+- **Giao diện agent-only:** không còn `<header>` (đã bỏ 5 link + toggle theme) và không có footer. Mọi trang chỉ còn nội dung đọc; không còn link/button/input/textarea/Select thao tác bằng chuột (ngoại lệ duy nhất: nút submit sr-only do primitive sở hữu). Bề mặt tương tác duy nhất là Agent console.
 - **`packages/ui` (shadcn monorepo):** dual exports — `"."` → `dist` cho consumer publish; `./components/*`, `./lib/*`, `./hooks/*`, `./globals.css` → source cho monorepo. `apps/web` import subpath source. Quy ước thêm component: `packages/ui/CONTRIBUTING.md`.
-- **Dark mode:** next-themes (attribute `class`), token `:root`/`.dark` trong `packages/ui/src/styles/globals.css`; toggle Sáng/Tối/Hệ thống ở header.
-- **Agent console / WebMCP:** `apps/web/src/agent/` (policy → confirm → primitives, console parser, WebMCP registrar). Console hỗ trợ `/snapshot`, `/query`, `/act theme|filter|book ...`, `/help`, `/clear`. WebMCP (`document.modelContext`) là API draft: chỉ đăng ký khi browser hỗ trợ và luôn từ chối bước cần confirm. Docs: `apps/web/src/agent/README.md`.
+- **Dark mode:** next-themes (attribute `class`), token `:root`/`.dark` trong `packages/ui/src/styles/globals.css`; `ThemeBridge` giữ surface cho agent, không còn toggle chuột.
+- **Agent console / WebMCP:** `apps/web/src/agent/` (policy → confirm → primitives, console parser, WebMCP registrar). Console hỗ trợ `/snapshot`, `/query`, `/go home|experience|blog|book|how-it-works`, `/go post|project <slug>`, `/open github|notion`, `/act theme|filter|book ...`, `/help`, `/clear`; console render bằng component shadcn (`Card`, `Badge`, `Separator`, `ScrollArea`, `Field`, `Input`, `Button`). Điều hướng qua `SiteNavBridge` dùng `router.push` + `router.prefetch` cho các route tĩnh. WebMCP (`document.modelContext`) là API draft: chỉ đăng ký 3 tool khi browser hỗ trợ và luôn từ chối bước cần confirm. Docs: `apps/web/src/agent/README.md`.
 - **Test riêng:** `pnpm --filter @thaipham-coder/ui test`, `pnpm --filter web test`; full vẫn là `pnpm turbo run lint typecheck test build`.

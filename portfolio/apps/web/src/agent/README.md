@@ -11,16 +11,32 @@ AgentConsole (components/agent-console.tsx)
   → allow(step) → classify (policy.ts)          # allow | confirm | deny
   → primitive đã đăng ký (primitives/*)
   → api action → createChange(...)              # @ui-sdk/core
-  → onValueChange của primitive
-  → React state ở component cha (ThemeToggle, ProjectsSection, BookingSection)
-  → value/checked/open truyền lại cho cả primitive và control Base UI
+  → onValueChange / onNavigate / onOpenExternal của primitive
+  → React state ở component cha (ThemeBridge, SiteNavBridge, ProjectsSection, BookingSection)
+  → value/checked/open truyền lại cho primitive
 ```
 
-- `console-parser.ts` thuần (không DOM, không React): lệnh sai trả `{ kind: "error" }` thay vì throw. Lệnh hỗ trợ: `/snapshot`, `/query <text>`, `/act theme|filter|book ...`, `/help`, `/clear`.
+- `console-parser.ts` thuần (không DOM, không React): lệnh sai trả `{ kind: "error" }` thay vì throw. Lệnh hỗ trợ: `/snapshot`, `/query <text>`, `/go ...`, `/open ...`, `/act theme|filter|book ...`, `/help`, `/clear`. Bảng lệnh đầy đủ in ra bằng `/help`.
 - `agent.ts` tạo `createAgent` một lần trong browser. Không chạm module scope: `createAgent` phải chạy sau khi mount, không chạy lúc import hay server render.
 - `policy.ts` là guardrail trung tâm. `agent.ts` dùng `classify`; WebMCP dùng `webmcpAllow` (chỉ allow).
 - Bước `confirm` mở `AlertDialog` qua `requestConfirmation` (`confirm.tsx`). Không có `ConfirmProvider` mount thì mặc định từ chối (`false`).
-- Primitive chỉ đăng ký state + action; Base UI control bên trong vẫn sở hữu tương tác chuột/bàn phím và ARIA.
+- Primitive chỉ đăng ký state + action. Không còn bề mặt thao tác bằng chuột: mọi điều hướng và thay đổi trạng thái đi qua console, phần tử hiển thị là text/sr-only để giữ a11y. `SiteNavBridge` lo `router.push` và `router.prefetch` (không còn `<Link>` tự prefetch).
+
+### Bảng lệnh
+
+| Lệnh | Tác dụng |
+|---|---|
+| `/go home\|experience\|blog\|book\|how-it-works` | mở trang tĩnh (alias tiếng Việt: `trang-chu`, `kinh-nghiem`, `dat-lich`, `huong-dan`) |
+| `/go post <slug>` | mở `/blog/<slug>` |
+| `/go project <slug>` | mở `/projects/<slug>` |
+| `/open github\|notion` | mở liên kết ngoài ở tab mới |
+| `/act theme light\|dark\|system` | đổi giao diện |
+| `/act filter <tag>` | lọc dự án |
+| `/act book date\|time\|name\|email\|notes ...` | điền bản nháp đặt lịch |
+| `/act book open\|close` | mở/đóng highlight form đặt lịch |
+| `/act book submit` | gửi đặt lịch (cần xác nhận) |
+| `/snapshot`, `/query <text>` | xem/tìm component trên trang |
+| `/help`, `/clear` | danh sách lệnh, xóa log |
 - `resolveSlot` (`src/lib/resolve-slot.ts`) là nguồn duy nhất để khớp `HH:mm` với slot đã tải.
 
 ## Policy table
@@ -29,6 +45,7 @@ AgentConsole (components/agent-console.tsx)
 |---|---|---|
 | (bất kỳ) | `expect` | allow |
 | `theme` | `setValue` | allow |
+| `site-nav` | `navigate`, `openExternal` | allow |
 | `project-filter` | `setValue`, `clear` | allow |
 | `booking` | `open`, `close`, `setDate`, `setTime`, `setName`, `setEmail`, `setNotes` | allow |
 | `booking-submit` | `submit` | confirm |
