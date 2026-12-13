@@ -35,6 +35,9 @@ export const EXTERNAL_LINKS: Readonly<Record<string, string>> = {
   notion: NOTION_PUBLIC_URL,
 };
 
+/** External names whose URL is only known at runtime, not in `EXTERNAL_LINKS`. */
+export const DYNAMIC_EXTERNAL_NAMES: readonly string[] = ['meeting'];
+
 const STATIC_HREFS: ReadonlySet<string> = new Set(NAV_ITEMS.map((item) => item.href));
 
 const SLUG = /^[a-z0-9-]+$/;
@@ -59,4 +62,15 @@ export function isRouteHref(href: string): boolean {
 
 export function externalUrl(name: string): string | null {
   return lookup(EXTERNAL_LINKS, name);
+}
+
+/**
+ * Whether `name` is a name `/open` may accept: a static link or a dynamic one.
+ * `hasOwnProperty` keeps `constructor` and `__proto__` out of the allow-list.
+ */
+export function isExternalName(name: string): boolean {
+  return (
+    Object.prototype.hasOwnProperty.call(EXTERNAL_LINKS, name) ||
+    DYNAMIC_EXTERNAL_NAMES.includes(name)
+  );
 }

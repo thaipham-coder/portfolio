@@ -60,6 +60,10 @@ describe('parseConsoleCommand', () => {
       '/open github',
       { kind: 'act', steps: [{ ref: 'Dieu huong trang', action: 'openExternal', args: ['github'] }] },
     ],
+    [
+      '/open meeting',
+      { kind: 'act', steps: [{ ref: 'Dieu huong trang', action: 'openExternal', args: ['meeting'] }] },
+    ],
   ])('%s', (input, expected) => {
     expect(parseConsoleCommand(input)).toMatchObject(expected);
   });
@@ -89,6 +93,7 @@ describe('parseConsoleCommand', () => {
     expect(parseConsoleCommand('/go post ../etc').kind).toBe('error');
     expect(parseConsoleCommand('/go blog extra').kind).toBe('error');
     expect(parseConsoleCommand('/open evil').kind).toBe('error');
+    expect(parseConsoleCommand('/open constructor').kind).toBe('error');
     expect(() => parseConsoleCommand('/act book')).not.toThrow();
   });
 });

@@ -7,6 +7,7 @@ import { BookingAgentControl } from "@/agent/primitives/booking-control";
 import { BookingSubmitControl } from "@/agent/primitives/booking-submit-control";
 import { BookingForm, todayInTimeZone } from "@/components/BookingForm";
 import type { BookingDraft } from "@/components/BookingForm";
+import { setMeetingUrl } from "@/lib/meeting-url";
 
 const EMPTY_DRAFT: BookingDraft = {
   date: "",
@@ -48,8 +49,12 @@ export function BookingSection() {
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [router]);
 
-  // Remounts the form, which clears its confirmation after a finished booking.
+  // Clears the finished booking: the draft, the loaded slots and the meeting
+  // link go back to empty, and the remounted form drops its confirmation.
   const resetBooking = useCallback(() => {
+    setDraft(EMPTY_DRAFT);
+    setSlots([]);
+    setMeetingUrl(null);
     setFormKey((key) => key + 1);
   }, []);
 

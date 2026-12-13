@@ -39,7 +39,7 @@ const HELP = [
   '/go home|experience|blog|book|how-it-works - open page',
   '/go post <slug> - open blog post',
   '/go project <slug> - open project',
-  '/open github|notion - open external link',
+  '/open github|notion|meeting - open external link',
   '/act theme light|dark|system',
   '/act filter <tag>',
   '/act book date YYYY-MM-DD',
@@ -146,7 +146,7 @@ export function AgentConsole({ agent }: { agent?: AgentLike }) {
             onSubmit={handleSubmit}
             className="flex flex-col gap-1.5"
           >
-            <Field>
+            <Field aria-label="Console lenh">
               <Label htmlFor="agent-console-command">Lệnh</Label>
               <div className="flex gap-2">
                 <Input

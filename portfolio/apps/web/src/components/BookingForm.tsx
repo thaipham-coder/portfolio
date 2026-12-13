@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { Booking, Slot } from "@thaipham-coder/scheduling";
 import { availability } from "@/config/availability";
+import { setMeetingUrl } from "@/lib/meeting-url";
 
 const TIME_FORMAT = new Intl.DateTimeFormat("vi-VN", {
   timeZone: availability.timezone,
@@ -133,6 +134,7 @@ export function BookingForm({
       }
 
       setConfirmation({ booking: data.booking, ics: data.ics });
+      setMeetingUrl(data.booking.meetingUrl ?? null);
       onValueChange({ ...value, name: "", email: "", notes: "" });
       refresh();
     } catch {
@@ -155,7 +157,10 @@ export function BookingForm({
         {booking.meetingUrl ? (
           <p className="mt-2 text-sm">
             Link cuộc họp:{" "}
-            <span className="font-medium text-primary">{booking.meetingUrl}</span>
+            <span className="font-medium text-primary">{booking.meetingUrl}</span>{" "}
+            <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+              /open meeting
+            </code>
           </p>
         ) : null}
         <p className="mt-4 text-sm font-medium text-foreground">File .ics</p>

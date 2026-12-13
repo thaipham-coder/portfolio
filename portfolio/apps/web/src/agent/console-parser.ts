@@ -1,7 +1,7 @@
 import type { AgentStep } from '@ui-sdk/core/agent';
 import {
   SITE_NAV_REF,
-  externalUrl,
+  isExternalName,
   isRouteHref,
   resolveDestination,
 } from '@/lib/navigation';
@@ -136,9 +136,11 @@ function parseGo(words: string[]): ConsoleCommand {
 function parseOpen(words: string[]): ConsoleCommand {
   const [name, ...rest] = words;
   if (!name || rest.length > 0) {
-    return fail('Cú pháp: /open github|notion');
+    return fail('Cú pháp: /open github|notion|meeting');
   }
-  if (externalUrl(name) === null) {
+  // `meeting` parses even before a booking exists: the primitive decides
+  // whether there is a URL to open.
+  if (!isExternalName(name)) {
     return fail(`Liên kết ngoài không hợp lệ: ${name}`);
   }
   return act({ ref: SITE_NAV_REF, action: 'openExternal', args: [name] });

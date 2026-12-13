@@ -1,9 +1,15 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { Input } from '@thaipham-coder/ui/components/input';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AgentConsole } from '@/components/agent-console';
 
 afterEach(cleanup);
 
+// The console's Input is Base UI's, which reports typing through
+// `onValueChange`. Base UI derives that from the native `change` event, so
+// firing `change` drives the console exactly as typing does; the contract
+// test at the bottom pins that mapping so this helper cannot silently stop
+// reaching the parser.
 function submit(value: string) {
   fireEvent.change(screen.getByLabelText('Lệnh'), { target: { value } });
   fireEvent.submit(screen.getByRole('form', { name: 'Console lệnh' }));
@@ -81,4 +87,13 @@ it('/go evil://x hiển thị lỗi parse và không gọi act', async () => {
   submit('/go evil://x');
   expect(await screen.findByText(/Đích không hợp lệ/)).toBeTruthy();
   expect(act).not.toHaveBeenCalled();
+});
+
+it('Input chuyển native change thành onValueChange', () => {
+  const onValueChange = vi.fn();
+  render(<Input aria-label="probe" onValueChange={onValueChange} />);
+
+  fireEvent.change(screen.getByLabelText('probe'), { target: { value: 'abc' } });
+
+  expect(onValueChange.mock.calls[0]?.[0]).toBe('abc');
 });

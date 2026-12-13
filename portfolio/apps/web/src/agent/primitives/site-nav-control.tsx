@@ -7,6 +7,7 @@ import { SITE_NAV_REF, externalUrl, isRouteHref, type NavItem } from '@/lib/navi
 interface SiteNavOptions {
   href?: string;
   items?: readonly NavItem[];
+  meetingUrl?: string | null;
   onNavigate?: (href: string) => void;
   onOpenExternal?: (url: string) => void;
 }
@@ -22,16 +23,19 @@ const siteNavPrimitive = definePrimitive({
   options: {
     href: 'string',
     items: 'value',
+    meetingUrl: 'value',
     onNavigate: 'callback',
     onOpenExternal: 'callback',
   },
   state: (options: SiteNavOptions) => ({
     href: options.href ?? '/',
     items: options.items ?? [],
+    meetingUrl: options.meetingUrl ?? null,
   }),
   sync: (options: SiteNavOptions) => ({
     ...(options.href === undefined ? {} : { href: options.href }),
     ...(options.items === undefined ? {} : { items: options.items }),
+    ...(options.meetingUrl === undefined ? {} : { meetingUrl: options.meetingUrl }),
   }),
   api: (context) => ({
     navigate: (href: string) => {
@@ -41,8 +45,10 @@ const siteNavPrimitive = definePrimitive({
       context.options().onNavigate?.(href);
     },
     openExternal: (name: string) => {
-      const url = externalUrl(name);
-      if (url === null) {
+      // `meeting` has no static URL: it is whatever the last booking returned.
+      const url =
+        name === 'meeting' ? context.store.get().meetingUrl : externalUrl(name);
+      if (url === null || url === undefined) {
         throw new Error(`Unknown external link: ${name}`);
       }
       context.options().onOpenExternal?.(url);
@@ -59,6 +65,8 @@ const parts = createParts(siteNavPrimitive, { root: 'nav' });
 export interface SiteNavControlProps {
   href: string;
   items: readonly NavItem[];
+  /** Meeting link of the last booking; `/open meeting` opens it when set. */
+  meetingUrl?: string | null;
   onNavigate: (href: string) => void;
   onOpenExternal: (url: string) => void;
 }
@@ -70,6 +78,7 @@ export interface SiteNavControlProps {
 export function SiteNavControl({
   href,
   items,
+  meetingUrl,
   onNavigate,
   onOpenExternal,
 }: SiteNavControlProps) {
@@ -79,6 +88,7 @@ export function SiteNavControl({
       aria-label={SITE_NAV_REF}
       href={href}
       items={items}
+      meetingUrl={meetingUrl}
       onNavigate={onNavigate}
       onOpenExternal={onOpenExternal}
     >

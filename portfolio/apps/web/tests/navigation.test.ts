@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   externalUrl,
+  isExternalName,
   isRouteHref,
   NOTION_PUBLIC_URL,
   REPO_URL,
@@ -43,5 +44,15 @@ describe('externalUrl', () => {
 
   it('returns null for unknown names', () => {
     expect(externalUrl('evil')).toBeNull();
+  });
+});
+
+describe('isExternalName', () => {
+  it.each(['github', 'notion', 'meeting'])('accepts %s', (name) => {
+    expect(isExternalName(name)).toBe(true);
+  });
+
+  it.each(['constructor', '__proto__', 'evil'])('rejects %s', (name) => {
+    expect(isExternalName(name)).toBe(false);
   });
 });

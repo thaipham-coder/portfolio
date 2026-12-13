@@ -29,11 +29,11 @@ AgentConsole (components/agent-console.tsx)
 | `/go home\|experience\|blog\|book\|how-it-works` | mở trang tĩnh (alias tiếng Việt: `trang-chu`, `kinh-nghiem`, `dat-lich`, `huong-dan`) |
 | `/go post <slug>` | mở `/blog/<slug>` |
 | `/go project <slug>` | mở `/projects/<slug>` |
-| `/open github\|notion` | mở liên kết ngoài ở tab mới |
+| `/open github\|notion\|meeting` | mở liên kết ngoài ở tab mới; `meeting` là link cuộc họp của lần đặt lịch gần nhất (chỉ khi đã đặt) |
 | `/act theme light\|dark\|system` | đổi giao diện |
 | `/act filter <tag>` | lọc dự án |
 | `/act book date\|time\|name\|email\|notes ...` | điền bản nháp đặt lịch |
-| `/act book open\|close\|reset` | mở/đóng highlight form đặt lịch, reset sau khi đặt xong |
+| `/act book open\|close\|reset` | mở/đóng highlight form đặt lịch; `reset` xóa draft, slot và link cuộc họp sau khi đặt xong |
 | `/act book submit` | gửi đặt lịch (cần xác nhận) |
 | `/snapshot`, `/query <text>` | xem/tìm component trên trang |
 | `/help`, `/clear` | danh sách lệnh, xóa log |
