@@ -76,7 +76,12 @@ export interface BookingSubmitControlProps {
  */
 export function BookingSubmitControl({ allowOverride, disabled }: BookingSubmitControlProps) {
   return (
-    <parts.Root allowOverride={allowOverride} disabled={disabled} className={buttonVariants()}>
+    <parts.Root
+      data-agent-ref="booking-submit"
+      allowOverride={allowOverride}
+      disabled={disabled}
+      className={buttonVariants()}
+    >
       {CONFIRM}
     </parts.Root>
   );
