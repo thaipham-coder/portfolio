@@ -19,6 +19,6 @@ describe('root layout', () => {
   });
 
   it('leaves room for the floating agent launcher', () => {
-    expect(source).toContain('pb-24');
+    expect(source).toMatch(/<Container[^>]*pb-24/);
   });
 });

@@ -40,13 +40,12 @@ export function ProjectsSection({ projects }: { projects: Project[] }) {
       </div>
       <div className="mt-8 grid gap-6 sm:grid-cols-2">
         {visibleProjects.map((project) => (
-          <div key={project.slug} className="flex flex-col gap-2">
-            <ProjectCard
-              title={project.title}
-              description={project.description}
-              tags={project.tags}
-            />
-          </div>
+          <ProjectCard
+            key={project.slug}
+            title={project.title}
+            description={project.description}
+            tags={project.tags}
+          />
         ))}
       </div>
     </section>

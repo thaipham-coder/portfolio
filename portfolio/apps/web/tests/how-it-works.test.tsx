@@ -30,7 +30,7 @@ describe("HowItWorksPage", () => {
     }
   });
 
-  it("shows every destination as text with its command", () => {
+  it("shows every destination as text without command hints", () => {
     render(<HowItWorksPage />);
 
     const text = document.body.textContent ?? "";

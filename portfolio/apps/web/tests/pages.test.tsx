@@ -68,6 +68,7 @@ describe("ProjectPage", () => {
       screen.getByRole("heading", { level: 1, name: project.title }),
     ).toBeTruthy();
     expect(screen.getByText(project.body)).toBeTruthy();
+    expect(document.body.textContent ?? "").not.toMatch(/\/go |\/open /);
   });
 
   it("statically generates every project slug", () => {
