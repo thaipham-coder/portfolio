@@ -31,6 +31,12 @@ describe("HomePage", () => {
 
     expect(document.body.textContent ?? "").not.toContain("pnpm dlx");
   });
+
+  it("không hiển thị gợi ý lệnh", () => {
+    render(<HomePage />);
+
+    expect(document.body.textContent ?? "").not.toContain("/go ");
+  });
 });
 
 describe("ExperiencePage", () => {

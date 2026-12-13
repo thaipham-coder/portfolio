@@ -37,8 +37,8 @@ describe("HowItWorksPage", () => {
     expect(text).not.toContain("TBD");
     expect(text.split(REPO_URL).length - 1).toBeGreaterThanOrEqual(4);
     expect(text).toContain(NOTION_PUBLIC_URL);
-    expect(text).toContain("/open github");
-    expect(text).toContain("/open notion");
+    expect(text).not.toContain("/open github");
+    expect(text).not.toContain("/open notion");
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 });

@@ -97,12 +97,12 @@ export default function HowItWorksPage() {
           Xem cách quản lý nội dung
         </h2>
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Blog được viết và xuất bản trong Notion, sau đó đồng bộ về repo qua GitHub Actions. View công khai (chỉ các bài Published): {NOTION_PUBLIC_URL} - gõ <code>/open notion</code> để mở.
+          Blog được viết và xuất bản trong Notion, sau đó đồng bộ về repo qua GitHub Actions. View công khai (chỉ các bài Published): {NOTION_PUBLIC_URL}.
         </p>
       </section>
 
       <p className="text-sm text-muted-foreground">
-        Toàn bộ source: {REPO_URL} - gõ <code>/open github</code> để mở.
+        Toàn bộ source: {REPO_URL}.
       </p>
     </div>
   );

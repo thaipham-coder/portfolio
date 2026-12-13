@@ -62,9 +62,6 @@ export default async function BlogPage() {
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                   {post.excerpt}
                 </p>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Đọc bài: <code>/go post {post.slug}</code>
-                </p>
                 {post.tags.length > 0 ? (
                   <ul className="mt-3 flex flex-wrap gap-2">
                     {post.tags.map((tag) => (

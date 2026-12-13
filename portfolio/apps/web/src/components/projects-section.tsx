@@ -46,9 +46,6 @@ export function ProjectsSection({ projects }: { projects: Project[] }) {
               description={project.description}
               tags={project.tags}
             />
-            <code className="text-xs text-muted-foreground">
-              /go project {project.slug}
-            </code>
           </div>
         ))}
       </div>
