@@ -14,6 +14,7 @@ describe('classify', () => {
     [{ component: 'booking', action: 'setName' }, 'allow'],
     [{ component: 'booking', action: 'setEmail' }, 'allow'],
     [{ component: 'booking', action: 'setNotes' }, 'allow'],
+    [{ component: 'booking', action: 'reset' }, 'allow'],
     [{ component: 'booking-submit', action: 'submit' }, 'confirm'],
     [{ component: 'site-nav', action: 'navigate' }, 'allow'],
     [{ component: 'site-nav', action: 'openExternal' }, 'allow'],

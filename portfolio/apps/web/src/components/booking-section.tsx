@@ -23,6 +23,7 @@ export function BookingSection() {
   const [slotsLoading, setSlotsLoading] = useState(true);
   const [slotsError, setSlotsError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [formKey, setFormKey] = useState(0);
 
   const refresh = useCallback(() => {
     setDraft((current) => ({ ...current, slotStart: null }));
@@ -46,6 +47,11 @@ export function BookingSection() {
       .querySelector('[data-agent-anchor="booking"]')
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [router]);
+
+  // Remounts the form, which clears its confirmation after a finished booking.
+  const resetBooking = useCallback(() => {
+    setFormKey((key) => key + 1);
+  }, []);
 
   // The current date is read after mount: Next.js cannot prerender `new Date()`.
   useEffect(() => {
@@ -96,8 +102,10 @@ export function BookingSection() {
       slots={slots}
       onValueChange={updateDraft}
       onOpen={openBooking}
+      onReset={resetBooking}
     >
       <BookingForm
+        key={formKey}
         value={draft}
         onValueChange={updateDraft}
         slots={slots}

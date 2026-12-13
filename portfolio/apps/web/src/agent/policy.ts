@@ -23,6 +23,7 @@ const RULES: readonly PolicyRule[] = [
   { component: 'booking', action: 'setName', decision: 'allow' },
   { component: 'booking', action: 'setEmail', decision: 'allow' },
   { component: 'booking', action: 'setNotes', decision: 'allow' },
+  { component: 'booking', action: 'reset', decision: 'allow' },
   { component: 'booking-submit', action: 'submit', decision: 'confirm' },
   { component: 'site-nav', action: 'navigate', decision: 'allow' },
   { component: 'site-nav', action: 'openExternal', decision: 'allow' },

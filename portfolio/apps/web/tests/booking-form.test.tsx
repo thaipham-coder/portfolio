@@ -152,4 +152,42 @@ describe("BookingForm", () => {
     expect(screen.queryByText("19:00")).toBeNull();
     expect(screen.getByText("Ngày này chưa có khung giờ trống.")).toBeTruthy();
   });
+
+  it("reset đưa form trở lại sau khi đặt lịch thành công", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.startsWith("/api/availability")) return jsonResponse({ slots: [SLOT] });
+        if (url === "/api/book") {
+          return jsonResponse({
+            booking: { start: SLOT.start, end: SLOT.end },
+            ics: "BEGIN:VCALENDAR",
+          });
+        }
+        throw new Error(`Unexpected fetch: ${url}`);
+      }),
+    );
+
+    const agent = createAgent();
+    const { container } = render(<BookingSection />);
+
+    expect(await screen.findByText("19:00")).toBeTruthy();
+    await agent.act({
+      steps: [
+        { ref: "Đặt lịch", action: "setTime", args: ["19:00"] },
+        { ref: "Đặt lịch", action: "setName", args: ["A"] },
+        { ref: "Đặt lịch", action: "setEmail", args: ["a@example.com"] },
+      ],
+    });
+
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    expect(await screen.findByText("Đã đặt lịch thành công")).toBeTruthy();
+
+    const result = await agent.act({ steps: [{ ref: "Đặt lịch", action: "reset" }] });
+
+    expect(result.ok).toBe(true);
+    expect(screen.queryByText("Đã đặt lịch thành công")).toBeNull();
+    expect(container.querySelector("form")).not.toBeNull();
+  });
 });

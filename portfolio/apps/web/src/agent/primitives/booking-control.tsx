@@ -21,6 +21,7 @@ interface BookingOptions {
   slots?: Slot[];
   onValueChange?: (value: BookingDraft, details: ChangeDetails<'set'>) => void;
   onOpen?: () => void;
+  onReset?: () => void;
 }
 
 /**
@@ -39,6 +40,7 @@ const bookingPrimitive = definePrimitive({
     slots: 'value',
     onValueChange: 'callback',
     onOpen: 'callback',
+    onReset: 'callback',
   },
   state: (options: BookingOptions) => ({
     value: options.value ?? EMPTY_DRAFT,
@@ -72,6 +74,7 @@ const bookingPrimitive = definePrimitive({
       setName: (name: string) => update({ name }),
       setEmail: (email: string) => update({ email }),
       setNotes: (notes: string) => update({ notes }),
+      reset: () => context.options().onReset?.(),
     };
   },
   slots: (slot) => ({
@@ -81,7 +84,7 @@ const bookingPrimitive = definePrimitive({
     }),
   }),
   agent: {
-    actions: ['open', 'close', 'setDate', 'setTime', 'setName', 'setEmail', 'setNotes'],
+    actions: ['open', 'close', 'setDate', 'setTime', 'setName', 'setEmail', 'setNotes', 'reset'],
   },
 });
 
@@ -93,6 +96,8 @@ export interface BookingAgentControlProps {
   onValueChange?: (value: BookingDraft, details: ChangeDetails<'set'>) => void;
   /** Navigates to the booking form and scrolls it into view. */
   onOpen?: () => void;
+  /** Clears a finished booking so the form can be used again. */
+  onReset?: () => void;
   children: ReactNode;
 }
 
@@ -105,6 +110,7 @@ export function BookingAgentControl({
   slots,
   onValueChange,
   onOpen,
+  onReset,
   children,
 }: BookingAgentControlProps) {
   return (
@@ -115,6 +121,7 @@ export function BookingAgentControl({
       slots={slots}
       onValueChange={onValueChange}
       onOpen={onOpen}
+      onReset={onReset}
       className={(state) =>
         state.highlighted ? 'rounded-2xl ring-2 ring-primary ring-offset-2' : undefined
       }

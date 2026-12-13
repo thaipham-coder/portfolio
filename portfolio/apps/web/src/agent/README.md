@@ -33,7 +33,7 @@ AgentConsole (components/agent-console.tsx)
 | `/act theme light\|dark\|system` | đổi giao diện |
 | `/act filter <tag>` | lọc dự án |
 | `/act book date\|time\|name\|email\|notes ...` | điền bản nháp đặt lịch |
-| `/act book open\|close` | mở/đóng highlight form đặt lịch |
+| `/act book open\|close\|reset` | mở/đóng highlight form đặt lịch, reset sau khi đặt xong |
 | `/act book submit` | gửi đặt lịch (cần xác nhận) |
 | `/snapshot`, `/query <text>` | xem/tìm component trên trang |
 | `/help`, `/clear` | danh sách lệnh, xóa log |
@@ -47,7 +47,7 @@ AgentConsole (components/agent-console.tsx)
 | `theme` | `setValue` | allow |
 | `site-nav` | `navigate`, `openExternal` | allow |
 | `project-filter` | `setValue`, `clear` | allow |
-| `booking` | `open`, `close`, `setDate`, `setTime`, `setName`, `setEmail`, `setNotes` | allow |
+| `booking` | `open`, `close`, `setDate`, `setTime`, `setName`, `setEmail`, `setNotes`, `reset` | allow |
 | `booking-submit` | `submit` | confirm |
 | khác | bất kỳ | deny |
 
