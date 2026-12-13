@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useChat } from '@ai-sdk/react';
+import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } from 'ai';
 import { Badge } from '@thaipham-coder/ui/components/badge';
 import { Button } from '@thaipham-coder/ui/components/button';
 import { Card, CardContent } from '@thaipham-coder/ui/components/card';
@@ -16,10 +18,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@thaipham-coder/ui/components/sheet';
+import { cn } from '@thaipham-coder/ui/lib/utils';
 import { createActivityLog, planForCommand, type ActivityEvent } from '@/agent/activity';
 import { getAgent } from '@/agent/agent';
-import { parseConsoleCommand } from '@/agent/console-parser';
+import { parseConsoleCommand, type ConsoleCommand } from '@/agent/console-parser';
 import { highlightAgentTarget } from '@/agent/highlight';
+import { toolPartEvent } from '@/agent/model/tool-activity';
+import { toConsoleCommand } from '@/agent/model/tools';
 import { ActivityTimeline } from '@/components/activity-timeline';
 
 /**
@@ -31,6 +36,54 @@ export type AgentLike = {
   query(input: unknown): Promise<unknown>;
   act(input: unknown): Promise<unknown>;
 };
+
+/** One part of a model message, as far as the console renders it. */
+export type ChatPartLike = {
+  type: string;
+  state?: string;
+  text?: string;
+  toolCallId?: string;
+  toolName?: string;
+  input?: unknown;
+  output?: unknown;
+  errorText?: string;
+  approval?: { approved?: boolean; reason?: string };
+};
+
+/** One model message. */
+export type ChatMessageLike = {
+  id: string;
+  role: 'system' | 'user' | 'assistant';
+  parts: readonly ChatPartLike[];
+};
+
+/**
+ * The slice of `useChat` the console uses. Tests pass a fake; the real hook
+ * result satisfies it in the browser. The `addToolOutput` union mirrors what
+ * the console reports back: a successful output or an error.
+ */
+export type ChatLike = {
+  messages: readonly ChatMessageLike[];
+  sendMessage(message: { text: string }): Promise<void> | void;
+  addToolOutput(
+    options:
+      | { tool: string; toolCallId: string; output: unknown }
+      | { tool: string; toolCallId: string; state: 'output-error'; errorText: string },
+  ): void | PromiseLike<void>;
+  status: string;
+};
+
+/** One tool call the model asked the client to run. */
+type ToolCallLike = {
+  toolCallId: string;
+  toolName: string;
+  input: unknown;
+};
+
+/** Result of running one console command, for callers that need it. */
+type CommandOutcome =
+  | { status: 'ok'; detail: string }
+  | { status: 'error'; detail: string };
 
 interface ConsoleEntry {
   id: number;
@@ -79,17 +132,90 @@ function actRefused(result: unknown): boolean {
   return typeof result === 'object' && result !== null && 'ok' in result && result.ok === false;
 }
 
+/**
+ * Runs one model tool call through the same command path as the typed form,
+ * then reports the result back to the chat.
+ *
+ * `addToolOutput` is deliberately not awaited: the AI SDK asks for it to be
+ * fire-and-forget inside `onToolCall`, but it must only be called once the
+ * command (including a booking confirmation) has resolved.
+ */
+async function handleToolCall({
+  toolCall,
+  run,
+  addToolOutput,
+}: {
+  toolCall: ToolCallLike;
+  run: (raw: string, command: ConsoleCommand) => Promise<CommandOutcome>;
+  addToolOutput: ChatLike['addToolOutput'];
+}): Promise<void> {
+  const outcome = await run(
+    toolCall.toolName,
+    toConsoleCommand(toolCall.toolName, toolCall.input),
+  );
+
+  if (outcome.status === 'ok') {
+    addToolOutput({
+      tool: toolCall.toolName,
+      toolCallId: toolCall.toolCallId,
+      output: outcome.detail,
+    });
+  } else {
+    addToolOutput({
+      tool: toolCall.toolName,
+      toolCallId: toolCall.toolCallId,
+      state: 'output-error',
+      errorText: outcome.detail,
+    });
+  }
+}
+
+/** One model message: text bubbles and a timeline entry per tool part. */
+function ChatMessage({ message }: { message: ChatMessageLike }) {
+  return (
+    <li className="flex flex-col gap-1.5">
+      {message.parts.map((part, index) => {
+        if (part.type === 'text') {
+          return (
+            <p
+              key={index}
+              data-slot="bubble"
+              className={cn(
+                'w-fit max-w-[85%] rounded-2xl px-3 py-1.5 whitespace-pre-wrap',
+                message.role === 'user'
+                  ? 'self-end rounded-br-sm bg-primary text-primary-foreground'
+                  : 'rounded-bl-sm bg-muted',
+              )}
+            >
+              {part.text}
+            </p>
+          );
+        }
+
+        if (part.type.startsWith('tool-') || part.type === 'dynamic-tool') {
+          return <ActivityTimeline key={index} events={[toolPartEvent(part)]} />;
+        }
+
+        return null;
+      })}
+    </li>
+  );
+}
+
 export function AgentConsole({
   agent,
   defaultOpen = false,
+  chat,
 }: {
   agent?: AgentLike;
   defaultOpen?: boolean;
+  chat?: ChatLike;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [entries, setEntries] = useState<ConsoleEntry[]>([]);
   const [value, setValue] = useState('');
   const nextEntryId = useRef(0);
+  const addToolOutput = useRef<ChatLike['addToolOutput']>(() => {});
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -103,64 +229,108 @@ export function AgentConsole({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  /**
+   * Runs one parsed command (typed or from a tool call), recording its
+   * activity timeline in the log. Resolves with the outcome so tool calls can
+   * report it back to the model.
+   */
+  const runCommand = useCallback(
+    async (raw: string, command: ConsoleCommand): Promise<CommandOutcome> => {
+      if (command.kind === 'clear') {
+        setEntries([]);
+        return { status: 'ok', detail: '' };
+      }
+
+      const id = nextEntryId.current;
+      nextEntryId.current += 1;
+      setEntries((current) => [...current, { id, command: raw, events: [] }]);
+
+      const log = createActivityLog();
+      const unsubscribe = log.subscribe((events) => {
+        setEntries((current) =>
+          current.map((entry) => (entry.id === id ? { ...entry, events } : entry)),
+        );
+      });
+
+      try {
+        if (command.kind === 'help') {
+          log.push('done', HELP);
+          return { status: 'ok', detail: HELP };
+        }
+        if (command.kind === 'error') {
+          log.push('error', command.message);
+          return { status: 'error', detail: command.message };
+        }
+
+        const stages = planForCommand(command);
+        log.push(stages[0]);
+
+        const active = agent ?? getAgent();
+        let result: unknown;
+        if (command.kind === 'snapshot') {
+          result = active.snapshot();
+        } else if (command.kind === 'query') {
+          result = await active.query({ text: command.text });
+        } else {
+          result = await active.act({ steps: command.steps });
+        }
+
+        for (const stage of stages.slice(1, -1)) log.push(stage);
+        const detail = format(result);
+        log.push(stages[stages.length - 1], detail);
+
+        if (command.kind === 'act' && !actRefused(result)) {
+          highlightAgentTarget(command.steps[0].ref);
+        }
+
+        return actRefused(result)
+          ? { status: 'error', detail }
+          : { status: 'ok', detail };
+      } catch (error) {
+        const detail = formatError(error);
+        log.push('error', detail);
+        return { status: 'error', detail };
+      } finally {
+        unsubscribe();
+      }
+    },
+    [agent],
+  );
+
+  // The hook is always called; `chat` only replaces its result in tests.
+  const realChat = useChat({
+    transport: new DefaultChatTransport({ api: '/api/agent-chat' }),
+    onToolCall: ({ toolCall }) => {
+      void handleToolCall({
+        toolCall,
+        run: runCommand,
+        addToolOutput: addToolOutput.current,
+      });
+    },
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
+  });
+
+  const activeChat: ChatLike = chat ?? realChat;
+
+  useEffect(() => {
+    addToolOutput.current = (options) => activeChat.addToolOutput(options);
+  });
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const raw = value;
+    const raw = value.trim();
     setValue('');
 
-    const command = parseConsoleCommand(raw);
-
-    if (command.kind === 'clear') {
-      setEntries([]);
+    // Slash lines stay local commands; anything else is a message to the model.
+    if (raw && !raw.startsWith('/')) {
+      void activeChat.sendMessage({ text: raw });
       return;
     }
 
-    const id = nextEntryId.current;
-    nextEntryId.current += 1;
-    setEntries((current) => [...current, { id, command: raw, events: [] }]);
-
-    const log = createActivityLog();
-    const unsubscribe = log.subscribe((events) => {
-      setEntries((current) =>
-        current.map((entry) => (entry.id === id ? { ...entry, events } : entry)),
-      );
-    });
-
-    try {
-      if (command.kind === 'help') {
-        log.push('done', HELP);
-        return;
-      }
-      if (command.kind === 'error') {
-        log.push('error', command.message);
-        return;
-      }
-
-      const stages = planForCommand(command);
-      log.push(stages[0]);
-
-      const active = agent ?? getAgent();
-      let result: unknown;
-      if (command.kind === 'snapshot') {
-        result = active.snapshot();
-      } else if (command.kind === 'query') {
-        result = await active.query({ text: command.text });
-      } else {
-        result = await active.act({ steps: command.steps });
-      }
-
-      for (const stage of stages.slice(1, -1)) log.push(stage);
-      log.push(stages[stages.length - 1], format(result));
-
-      if (command.kind === 'act' && !actRefused(result)) {
-        highlightAgentTarget(command.steps[0].ref);
-      }
-    } catch (error) {
-      log.push('error', formatError(error));
-    } finally {
-      unsubscribe();
-    }
+    await runCommand(raw, parseConsoleCommand(raw));
   }
+
+  const busy = activeChat.status === 'submitted' || activeChat.status === 'streaming';
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -170,25 +340,36 @@ export function AgentConsole({
             Agent console
             <Badge variant="secondary">{entries.length}</Badge>
           </SheetTitle>
-          <SheetDescription>Gõ /help để xem các lệnh.</SheetDescription>
+          <SheetDescription>Gõ /help để xem các lệnh, hoặc nhắn cho model.</SheetDescription>
         </SheetHeader>
         <Card size="sm" className="flex min-h-0 flex-1 flex-col">
           <CardContent className="flex min-h-0 flex-1 flex-col gap-2">
             <ScrollArea className="min-h-0 flex-1">
-              <ol aria-label="Log console" className="flex flex-col gap-2 p-2 text-xs">
-                {entries.length === 0 ? (
-                  <li className="text-muted-foreground">Gõ /help để xem các lệnh.</li>
-                ) : (
-                  entries.map((entry) => (
-                    <li key={entry.id} className="flex flex-col gap-1">
-                      <Badge variant="outline" className="w-fit font-mono">
-                        {entry.command}
-                      </Badge>
-                      <ActivityTimeline events={entry.events} />
-                    </li>
-                  ))
+              <div className="flex flex-col gap-3 p-2 text-xs">
+                {activeChat.messages.length === 0 ? null : (
+                  <ol aria-label="Hội thoại model" className="flex flex-col gap-2">
+                    {activeChat.messages.map((message) => (
+                      <ChatMessage key={message.id} message={message} />
+                    ))}
+                  </ol>
                 )}
-              </ol>
+                <ol aria-label="Log console" className="flex flex-col gap-2">
+                  {entries.length === 0 ? (
+                    activeChat.messages.length === 0 ? (
+                      <li className="text-muted-foreground">Gõ /help để xem các lệnh.</li>
+                    ) : null
+                  ) : (
+                    entries.map((entry) => (
+                      <li key={entry.id} className="flex flex-col gap-1">
+                        <Badge variant="outline" className="w-fit font-mono">
+                          {entry.command}
+                        </Badge>
+                        <ActivityTimeline events={entry.events} />
+                      </li>
+                    ))
+                  )}
+                </ol>
+              </div>
             </ScrollArea>
             <Separator />
             <form
@@ -203,11 +384,19 @@ export function AgentConsole({
                     id="agent-console-command"
                     value={value}
                     onValueChange={setValue}
-                    placeholder="/snapshot"
+                    placeholder="/snapshot hoặc câu hỏi"
                     autoComplete="off"
                   />
                   <Button type="submit">Chạy</Button>
                 </div>
+                {busy ? (
+                  <p className="text-xs text-muted-foreground">Model đang trả lời...</p>
+                ) : null}
+                {activeChat.status === 'error' ? (
+                  <p className="text-xs text-destructive">
+                    Model gặp lỗi; gõ lệnh vẫn chạy bình thường.
+                  </p>
+                ) : null}
               </Field>
             </form>
           </CardContent>
