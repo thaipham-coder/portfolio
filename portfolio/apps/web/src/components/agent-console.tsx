@@ -117,6 +117,21 @@ async function handleToolCall({
 }
 
 /**
+ * Whether two message lists are the same. A re-render alone must not resync the
+ * thread, otherwise a `useChat` result with fresh array identity loops forever.
+ * The AI SDK keeps unchanged messages referentially stable, so per-message
+ * identity is enough to spot a streamed update.
+ */
+function sameMessages(
+  next: readonly ChatMessageLike[],
+  previous: readonly ChatMessageLike[] | undefined,
+): boolean {
+  if (next === previous) return true;
+  if (!previous || next.length !== previous.length) return false;
+  return next.every((message, index) => message === previous[index]);
+}
+
+/**
  * Mirrors the live model messages into the thread: a new message is appended
  * once, and a streamed message keeps updating under its id.
  */
@@ -276,7 +291,7 @@ export function AgentConsole({
   // render (guarded by the previous value) is the documented alternative to an
   // effect that only mirrors props into state.
   const [syncedMessages, setSyncedMessages] = useState<readonly ChatMessageLike[] | undefined>();
-  if (messages !== syncedMessages) {
+  if (!sameMessages(messages, syncedMessages)) {
     setSyncedMessages(messages);
     setThread((current) => syncMessages(current, messages));
   }
@@ -308,7 +323,9 @@ export function AgentConsole({
       >
         Agent
       </Button>
-      <Sheet open={open} onOpenChange={setOpen}>
+      {/* Non-modal: the console is an auxiliary surface, so the shell (mode
+          switch, sidebar) stays reachable while a conversation is open. */}
+      <Sheet open={open} onOpenChange={setOpen} modal={false}>
         <SheetContent className="gap-3">
           <SheetHeader className="pr-8">
             <SheetTitle className="flex items-center gap-2">
