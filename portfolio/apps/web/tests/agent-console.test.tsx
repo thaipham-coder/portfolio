@@ -291,3 +291,17 @@ it('onToolCall trả output-error khi agent từ chối', async () => {
     errorText: expect.stringContaining('Refused'),
   });
 });
+
+it('không đọc id của useChat khi dựng adapter chat', () => {
+  // `useChat` trả `id` bằng getter sinh id ngẫu nhiên; đọc nó lúc prerender làm
+  // Next báo lỗi "unstable value Math.random()". Adapter chỉ được lấy đúng các
+  // field mà console dùng.
+  useChatMock.mockReturnValue({
+    ...fakeChat(),
+    get id(): string {
+      throw new Error('không được đọc id');
+    },
+  });
+
+  render(<AgentConsole defaultOpen />);
+});

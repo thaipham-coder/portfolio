@@ -253,7 +253,13 @@ export function AgentConsole({
   });
 
   const activeChat: ChatLike = chat ?? {
-    ...realChat,
+    // Read the fields one by one instead of spreading the hook result: its
+    // `id` getter generates an id with `Math.random()`, which Next refuses to
+    // evaluate during the prerender of a client component.
+    messages: realChat.messages,
+    sendMessage: realChat.sendMessage,
+    addToolOutput: realChat.addToolOutput,
+    status: realChat.status,
     // `useChat` types `setMessages` with mutable UIMessage parts; the console
     // only ever resets the whole thread with an empty list.
     setMessages: (nextMessages) => realChat.setMessages(nextMessages as UIMessage[]),
