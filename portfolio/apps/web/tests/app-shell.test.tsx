@@ -1,9 +1,8 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from '@/components/app-shell';
 
 const pathname = vi.hoisted(() => ({ value: '/' }));
-const viewport = vi.hoisted(() => ({ mobile: false }));
 vi.mock('next/navigation', () => ({
   usePathname: () => pathname.value,
   useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
@@ -14,10 +13,10 @@ vi.mock('@ai-sdk/react', () => ({
 
 beforeEach(() => {
   pathname.value = '/';
-  viewport.mobile = false;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 });
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: viewport.mobile && query.includes('max-width'),
+    matches: false,
     media: query,
     onchange: null,
     addEventListener: vi.fn(),
@@ -41,6 +40,10 @@ function renderShell() {
   );
 }
 
+function sidebar() {
+  return document.querySelector('[data-slot="sidebar"]') as HTMLElement;
+}
+
 describe('AppShell', () => {
   it('mở ở chế độ Agent trên / và ẩn nội dung trang nhưng vẫn mount', () => {
     renderShell();
@@ -50,19 +53,18 @@ describe('AppShell', () => {
     expect(screen.getByLabelText('Lệnh')).toBeTruthy();
   });
 
-  it('chuyển sang Trang: hiện nội dung + footer, giữ chỗ cho nút nổi', () => {
+  it('chuyển sang Trang: hiện nội dung + footer', () => {
     renderShell();
-    fireEvent.click(screen.getByRole('tab', { name: 'Trang' }));
+    fireEvent.click(within(sidebar()).getByRole('button', { name: 'Trang' }));
     const content = screen.getByText('Nội dung về tôi').closest('[data-page-content]') as HTMLElement;
     expect(content.hidden).toBe(false);
     expect(screen.getByRole('contentinfo')).toBeTruthy();
-    expect(content.querySelector('.pb-24')).toBeTruthy();
   });
 
   it('bật Agent trên route khác không đổi nội dung route', () => {
     pathname.value = '/blog';
     renderShell();
-    fireEvent.click(screen.getByRole('tab', { name: 'Agent' }));
+    fireEvent.click(within(sidebar()).getByRole('button', { name: 'Agent' }));
     expect(screen.getByLabelText('Lệnh')).toBeTruthy();
     expect(screen.getByText('Nội dung về tôi')).toBeTruthy(); // vẫn mount, chỉ ẩn
   });
@@ -70,51 +72,63 @@ describe('AppShell', () => {
   it('mặc định Trang trên route khác và đổi mode khi pathname đổi', () => {
     pathname.value = '/blog';
     const { rerender } = renderShell();
-    expect(screen.getByRole('tab', { name: 'Trang' }).getAttribute('aria-selected')).toBe('true');
+    expect(
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Trang' }).getAttribute('aria-pressed'),
+    ).toBe('true');
     pathname.value = '/';
-    rerender(<AppShell><section id="about">Nội dung về tôi</section></AppShell>);
-    expect(screen.getByRole('tab', { name: 'Agent' }).getAttribute('aria-selected')).toBe('true');
+    rerender(
+      <AppShell>
+        <section id="about">Nội dung về tôi</section>
+      </AppShell>,
+    );
+    expect(
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Agent' }).getAttribute('aria-pressed'),
+    ).toBe('true');
   });
 
-  it('Ctrl+B thu gọn sidebar', () => {
+  it('Ctrl+B thu gọn sidebar qua SidebarProvider', () => {
     renderShell();
-    const aside = screen.getByTestId('sidebar');
-    expect(aside.getAttribute('data-collapsed')).toBe('false');
+    const root = sidebar();
+    expect(root.getAttribute('data-state')).toBe('expanded');
     fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
-    expect(aside.getAttribute('data-collapsed')).toBe('true');
+    expect(root.getAttribute('data-state')).toBe('collapsed');
   });
 
-  it('drawer mobile đóng bằng Escape', () => {
+  it('hai mode switch (header + sidebar) luôn cùng trạng thái', () => {
+    renderShell();
+    fireEvent.click(within(sidebar()).getByRole('button', { name: 'Trang' }));
+    expect(
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Trang' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
+
+  it('Ctrl+B vẫn toggle khi focus ở ô nhập lệnh', () => {
+    renderShell();
+    const input = screen.getByLabelText('Lệnh');
+    input.focus();
+    fireEvent.keyDown(input, { key: 'b', ctrlKey: true });
+    expect(sidebar().getAttribute('data-state')).toBe('collapsed');
+  });
+
+  it('sidebar thu gọn vẫn giữ accessible name cho nav/social', () => {
+    renderShell();
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
+    expect(screen.getByRole('button', { name: 'GitHub' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Kinh nghiem' })).toBeTruthy();
+  });
+
+  it('drawer mobile: một dialog, mở bằng trigger, đóng bằng nút Close', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 500 });
     renderShell();
     fireEvent.click(screen.getByRole('button', { name: 'Mở menu' }));
-    expect(screen.getByTestId('mobile-drawer')).toBeTruthy();
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByTestId('mobile-drawer')).toBeNull();
-  });
-
-  it('drawer mobile tự đóng khi pathname đổi sau khi điều hướng', () => {
-    const { rerender } = renderShell();
-    fireEvent.click(screen.getByRole('button', { name: 'Mở menu' }));
-    expect(screen.getByTestId('mobile-drawer')).toBeTruthy();
-    pathname.value = '/blog';
-    rerender(<AppShell><section id="about">Nội dung về tôi</section></AppShell>);
-    expect(screen.queryByTestId('mobile-drawer')).toBeNull();
-  });
-
-  it('hiện mode switch trên header ở màn hình hẹp', () => {
-    viewport.mobile = true;
-    renderShell();
-    expect(screen.getByRole('banner').querySelector('[role="tablist"]')).toBeTruthy();
-  });
-
-  it('không hiện mode switch trên header ở màn hình rộng', () => {
-    renderShell();
-    expect(screen.getByRole('banner').querySelector('[role="tablist"]')).toBeNull();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('“On this page” chỉ có ở / và cuộn tới section', () => {
     renderShell();
-    fireEvent.click(screen.getByRole('tab', { name: 'Trang' }));
+    fireEvent.click(within(sidebar()).getByRole('button', { name: 'Trang' }));
     fireEvent.click(screen.getByRole('button', { name: 'Dự án' }));
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
