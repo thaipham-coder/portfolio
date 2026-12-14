@@ -5,6 +5,7 @@ import { LayoutGroup } from 'motion/react';
 import { Menu } from 'lucide-react';
 import { Button } from '@thaipham-coder/ui/components/button';
 import { NAV_ITEMS } from '@/lib/navigation';
+import { useMediaQuery } from '@/lib/use-media-query';
 import { ModeSwitch, type ShellMode } from './mode-switch';
 import { ThemeToggle } from './theme-toggle';
 
@@ -21,6 +22,8 @@ export function SiteHeader({
   onModeChange: (mode: ShellMode) => void;
   onOpenMenu: () => void;
 }) {
+  const isMobile = useMediaQuery('(max-width: 767px)');
+
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/80 px-4 backdrop-blur">
       <Button
@@ -51,13 +54,12 @@ export function SiteHeader({
       </nav>
 
       <div className="ml-auto flex items-center gap-1">
-        {/* The sidebar owns the switch from md up; the hidden attribute keeps
-            this copy out of the accessibility tree until the breakpoint shows it. */}
-        <div hidden className="max-md:block">
+        {/* The sidebar owns the switch from md up; below md the header shows it. */}
+        {isMobile && (
           <LayoutGroup id="header-mode">
             <ModeSwitch mode={mode} onChange={onModeChange} />
           </LayoutGroup>
-        </div>
+        )}
         <ThemeToggle />
       </div>
     </header>

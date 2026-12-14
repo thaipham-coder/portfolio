@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from '@/components/app-shell';
 
 const pathname = vi.hoisted(() => ({ value: '/' }));
+const viewport = vi.hoisted(() => ({ mobile: false }));
 vi.mock('next/navigation', () => ({
   usePathname: () => pathname.value,
   useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
@@ -13,9 +14,23 @@ vi.mock('@ai-sdk/react', () => ({
 
 beforeEach(() => {
   pathname.value = '/';
+  viewport.mobile = false;
   Element.prototype.scrollIntoView = vi.fn();
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: viewport.mobile && query.includes('max-width'),
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function renderShell() {
   return render(
@@ -75,6 +90,17 @@ describe('AppShell', () => {
     expect(screen.getByTestId('mobile-drawer')).toBeTruthy();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByTestId('mobile-drawer')).toBeNull();
+  });
+
+  it('hiện mode switch trên header ở màn hình hẹp', () => {
+    viewport.mobile = true;
+    renderShell();
+    expect(screen.getByRole('banner').querySelector('[role="tablist"]')).toBeTruthy();
+  });
+
+  it('không hiện mode switch trên header ở màn hình rộng', () => {
+    renderShell();
+    expect(screen.getByRole('banner').querySelector('[role="tablist"]')).toBeNull();
   });
 
   it('“On this page” chỉ có ở / và cuộn tới section', () => {
