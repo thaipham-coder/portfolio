@@ -23,6 +23,7 @@ export {
   AttachmentTitle,
   AttachmentTrigger,
 } from './components/attachment.js';
+export { Avatar, AvatarFallback, AvatarImage } from './components/avatar.js';
 export { Badge, badgeVariants } from './components/badge.js';
 export { Bubble, BubbleContent, BubbleGroup, BubbleReactions } from './components/bubble.js';
 export { Button, buttonVariants } from './components/button.js';
