@@ -2,8 +2,8 @@
 
 import type { LucideIcon } from 'lucide-react';
 import { Briefcase, Cpu, Folder, Hammer } from 'lucide-react';
-import { Badge } from '@thaipham-coder/ui/components/badge';
 import { Button } from '@thaipham-coder/ui/components/button';
+import { Mark } from './mark';
 import { STARTER_PROMPTS, type StarterPromptIcon } from './starter-prompts';
 
 const ICONS: Record<StarterPromptIcon, LucideIcon> = {
@@ -22,12 +22,7 @@ export function AgentWelcome({ onSubmit }: { onSubmit: (text: string) => void })
     <div className="relative flex flex-1 flex-col items-center justify-center gap-6 overflow-hidden rounded-lg p-6 text-center">
       <div aria-hidden className="dot-grid pointer-events-none absolute inset-0" />
       <div className="relative flex flex-col items-center gap-3">
-        <Badge
-          variant="outline"
-          className="grid size-10 place-items-center rounded-full text-sm font-medium"
-        >
-          HT
-        </Badge>
+        <Mark state="idle" className="size-16" />
         <h2 className="text-base font-medium tracking-tight">
           Xin chào, mình là agent của Hồng Thái.
         </h2>
