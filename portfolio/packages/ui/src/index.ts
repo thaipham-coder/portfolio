@@ -23,6 +23,7 @@ export {
   AttachmentTitle,
   AttachmentTrigger,
 } from './components/attachment.js';
+export { Avatar, AvatarFallback, AvatarImage } from './components/avatar.js';
 export { Badge, badgeVariants } from './components/badge.js';
 export { Bubble, BubbleContent, BubbleGroup, BubbleReactions } from './components/bubble.js';
 export { Button, buttonVariants } from './components/button.js';
@@ -174,10 +175,38 @@ export type {
   SheetProps,
   SheetTitleProps,
 } from './components/sheet.js';
+export {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupAction,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInput,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSkeleton,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarSeparator,
+  SidebarTrigger,
+  useSidebar,
+} from './components/sidebar.js';
+export { Skeleton } from './components/skeleton.js';
 export { Toaster } from './components/sonner.js';
 export { Switch } from './components/switch.js';
 export { Tabs, TabsContent, TabsList, TabsTrigger, tabsListVariants } from './components/tabs.js';
 export { Textarea } from './components/textarea.js';
+export { ToggleGroup, ToggleGroupItem } from './components/toggle-group.js';
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './components/tooltip.js';
 export {
   Trace,

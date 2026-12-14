@@ -1,16 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
-import { Button } from '@thaipham-coder/ui/components/button';
-import { Card, CardContent } from '@thaipham-coder/ui/components/card';
+import { useEffect, useRef } from 'react';
 import { Separator } from '@thaipham-coder/ui/components/separator';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@thaipham-coder/ui/components/sheet';
 import { ChatView } from '@/components/agent/chat-view';
 import { AgentWelcome } from '@/components/agent/agent-welcome';
 import { AgentPromptInput } from '@/components/agent/prompt-input';
@@ -19,92 +10,78 @@ import { useAgentConsole } from '@/components/agent/use-agent-console';
 export type { AgentLike, ChatLike, ChatMessageLike, ChatPartLike } from '@/components/agent/types';
 
 /**
- * One console surface, two presentations: `inline` fills the agent-mode main
- * area, `sheet` is the floating non-modal panel used on regular pages. All
- * conversation state lives in `AgentConsoleProvider`, so switching never
- * resets it.
+ * The console's one surface: the agent-mode main area. All conversation state
+ * lives in `AgentConsoleProvider`, so unmounting it (switching mode) never
+ * resets the thread. The prompt input sits in the centered empty state, then
+ * pins to the bottom once the thread has content.
  */
-export function AgentConsole({ variant = 'sheet' }: { variant?: 'inline' | 'sheet' }) {
-  const { open, setOpen, thread, value, setValue, submit, busy, error, stop } =
+export function AgentConsole() {
+  const { thread, value, setValue, submit, busy, error, stop, focusToken, focusPrompt } =
     useAgentConsole();
 
+  // The input is rendered at two tree positions (inside the empty welcome and
+  // pinned below the thread), so the first message remounts it and drops focus.
+  // Refocus on the 0 → 1 thread transition.
+  const previousThreadLength = useRef(thread.length);
   useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      const pressedA = event.code === 'KeyA' || event.key.toLowerCase() === 'a';
-      if (!pressedA || !event.shiftKey || !(event.ctrlKey || event.metaKey)) return;
-      event.preventDefault();
-      setOpen(true);
-    }
+    if (previousThreadLength.current === 0 && thread.length > 0) focusPrompt();
+    previousThreadLength.current = thread.length;
+  }, [thread.length, focusPrompt]);
 
+  // The welcome hint promises "/ to type"; the shortcut lives here. Keys typed
+  // into an editable element must reach it untouched.
+  useEffect(() => {
+    function handleKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key !== '/') return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('input, textarea, select, [contenteditable]')) return;
+      event.preventDefault();
+      focusPrompt();
+    }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [setOpen]);
+  }, [focusPrompt]);
 
-  const panel = (
-    <>
-      {variant === 'inline' && thread.length === 0 ? (
+  const promptInput = (
+    <AgentPromptInput
+      value={value}
+      onValueChange={setValue}
+      onSubmit={() => {
+        void submit();
+      }}
+      busy={busy}
+      error={error}
+      onStop={stop}
+      focusToken={focusToken}
+    />
+  );
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2">
+      {thread.length === 0 ? (
         <AgentWelcome
           onSubmit={(text) => {
             void submit(text);
           }}
-        />
+        >
+          {promptInput}
+        </AgentWelcome>
       ) : (
-        <ChatView
-          items={thread}
-          emptyLabel="Chưa có tin nhắn."
-          onFollowUp={(text) => {
-            void submit(text);
-          }}
-        />
+        <>
+          <div className="min-h-0 flex-1">
+            <ChatView
+              items={thread}
+              emptyLabel="Chưa có tin nhắn."
+              busy={busy}
+              onFollowUp={(text) => {
+                void submit(text);
+              }}
+            />
+          </div>
+          <Separator />
+          {promptInput}
+        </>
       )}
-      <Separator />
-      <AgentPromptInput
-        value={value}
-        onValueChange={setValue}
-        onSubmit={() => {
-          void submit();
-        }}
-        busy={busy}
-        error={error}
-        onStop={stop}
-      />
-    </>
-  );
-
-  if (variant === 'inline') {
-    return (
-      <Card size="sm" className="flex h-full min-h-0 flex-col">
-        <CardContent className="flex min-h-0 flex-1 flex-col gap-2">{panel}</CardContent>
-      </Card>
-    );
-  }
-
-  return (
-    <>
-      <Button
-        type="button"
-        aria-label="Mở Agent console"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
-        className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-40 h-11 -translate-x-1/2 rounded-full px-5 shadow-lg"
-      >
-        Agent
-      </Button>
-      {/* Non-modal: the console is an auxiliary surface, so the shell (mode
-          switch, sidebar) stays reachable while a conversation is open. A
-          backdrop would still catch those clicks, so the sheet renders none. */}
-      <Sheet open={open} onOpenChange={setOpen} modal={false}>
-        <SheetContent className="gap-3" showOverlay={false}>
-          <SheetHeader className="pr-8">
-            <SheetTitle>Agent console</SheetTitle>
-            <SheetDescription>Gõ /help để xem các lệnh, hoặc nhắn cho model.</SheetDescription>
-          </SheetHeader>
-          <Card size="sm" className="flex min-h-0 flex-1 flex-col">
-            <CardContent className="flex min-h-0 flex-1 flex-col gap-2">{panel}</CardContent>
-          </Card>
-        </SheetContent>
-      </Sheet>
-    </>
+    </div>
   );
 }

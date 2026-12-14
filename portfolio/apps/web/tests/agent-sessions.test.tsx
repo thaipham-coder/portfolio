@@ -1,11 +1,32 @@
+import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { SidebarProvider } from '@thaipham-coder/ui/components/sidebar';
 import { AgentConsole } from '@/components/agent-console';
 import { AgentConsoleProvider } from '@/components/agent/use-agent-console';
 import { SessionsList } from '@/components/sidebar';
 import type { ChatLike } from '@/components/agent/types';
 
-afterEach(cleanup);
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function renderInSidebar(node: ReactNode) {
+  return render(<SidebarProvider>{node}</SidebarProvider>);
+}
 
 function fakeChat(overrides: Partial<ChatLike> = {}): ChatLike {
   return { messages: [], sendMessage: vi.fn(), addToolOutput: vi.fn(), setMessages: vi.fn(), status: 'ready', stop: vi.fn(), ...overrides };
@@ -17,9 +38,9 @@ function send(text: string) {
 }
 
 it('gửi tin đầu tiên tạo session với title từ câu hỏi', async () => {
-  render(
+  renderInSidebar(
     <AgentConsoleProvider chat={fakeChat()}>
-      <AgentConsole variant="inline" /><SessionsList />
+      <AgentConsole /><SessionsList />
     </AgentConsoleProvider>,
   );
   act(() => send('Xin chào'));
@@ -28,7 +49,7 @@ it('gửi tin đầu tiên tạo session với title từ câu hỏi', async () 
 
 it('New chat dừng stream và xóa messages hiện tại', () => {
   const chat = fakeChat();
-  render(<AgentConsoleProvider chat={chat}><AgentConsole variant="inline" /><SessionsList /></AgentConsoleProvider>);
+  renderInSidebar(<AgentConsoleProvider chat={chat}><AgentConsole /><SessionsList /></AgentConsoleProvider>);
   act(() => send('Xin chào'));
   fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
   expect(chat.stop).toHaveBeenCalled();
@@ -37,7 +58,7 @@ it('New chat dừng stream và xóa messages hiện tại', () => {
 
 it('chọn session cũ dừng stream và khôi phục qua setMessages', () => {
   const chat = fakeChat();
-  render(<AgentConsoleProvider chat={chat}><AgentConsole variant="inline" /><SessionsList /></AgentConsoleProvider>);
+  renderInSidebar(<AgentConsoleProvider chat={chat}><AgentConsole /><SessionsList /></AgentConsoleProvider>);
   act(() => send('Câu một'));
   fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
   vi.mocked(chat.setMessages).mockClear();
@@ -48,14 +69,14 @@ it('chọn session cũ dừng stream và khôi phục qua setMessages', () => {
 
 it('nút Dừng gọi chat.stop khi đang trả lời', () => {
   const chat = fakeChat({ status: 'streaming' });
-  render(<AgentConsoleProvider chat={chat}><AgentConsole variant="inline" /></AgentConsoleProvider>);
+  renderInSidebar(<AgentConsoleProvider chat={chat}><AgentConsole /></AgentConsoleProvider>);
   fireEvent.click(screen.getByRole('button', { name: 'Dừng' }));
   expect(chat.stop).toHaveBeenCalled();
 });
 
 it('chọn session khác khi đang stream thì dừng stream trước', () => {
   const chat = fakeChat({ status: 'streaming' });
-  render(<AgentConsoleProvider chat={chat}><AgentConsole variant="inline" /><SessionsList /></AgentConsoleProvider>);
+  renderInSidebar(<AgentConsoleProvider chat={chat}><AgentConsole /><SessionsList /></AgentConsoleProvider>);
   act(() => send('Câu một'));
   fireEvent.click(screen.getByRole('button', { name: 'Câu một' }));
   expect(chat.stop).toHaveBeenCalled();
@@ -68,9 +89,9 @@ it('chuyển session khôi phục cả thread: log cũ biến mất, log đã l�
     act: vi.fn(async () => ({ ok: true })),
   };
   const chat = fakeChat();
-  render(
+  renderInSidebar(
     <AgentConsoleProvider agent={agent} chat={chat}>
-      <AgentConsole variant="inline" /><SessionsList />
+      <AgentConsole /><SessionsList />
     </AgentConsoleProvider>,
   );
 
@@ -95,7 +116,7 @@ it('chuyển session khôi phục cả thread: log cũ biến mất, log đã l�
 
 it('/clear giữ session nhưng xóa messages của nó', () => {
   const chat = fakeChat();
-  render(<AgentConsoleProvider chat={chat}><AgentConsole variant="inline" /><SessionsList /></AgentConsoleProvider>);
+  renderInSidebar(<AgentConsoleProvider chat={chat}><AgentConsole /><SessionsList /></AgentConsoleProvider>);
   act(() => send('Câu một'));
   act(() => send('/clear'));
   expect(screen.getByRole('button', { name: 'Câu một' })).toBeTruthy();

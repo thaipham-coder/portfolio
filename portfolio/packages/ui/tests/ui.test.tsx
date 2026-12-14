@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import {
+  Avatar,
+  AvatarFallback,
   Bubble,
   BubbleContent,
   Button,
@@ -99,6 +101,17 @@ describe('Button', () => {
     expect(html).toContain('<button');
     expect(html).toContain('Read more');
     expect(html).not.toContain('bg-primary');
+  });
+});
+
+describe('Avatar', () => {
+  it('hiện fallback khi không có ảnh', () => {
+    const html = renderToStaticMarkup(
+      <Avatar>
+        <AvatarFallback>PT</AvatarFallback>
+      </Avatar>,
+    );
+    expect(html).toContain('PT');
   });
 });
 

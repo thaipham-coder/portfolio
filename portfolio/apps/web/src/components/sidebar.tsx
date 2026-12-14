@@ -1,136 +1,291 @@
 'use client';
 
+import { useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import { ChevronLeft, Plus, X } from 'lucide-react';
-import { NAV_ITEMS } from '@/lib/navigation';
+import {
+  Briefcase,
+  CalendarDays,
+  CircleHelp,
+  Code2,
+  House,
+  LayoutGrid,
+  Notebook,
+  NotebookPen,
+  PanelLeft,
+  PanelLeftOpen,
+  Plus,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import { Avatar, AvatarFallback } from '@thaipham-coder/ui/components/avatar';
+import { Button } from '@thaipham-coder/ui/components/button';
+import { Separator } from '@thaipham-coder/ui/components/separator';
+import {
+  Sidebar as SidebarRoot,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from '@thaipham-coder/ui/components/sidebar';
+import { profile } from '@/data/profile';
+import { EXTERNAL_LINKS, NAV_ITEMS } from '@/lib/navigation';
 import { SECTIONS } from '@/lib/sections';
+import { Mark } from './agent/mark';
 import { useAgentConsole } from './agent/use-agent-console';
 import { ModeSwitch, type ShellMode } from './mode-switch';
+import { ThemeSwitch } from './theme-switch';
+import { ThemeToggle } from './theme-toggle';
 
-const SPRING = { type: 'spring', bounce: 0, duration: 0.45 } as const;
+/** Icons for the route nav; kept here so `navigation.ts` stays plain data. */
+const NAV_ICONS: Record<string, LucideIcon> = {
+  '/': House,
+  '/experience': Briefcase,
+  '/blog': NotebookPen,
+  '/book': CalendarDays,
+  '/how-it-works': CircleHelp,
+};
 
-const iconButton =
-  'grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
+const RAIL_SPRING = { type: 'spring', bounce: 0.18, duration: 0.5 } as const;
 
-const railButton =
-  'relative grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
-
-/** Desktop sidebar: a 64px icon rail when collapsed, a 272px panel otherwise. */
+/**
+ * The shell's navigation surface: identity, mode switch, the contextual list
+ * (agent sessions or page sections), route nav, social links and theme.
+ * The shadcn Sidebar owns the mobile sheet and the icon collapse.
+ */
 export function Sidebar({
   mode,
   onModeChange,
-  collapsed,
-  onCollapse,
-  onClose,
 }: {
   mode: ShellMode;
   onModeChange: (mode: ShellMode) => void;
-  collapsed: boolean;
-  onCollapse: () => void;
-  onClose: () => void;
+}) {
+  const pathname = usePathname();
+  const { isMobile, setOpenMobile, state, toggleSidebar } = useSidebar();
+
+  // The mobile drawer is modal: close it when the route changes so the
+  // destination page isn't left covered (and inert) behind it.
+  useEffect(() => {
+    setOpenMobile(false);
+  }, [pathname, setOpenMobile]);
+
+  return (
+    <SidebarRoot variant="inset" collapsible="icon">
+      {!isMobile && state === 'collapsed' ? (
+        <SidebarRailContent mode={mode} onModeChange={onModeChange} />
+      ) : (
+        <>
+          <SidebarHeader>
+            <div className="flex items-center gap-2">
+              <Avatar>
+                <AvatarFallback>PT</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+                <p className="truncate text-sm font-medium">{profile.name}</p>
+                <p className="truncate text-xs text-muted-foreground">{profile.role}</p>
+              </div>
+              {!isMobile && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Thu gọn sidebar"
+                  onClick={toggleSidebar}
+                  className="group-data-[collapsible=icon]:hidden"
+                >
+                  <PanelLeft />
+                </Button>
+              )}
+            </div>
+            <div className="group-data-[collapsible=icon]:hidden">
+              <LayoutGroup id="sidebar-mode">
+                <ModeSwitch mode={mode} onChange={onModeChange} />
+              </LayoutGroup>
+            </div>
+          </SidebarHeader>
+
+          <SidebarContent>{mode === 'agent' ? <SessionsList /> : <SectionList />}</SidebarContent>
+
+          <SidebarFooter>
+            <SidebarMenu>
+              {NAV_ITEMS.map((item) => {
+                const Icon = NAV_ICONS[item.href] ?? CircleHelp;
+                const active =
+                  item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+                return (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton render={<Link href={item.href} />} isActive={active}>
+                      <Icon aria-hidden />
+                      <span>{item.label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+            <Separator />
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="GitHub"
+                onClick={() => window.open(EXTERNAL_LINKS.github, '_blank', 'noopener,noreferrer')}
+              >
+                <Code2 />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Notion"
+                onClick={() => window.open(EXTERNAL_LINKS.notion, '_blank', 'noopener,noreferrer')}
+              >
+                <Notebook />
+              </Button>
+            </div>
+            <div className="group-data-[collapsible=icon]:hidden">
+              <ThemeSwitch />
+            </div>
+          </SidebarFooter>
+        </>
+      )}
+    </SidebarRoot>
+  );
+}
+
+/**
+ * One icon-only mode button in the rail. `z-10` makes the button a stacking
+ * context, so the pill (`-z-10`) paints above the sidebar background instead of
+ * behind it.
+ */
+function RailModeButton({
+  active,
+  label,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
 }) {
   const reduceMotion = useReducedMotion();
 
   return (
-    <motion.aside
-      data-testid="sidebar"
-      data-collapsed={collapsed}
-      initial={false}
-      animate={{ width: collapsed ? 64 : 272 }}
-      transition={reduceMotion ? { duration: 0 } : SPRING}
-      className="hidden shrink-0 overflow-hidden border-r border-border bg-surface/40 md:block"
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      aria-pressed={active}
+      onClick={onClick}
+      className="relative z-10"
     >
-      {collapsed ? (
-        <SidebarRail mode={mode} onModeChange={onModeChange} onExpand={onCollapse} />
-      ) : (
-        <SidebarPanel
-          mode={mode}
-          onModeChange={onModeChange}
-          onCollapse={onCollapse}
-          onClose={onClose}
+      {active && (
+        <motion.span
+          layoutId="rail-pill"
+          transition={reduceMotion ? { duration: 0 } : RAIL_SPRING}
+          className="absolute inset-0 -z-10 rounded-lg bg-surface shadow-sm ring-1 ring-border"
         />
       )}
-    </motion.aside>
+      {children}
+    </Button>
   );
 }
 
-/** Panel shared by the desktop sidebar and the mobile drawer. */
-export function SidebarPanel({
+/**
+ * The 64px rail shown instead of the panel when the sidebar is collapsed:
+ * the controls the panel would otherwise hide (mode, new chat, links, theme,
+ * avatar), stacked icon-only.
+ */
+export function SidebarRailContent({
   mode,
   onModeChange,
-  onCollapse,
-  onClose,
 }: {
   mode: ShellMode;
   onModeChange: (mode: ShellMode) => void;
-  onCollapse?: () => void;
-  onClose?: () => void;
 }) {
+  const { toggleSidebar } = useSidebar();
+  const { newChat } = useAgentConsole();
+
+  return (
+    <div data-testid="sidebar-rail" className="flex h-full w-16 flex-col items-center gap-1 py-3">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label="Mở rộng sidebar"
+        onClick={toggleSidebar}
+      >
+        <PanelLeftOpen />
+      </Button>
+      <Separator className="my-1 data-horizontal:w-8" />
+      <LayoutGroup id="rail-mode">
+        <RailModeButton
+          active={mode === 'agent'}
+          label="Agent"
+          onClick={() => onModeChange('agent')}
+        >
+          <Mark className="size-4" />
+        </RailModeButton>
+        <RailModeButton
+          active={mode === 'page'}
+          label="Trang"
+          onClick={() => onModeChange('page')}
+        >
+          <LayoutGrid />
+        </RailModeButton>
+      </LayoutGroup>
+      {mode === 'agent' && (
+        <Button type="button" variant="ghost" size="icon" aria-label="New chat" onClick={newChat}>
+          <Plus />
+        </Button>
+      )}
+      <div className="flex-1" />
+      <Button variant="ghost" size="icon" aria-label="Blog" render={<Link href="/blog" />}>
+        <NotebookPen />
+      </Button>
+      <ThemeToggle />
+      <Avatar className="mt-1">
+        <AvatarFallback>PT</AvatarFallback>
+      </Avatar>
+    </div>
+  );
+}
+
+/** Sections of the current page: scrolls to the matching anchor. */
+export function SectionList() {
   const pathname = usePathname();
   const sections = SECTIONS[pathname];
 
+  if (!sections) return null;
+
   return (
-    <div className="flex h-full w-full flex-col">
-      <div className="flex items-center gap-2 px-3 py-3">
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">Phạm Hồng Thái</span>
-        {onCollapse ? (
-          <button type="button" aria-label="Thu gọn sidebar" className={iconButton} onClick={onCollapse}>
-            <ChevronLeft className="size-4" />
-          </button>
-        ) : onClose ? (
-          <button type="button" aria-label="Đóng menu" className={iconButton} onClick={onClose}>
-            <X className="size-4" />
-          </button>
-        ) : null}
-      </div>
-
-      <div className="px-3 pb-3">
-        <LayoutGroup id="sidebar-mode">
-          <ModeSwitch mode={mode} onChange={onModeChange} />
-        </LayoutGroup>
-      </div>
-
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-2">
-        {mode === 'agent' ? (
-          <SessionsList />
-        ) : sections ? (
-          <nav aria-label="Trong trang này">
-            <p className="px-2.5 pt-2 pb-1.5 text-xs font-medium text-subtle">On this page</p>
-            <ul className="space-y-0.5">
-              {sections.map((section) => (
-                <li key={section.id}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      document
-                        .getElementById(section.id)
-                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                    }
-                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  >
-                    {section.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ) : null}
-      </div>
-
-      <nav aria-label="Điều hướng trang" className="border-t border-border px-2 py-2">
-        {NAV_ITEMS.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="flex items-center rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            {item.label}
-          </Link>
+    <SidebarGroup>
+      <SidebarGroupLabel>On this page</SidebarGroupLabel>
+      <SidebarMenu>
+        {sections.map((section) => (
+          <SidebarMenuItem key={section.id}>
+            <SidebarMenuButton
+              onClick={() =>
+                document
+                  .getElementById(section.id)
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+            >
+              <span>{section.label}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         ))}
-      </nav>
-    </div>
+      </SidebarMenu>
+    </SidebarGroup>
   );
 }
 
@@ -139,114 +294,42 @@ export function SessionsList() {
   const { sessions, activeId, newChat, selectChat, deleteChat } = useAgentConsole();
 
   return (
-    <div className="space-y-0.5">
-      <button
-        type="button"
-        onClick={newChat}
-        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted"
-      >
-        <Plus className="size-4 text-muted-foreground" />
-        New chat
-      </button>
-      <p className="px-2.5 pt-2 pb-1.5 text-xs font-medium text-subtle">Recent</p>
-      {sessions.length === 0 ? (
-        <p className="px-2.5 py-1.5 text-sm text-muted-foreground">Chưa có hội thoại.</p>
-      ) : (
-        <ul className="space-y-0.5">
+    <>
+      <SidebarGroup>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={newChat}>
+              <Plus />
+              <span>New chat</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarGroup>
+
+      <SidebarGroup>
+        <SidebarGroupLabel>Recent</SidebarGroupLabel>
+        <SidebarMenu>
           {sessions.map((session) => (
-            <li key={session.id} className="flex items-center gap-1">
-              <button
-                type="button"
-                aria-current={session.id === activeId ? 'true' : undefined}
+            <SidebarMenuItem key={session.id}>
+              <SidebarMenuButton
+                isActive={session.id === activeId}
                 onClick={() => selectChat(session.id)}
-                className={`min-w-0 flex-1 truncate rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-muted ${
-                  session.id === activeId
-                    ? 'bg-muted text-foreground'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
               >
-                {session.title}
-              </button>
-              <button
-                type="button"
+                <span>{session.title}</span>
+              </SidebarMenuButton>
+              <SidebarMenuAction
                 aria-label={`Xóa ${session.title}`}
                 onClick={() => deleteChat(session.id)}
-                className={iconButton}
               >
-                <X className="size-3.5" />
-              </button>
-            </li>
+                <X />
+              </SidebarMenuAction>
+            </SidebarMenuItem>
           ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-/** Collapsed desktop sidebar: mode icons plus expand and new-chat actions. */
-export function SidebarRail({
-  mode,
-  onModeChange,
-  onExpand,
-}: {
-  mode: ShellMode;
-  onModeChange: (mode: ShellMode) => void;
-  onExpand: () => void;
-}) {
-  const { newChat } = useAgentConsole();
-
-  return (
-    <div className="flex h-full w-16 flex-col items-center gap-1 py-3">
-      <button type="button" aria-label="Mở rộng sidebar" className={railButton} onClick={onExpand}>
-        <ChevronLeft className="size-4 rotate-180" />
-      </button>
-      <div className="my-2 h-px w-6 bg-border" />
-      {(['agent', 'page'] as const).map((option) => (
-        <button
-          key={option}
-          type="button"
-          aria-label={option === 'agent' ? 'Chế độ Agent' : 'Chế độ Trang'}
-          aria-pressed={mode === option}
-          onClick={() => onModeChange(option)}
-          className={`${railButton} ${mode === option ? 'bg-muted text-foreground' : ''}`}
-        >
-          {option === 'agent' ? 'A' : 'T'}
-        </button>
-      ))}
-      {mode === 'agent' && (
-        <button type="button" aria-label="New chat" className={railButton} onClick={newChat}>
-          <Plus className="size-4" />
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** Off-canvas sidebar for small screens; AppShell mounts it while open. */
-export function MobileDrawer({
-  mode,
-  onModeChange,
-  onClose,
-}: {
-  mode: ShellMode;
-  onModeChange: (mode: ShellMode) => void;
-  onClose: () => void;
-}) {
-  return (
-    <div data-testid="mobile-drawer" className="fixed inset-0 z-50 md:hidden">
-      <div
-        aria-hidden="true"
-        onClick={onClose}
-        className="absolute inset-0 bg-foreground/20 backdrop-blur-[2px]"
-      />
-      <motion.div
-        initial={{ x: '-100%' }}
-        animate={{ x: 0 }}
-        transition={{ type: 'spring', bounce: 0, duration: 0.4 }}
-        className="absolute inset-y-0 left-0 w-[84%] max-w-[300px] border-r border-border bg-background shadow-2xl"
-      >
-        <SidebarPanel mode={mode} onModeChange={onModeChange} onClose={onClose} />
-      </motion.div>
-    </div>
+        </SidebarMenu>
+        {sessions.length === 0 ? (
+          <p className="px-2 py-1.5 text-sm text-muted-foreground">Chưa có hội thoại.</p>
+        ) : null}
+      </SidebarGroup>
+    </>
   );
 }

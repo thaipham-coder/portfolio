@@ -1,66 +1,30 @@
 'use client';
 
-import Link from 'next/link';
 import { LayoutGroup } from 'motion/react';
-import { Menu } from 'lucide-react';
-import { Button } from '@thaipham-coder/ui/components/button';
-import { NAV_ITEMS } from '@/lib/navigation';
-import { useMediaQuery } from '@/lib/use-media-query';
+import { SidebarTrigger } from '@thaipham-coder/ui/components/sidebar';
 import { ModeSwitch, type ShellMode } from './mode-switch';
 import { ThemeToggle } from './theme-toggle';
 
 /**
- * Top bar, visible in both modes. Below `md` the mode switch moves into the
- * header because the sidebar is off-canvas there.
+ * Top bar, mobile only: the sidebar is the navigation surface from `md` up.
+ * It carries the drawer trigger, identity, theme and the mode switch.
  */
 export function SiteHeader({
   mode,
   onModeChange,
-  onOpenMenu,
 }: {
   mode: ShellMode;
   onModeChange: (mode: ShellMode) => void;
-  onOpenMenu: () => void;
 }) {
-  const isMobile = useMediaQuery('(max-width: 767px)');
-
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/80 px-4 backdrop-blur">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label="Mở menu"
-        className="md:hidden"
-        onClick={onOpenMenu}
-      >
-        <Menu />
-      </Button>
-
-      <Link href="/" className="truncate text-sm font-semibold tracking-tight">
-        Phạm Hồng Thái
-      </Link>
-
-      <nav aria-label="Điều hướng chính" className="hidden items-center gap-0.5 md:flex">
-        {NAV_ITEMS.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-
-      <div className="ml-auto flex items-center gap-1">
-        {/* The sidebar owns the switch from md up; below md the header shows it. */}
-        {isMobile && (
-          <LayoutGroup id="header-mode">
-            <ModeSwitch mode={mode} onChange={onModeChange} />
-          </LayoutGroup>
-        )}
-        <ThemeToggle />
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3 md:hidden">
+      <SidebarTrigger aria-label="Mở menu" />
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">Phạm Hồng Thái</span>
+      <ThemeToggle />
+      <div className="w-[164px]">
+        <LayoutGroup id="header-mode">
+          <ModeSwitch mode={mode} onChange={onModeChange} />
+        </LayoutGroup>
       </div>
     </header>
   );

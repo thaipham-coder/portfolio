@@ -1,6 +1,6 @@
 'use client';
 
-import type { FormEvent, KeyboardEvent } from 'react';
+import { useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react';
 import {
   InputGroup,
   InputGroupAddon,
@@ -11,7 +11,7 @@ import {
 
 /**
  * The console's prompt box: a textarea that submits on Enter (Shift+Enter
- * keeps the newline) plus a submit button and model status lines.
+ * keeps the newline) plus submit and stop buttons.
  */
 export function AgentPromptInput({
   value,
@@ -21,6 +21,7 @@ export function AgentPromptInput({
   error,
   label = 'Lệnh',
   onStop,
+  focusToken,
 }: {
   value: string;
   onValueChange: (value: string) => void;
@@ -29,7 +30,14 @@ export function AgentPromptInput({
   error?: boolean;
   label?: string;
   onStop?: () => void;
+  focusToken?: number;
 }) {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (focusToken) textareaRef.current?.focus();
+  }, [focusToken]);
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onSubmit();
@@ -47,6 +55,7 @@ export function AgentPromptInput({
     <form aria-label="Console lệnh" onSubmit={handleSubmit}>
       <InputGroup>
         <InputGroupTextarea
+          ref={textareaRef}
           aria-label={label}
           value={value}
           placeholder="/snapshot hoặc câu hỏi"
@@ -55,7 +64,6 @@ export function AgentPromptInput({
           onKeyDown={handleKeyDown}
         />
         <InputGroupAddon align="block-end" className="justify-between gap-2">
-          {busy ? <InputGroupText className="text-xs">Model đang trả lời...</InputGroupText> : null}
           {error ? (
             <InputGroupText className="text-xs text-destructive">
               Model gặp lỗi; gõ lệnh vẫn chạy bình thường.

@@ -4,9 +4,9 @@ Cầu nối giữa trang web và agent: console gõ lệnh, bridge chạy hành 
 
 ## Console
 
-`AgentConsole` (`components/agent-console.tsx`) là **sheet bên phải** của `packages/ui`, mount một lần trong `app/layout.tsx`; phần hiển thị là các pattern AI Elements compose trong `components/agent/` (`ChatView`, `AgentPromptInput`, `Markdown`, `ToolLine`, `ReasoningLine`, `TaskLine`).
+`AgentConsole` (`components/agent-console.tsx`) là bề mặt console duy nhất, render inline trong agent mode của shell (`components/app-shell.tsx`); phần hiển thị là các pattern AI Elements compose trong `components/agent/` (`ChatView`, `AgentPromptInput`, `Markdown`, `ToolLine`, `ReasoningLine`, `TaskLine`).
 
-- Nút nổi `Agent` ở giữa đáy màn hình hoặc `Ctrl/Cmd+Shift+A` mở sheet (phím tắt hoạt động cả khi focus đang ở input khác); `Escape` hoặc nút X đóng.
+- Agent là một mode của shell, chuyển bằng `ModeSwitch`; console chỉ có một bề mặt inline.
 - Ô nhập (`AgentPromptInput`: `InputGroup` + `InputGroupTextarea` + `InputGroupButton`) nhận hai loại dòng: bắt đầu bằng `/` → chạy lệnh cục bộ qua parser; còn lại → gửi cho model qua `POST /api/agent-chat`. Enter gửi, Shift+Enter xuống dòng.
 - Một thread duy nhất (`ChatView`) trộn hội thoại model và lệnh gõ tay theo thứ tự xuất hiện: `MessageScroller` → `Message`/`Bubble` cho lượt người, `Markdown` (Streamdown) cho reply assistant, `Trace`/`CodeBlock` cho tool, reasoning và stage của lệnh, `Item` cho trạng thái xác nhận (Confirmation).
 - `/clear` xóa **cả thread**: `setThread([])` và `activeChat.setMessages([])`; chỉ xóa log sẽ để hội thoại model cũ quay lại.
@@ -30,7 +30,7 @@ AgentConsole (components/agent-console.tsx)
 - `agent.ts` tạo `createAgent` một lần trong browser. Không chạm module scope: `createAgent` phải chạy sau khi mount, không chạy lúc import hay server render.
 - `policy.ts` là guardrail trung tâm. `agent.ts` dùng `classify`; WebMCP dùng `webmcpAllow` (chỉ allow).
 - Bước `confirm` mở `AlertDialog` qua `requestConfirmation` (`confirm.tsx`). Không có `ConfirmProvider` mount thì mặc định từ chối (`false`). `AlertDialog` vẫn là gate duy nhất: `Item` "Chờ xác nhận" trong thread chỉ hiển thị trạng thái, **không có nút Approve/Deny** (hai bề mặt duyệt song song là anti-goal). Hướng nâng cấp nếu bỏ `AlertDialog` cho path model: `addToolApprovalResponse` + `sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses`, bật `needsApproval` trên tool.
-- Primitive chỉ đăng ký state + action. Không còn bề mặt thao tác bằng chuột: mọi điều hướng và thay đổi trạng thái đi qua console, phần tử hiển thị là text/sr-only để giữ a11y. `SiteNavBridge` lo `router.push` và `router.prefetch` (không còn `<Link>` tự prefetch).
+- Primitive chỉ đăng ký state + action, không tự dựng bề mặt thao tác bằng chuột: phần tử hiển thị là text/sr-only để giữ a11y (bề mặt chuột thật nằm ở UI của trang: nav, `ModeSwitch`, `ThemeSwitch`, footer). `SiteNavBridge` lo `router.push` và `router.prefetch` cho agent.
 
 ### Bảng lệnh
 

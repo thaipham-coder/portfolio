@@ -46,9 +46,9 @@ it('names the textarea from label and the submit button Gửi', () => {
   expect(screen.getByRole('button', { name: 'Gửi' })).toBeTruthy();
 });
 
-it('shows a status line while busy', () => {
+it('does not show a status line while busy', () => {
   render(<AgentPromptInput value="" onValueChange={vi.fn()} onSubmit={vi.fn()} busy />);
-  expect(screen.getByText('Model đang trả lời...')).toBeTruthy();
+  expect(screen.queryByText('Model đang trả lời...')).toBeNull();
 });
 
 it('shows a Dừng button while busy with onStop and calls it', () => {
