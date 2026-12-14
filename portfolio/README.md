@@ -33,7 +33,7 @@ portfolio/                     # gốc monorepo (mọi lệnh pnpm chạy tại 
 .github/workflows/             # CI/CD ở repo root (job dùng working-directory: portfolio)
 ```
 
-> **Palette monochrome là tạm thời** (theo repo mẫu tham khảo, không phải nhận diện thương hiệu). Token nằm trong một block có comment "tạm thời" ở `packages/ui/src/styles/globals.css`; đổi nhận diện sau này chỉ sửa block đó.
+> **Palette monochrome là tạm thời** (theo repo mẫu tham khảo, không phải nhận diện thương hiệu). Token nằm ở block `:root`/`.dark` trong `packages/ui/src/styles/globals.css`; đổi nhận diện sau này chỉ sửa block đó.
 
 ## Yêu cầu
 
