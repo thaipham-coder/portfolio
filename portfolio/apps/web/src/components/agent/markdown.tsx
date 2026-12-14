@@ -6,8 +6,9 @@ import { CodeBlock, CodeBlockContent } from '@thaipham-coder/ui/components/code-
 import { cn } from '@thaipham-coder/ui/lib/utils';
 
 /**
- * Streamdown renders fenced code as `<pre><code data-block>`, inline code as
- * a bare `<code>`. Fenced code goes through the design-system CodeBlock.
+ * Streamdown's default `pre` is a plain `<div>` wrapper that marks fenced code
+ * with a `data-block` prop, while inline code is a bare `<code>`. Fenced code
+ * goes through the design-system CodeBlock.
  */
 function MarkdownCode({
   // react-markdown passes its AST node alongside the element props; keep it out of the DOM.
