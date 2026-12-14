@@ -82,7 +82,7 @@ Thứ tự áp dụng trong `classify`:
 
 ## Model bridge
 
-Provider **chưa được gắn/cấu hình**; console vẫn dùng được ở chế độ gõ lệnh tay.
+Provider: **OpenRouter** (`@openrouter/ai-sdk-provider`). Khi chưa set `OPENROUTER_API_KEY` + `AGENT_MODEL_PROVIDER`, console vẫn dùng được ở chế độ gõ lệnh tay và `/api/agent-chat` trả 503.
 
 - `model/tools.ts` khai báo 8 tool AI SDK: `snapshot`, `query`, `go`, `open`, `theme`, `filter`, `book`, `book_submit`. Tool không có `execute`: server chỉ chuyển tool call về client, console chạy bằng `onToolCall` rồi báo kết quả qua `addToolOutput`.
 - `toConsoleCommand(name, input)` đổi tool call thành đúng dòng lệnh console, rồi đi qua cùng `runCommand` như gõ tay:

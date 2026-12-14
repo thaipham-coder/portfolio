@@ -21,6 +21,20 @@ describe("getModel", () => {
     expect(createOpenRouter).not.toHaveBeenCalled();
   });
 
+  it("throws when only the model id is set", () => {
+    process.env.AGENT_MODEL_PROVIDER = "openai/gpt-5-mini";
+
+    expect(() => getModel()).toThrow("Agent model chưa được cấu hình");
+    expect(createOpenRouter).not.toHaveBeenCalled();
+  });
+
+  it("throws when only the API key is set", () => {
+    process.env.OPENROUTER_API_KEY = "sk-test";
+
+    expect(() => getModel()).toThrow("Agent model chưa được cấu hình");
+    expect(createOpenRouter).not.toHaveBeenCalled();
+  });
+
   it("builds an OpenRouter chat model from env", () => {
     process.env.AGENT_MODEL_PROVIDER = "openai/gpt-5-mini";
     process.env.OPENROUTER_API_KEY = "sk-test";
