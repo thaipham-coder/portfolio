@@ -1,9 +1,10 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Badge } from '@thaipham-coder/ui/components/badge';
 import { Bubble, BubbleContent } from '@thaipham-coder/ui/components/bubble';
+import { Button } from '@thaipham-coder/ui/components/button';
 import { Empty, EmptyHeader, EmptyTitle } from '@thaipham-coder/ui/components/empty';
 import { Message, MessageContent } from '@thaipham-coder/ui/components/message';
 import {
@@ -14,9 +15,11 @@ import {
   MessageScrollerViewport,
 } from '@thaipham-coder/ui/components/message-scroller';
 import { MESSAGE_ANIMATIONS } from '@/lib/message-animations';
+import { followUpsFor } from './follow-ups';
 import { Markdown } from './markdown';
 import { ReasoningLine } from './reasoning-line';
 import { TaskLine } from './task-line';
+import { ToolCard } from './tool-card';
 import { ToolLine } from './tool-line';
 import type { ChatMessageLike, ChatPartLike, ThreadItem } from './types';
 import { useThinkingPace } from './use-thinking-pace';
@@ -41,9 +44,27 @@ function PacedText({ children }: { children: ReactNode }) {
 }
 
 /** A model message: plain text for the person, markdown and step rows for the assistant. */
-function ChatTurn({ message }: { message: ChatMessageLike }) {
+function ChatTurn({
+  message,
+  lastAssistant,
+  onFollowUp,
+}: {
+  message: ChatMessageLike;
+  lastAssistant: boolean;
+  onFollowUp?: (text: string) => void;
+}) {
   const isUser = message.role === 'user';
   const firstTextIndex = message.parts.findIndex((part) => part.type === 'text' && part.text);
+  // Only the newest assistant turn offers follow-ups, derived from the tools
+  // it ran; the chips send a fresh message into the same thread.
+  const followUps =
+    lastAssistant && !isUser && onFollowUp
+      ? followUpsFor(
+          message.parts.flatMap((part) =>
+            part.type.startsWith('tool-') ? [part.type.slice('tool-'.length)] : [],
+          ),
+        )
+      : [];
 
   return (
     <Message align={isUser ? 'end' : 'start'}>
@@ -72,10 +93,31 @@ function ChatTurn({ message }: { message: ChatMessageLike }) {
             return <ReasoningLine key={index} part={part} streaming={isStreaming(part)} />;
           }
           if (part.type.startsWith('tool-')) {
-            return <ToolLine key={index} part={part} streaming={isStreaming(part)} />;
+            return (
+              <Fragment key={index}>
+                <ToolLine part={part} streaming={isStreaming(part)} />
+                {/* The approval Item already comes from ToolLine; a second one would duplicate it. */}
+                {part.state === 'approval-requested' ? null : <ToolCard part={part} />}
+              </Fragment>
+            );
           }
           return null;
         })}
+        {followUps.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {followUps.map((text) => (
+              <Button
+                key={text}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onFollowUp?.(text)}
+              >
+                {text}
+              </Button>
+            ))}
+          </div>
+        ) : null}
       </MessageContent>
     </Message>
   );
@@ -94,7 +136,15 @@ function CommandTurn({ item }: { item: Extract<ThreadItem, { kind: 'command' }> 
 }
 
 /** One turn of the thread, animated in unless the person prefers less motion. */
-function ThreadTurn({ item }: { item: ThreadItem }) {
+function ThreadTurn({
+  item,
+  lastAssistant,
+  onFollowUp,
+}: {
+  item: ThreadItem;
+  lastAssistant: boolean;
+  onFollowUp?: (text: string) => void;
+}) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -105,19 +155,36 @@ function ThreadTurn({ item }: { item: ThreadItem }) {
       initial={reduceMotion ? false : 'initial'}
       animate="animate"
     >
-      {item.kind === 'command' ? <CommandTurn item={item} /> : <ChatTurn message={item.message} />}
+      {item.kind === 'command' ? (
+        <CommandTurn item={item} />
+      ) : (
+        <ChatTurn message={item.message} lastAssistant={lastAssistant} onFollowUp={onFollowUp} />
+      )}
     </MotionMessageScrollerItem>
   );
+}
+
+/** Index of the newest assistant message, or -1; only it offers follow-ups. */
+function lastAssistantIndex(items: readonly ThreadItem[]): number {
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    const item = items[index];
+    if (item.kind === 'chat' && item.message.role === 'assistant') return index;
+  }
+  return -1;
 }
 
 /** The console thread: model messages and typed commands, oldest first. */
 export function ChatView({
   items,
   emptyLabel,
+  onFollowUp,
 }: {
   items: readonly ThreadItem[];
   emptyLabel: string;
+  onFollowUp?: (text: string) => void;
 }) {
+  const newestAssistant = lastAssistantIndex(items);
+
   return (
     <MessageScrollerProvider autoScroll>
       <MessageScroller>
@@ -130,7 +197,14 @@ export function ChatView({
                 </EmptyHeader>
               </Empty>
             ) : (
-              items.map((item) => <ThreadTurn key={item.id} item={item} />)
+              items.map((item, index) => (
+                <ThreadTurn
+                  key={item.id}
+                  item={item}
+                  lastAssistant={index === newestAssistant}
+                  onFollowUp={onFollowUp}
+                />
+              ))
             )}
           </MessageScrollerContent>
         </MessageScrollerViewport>

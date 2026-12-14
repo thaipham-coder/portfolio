@@ -49,7 +49,13 @@ export function AgentConsole({ variant = 'sheet' }: { variant?: 'inline' | 'shee
           }}
         />
       ) : (
-        <ChatView items={thread} emptyLabel="Chưa có tin nhắn." />
+        <ChatView
+          items={thread}
+          emptyLabel="Chưa có tin nhắn."
+          onFollowUp={(text) => {
+            void submit(text);
+          }}
+        />
       )}
       <Separator />
       <AgentPromptInput

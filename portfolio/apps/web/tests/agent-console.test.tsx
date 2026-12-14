@@ -154,6 +154,34 @@ it('bấm starter prompt gửi luôn câu đó cho model', () => {
   expect(sendMessage).toHaveBeenCalledWith({ text: STARTER_PROMPTS[0].label });
 });
 
+it('tool đã chạy hiện card tóm tắt và chip follow-up gửi câu gợi ý cho model', () => {
+  const sendMessage = vi.fn();
+  const chat = fakeChat({
+    sendMessage,
+    messages: [
+      {
+        id: 'm1',
+        role: 'assistant',
+        parts: [
+          {
+            type: 'tool-go',
+            toolName: 'go',
+            state: 'output-available',
+            input: { destination: 'blog' },
+            output: 'ok',
+          },
+        ],
+      },
+    ],
+  });
+  renderConsole(<AgentConsole />, { chat, defaultOpen: true });
+
+  // The card summarises the input; the chip is the suggested next message.
+  expect(screen.getByText('blog')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Xem blog của bạn' }));
+  expect(sendMessage).toHaveBeenCalledWith({ text: 'Xem blog của bạn' });
+});
+
 it('text assistant đang streaming chỉ hiện sau nhịp thinking', async () => {
   const chat = fakeChat({
     messages: [
