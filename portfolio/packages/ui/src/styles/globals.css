@@ -3,6 +3,9 @@
 /* Tailwind v4 phải quét component nằm ngoài app. */
 @source "../";
 
+/* Streamdown giao class trong dist JS; Tailwind không tự quét node_modules. */
+@source "../../../../apps/web/node_modules/streamdown/dist/*.js";
+
 @custom-variant dark (&:is(.dark *));
 
 :root {

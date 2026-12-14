@@ -4,11 +4,13 @@ Cầu nối giữa trang web và agent: console gõ lệnh, bridge chạy hành 
 
 ## Console
 
-`AgentConsole` (`components/agent-console.tsx`) là **sheet bên phải** của `packages/ui`, mount một lần trong `app/layout.tsx`.
+`AgentConsole` (`components/agent-console.tsx`) là **sheet bên phải** của `packages/ui`, mount một lần trong `app/layout.tsx`; phần hiển thị là các pattern AI Elements compose trong `components/agent/` (`ChatView`, `AgentPromptInput`, `Markdown`, `ToolLine`, `ReasoningLine`, `TaskLine`).
 
 - Nút nổi `Agent` ở giữa đáy màn hình hoặc `Ctrl/Cmd+Shift+A` mở sheet (phím tắt hoạt động cả khi focus đang ở input khác); `Escape` hoặc nút X đóng.
-- Ô nhập nhận hai loại dòng: bắt đầu bằng `/` → chạy lệnh cục bộ qua parser; còn lại → gửi cho model qua `POST /api/agent-chat`.
-- Hội thoại model và log lệnh nằm chung một danh sách cuộn; mỗi lệnh có timeline hoạt động riêng.
+- Ô nhập (`AgentPromptInput`: `InputGroup` + `InputGroupTextarea` + `InputGroupButton`) nhận hai loại dòng: bắt đầu bằng `/` → chạy lệnh cục bộ qua parser; còn lại → gửi cho model qua `POST /api/agent-chat`. Enter gửi, Shift+Enter xuống dòng.
+- Một thread duy nhất (`ChatView`) trộn hội thoại model và lệnh gõ tay theo thứ tự xuất hiện: `MessageScroller` → `Message`/`Bubble` cho lượt người, `Markdown` (Streamdown) cho reply assistant, `Trace`/`CodeBlock` cho tool, reasoning và stage của lệnh, `Item` cho trạng thái xác nhận (Confirmation).
+- `/clear` xóa **cả thread**: `setThread([])` và `activeChat.setMessages([])`; chỉ xóa log sẽ để hội thoại model cũ quay lại.
+- `motion` (animation item qua `MESSAGE_ANIMATIONS` ở `src/lib/message-animations.ts`, tôn trọng `useReducedMotion`) và `streamdown` (markdown) là dependency của `apps/web`; `packages/ui/src/styles/globals.css` có `@source` tới `streamdown/dist/*.js` để Tailwind quét style của Streamdown.
 
 ## Luồng
 
@@ -27,7 +29,7 @@ AgentConsole (components/agent-console.tsx)
 - `console-parser.ts` thuần (không DOM, không React): lệnh sai trả `{ kind: "error" }` thay vì throw. Lệnh hỗ trợ: `/snapshot`, `/query <text>`, `/go ...`, `/open ...`, `/act theme|filter|book ...`, `/help`, `/clear`. Bảng lệnh đầy đủ in ra bằng `/help`.
 - `agent.ts` tạo `createAgent` một lần trong browser. Không chạm module scope: `createAgent` phải chạy sau khi mount, không chạy lúc import hay server render.
 - `policy.ts` là guardrail trung tâm. `agent.ts` dùng `classify`; WebMCP dùng `webmcpAllow` (chỉ allow).
-- Bước `confirm` mở `AlertDialog` qua `requestConfirmation` (`confirm.tsx`). Không có `ConfirmProvider` mount thì mặc định từ chối (`false`).
+- Bước `confirm` mở `AlertDialog` qua `requestConfirmation` (`confirm.tsx`). Không có `ConfirmProvider` mount thì mặc định từ chối (`false`). `AlertDialog` vẫn là gate duy nhất: `Item` "Chờ xác nhận" trong thread chỉ hiển thị trạng thái, **không có nút Approve/Deny** (hai bề mặt duyệt song song là anti-goal). Hướng nâng cấp nếu bỏ `AlertDialog` cho path model: `addToolApprovalResponse` + `sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses`, bật `needsApproval` trên tool.
 - Primitive chỉ đăng ký state + action. Không còn bề mặt thao tác bằng chuột: mọi điều hướng và thay đổi trạng thái đi qua console, phần tử hiển thị là text/sr-only để giữ a11y. `SiteNavBridge` lo `router.push` và `router.prefetch` (không còn `<Link>` tự prefetch).
 
 ### Bảng lệnh
@@ -44,12 +46,12 @@ AgentConsole (components/agent-console.tsx)
 | `/act book open\|close\|reset` | mở/đóng highlight form đặt lịch; `reset` xóa draft, slot và link cuộc họp sau khi đặt xong |
 | `/act book submit` | gửi đặt lịch (cần xác nhận) |
 | `/snapshot`, `/query <text>` | xem/tìm component trên trang |
-| `/help`, `/clear` | danh sách lệnh, xóa log |
+| `/help`, `/clear` | danh sách lệnh; `/clear` xóa cả thread (tin model + log lệnh) |
 - `resolveSlot` (`src/lib/resolve-slot.ts`) là nguồn duy nhất để khớp `HH:mm` với slot đã tải.
 
 ## Activity
 
-`activity.ts` là pipeline thuần cho timeline của một lượt lệnh; `ActivityTimeline` (`components/activity-timeline.tsx`) chỉ render.
+`activity.ts` là pipeline thuần cho timeline của một lượt lệnh; `TaskLine` (`components/agent/task-line.tsx`) render mỗi event thành một `TraceLine` trong `Trace`.
 
 | stage | nhãn |
 |---|---|
@@ -61,6 +63,8 @@ AgentConsole (components/agent-console.tsx)
 
 - `planForCommand`: `snapshot`/`query` → `collecting → done`; `act` → `preparing → rendering → done`; `help`/`clear`/`error` không có stage kế hoạch (chỉ một event `done`/`error` kèm chi tiết).
 - Tool call của model đi qua `toolPartEvent` (`model/tool-activity.ts`): `input-streaming` → `preparing`, `input-available` → `rendering`, `output-available` → `done`, `output-error` → `error`; các trạng thái approval hiện "Chờ xác nhận" / "Đã xác nhận" / "Đã từ chối".
+- `ToolLine` (`components/agent/tool-line.tsx`) map tool part sang `Trace`: `input-streaming`/`input-available` → "Đang chạy ...", `output-available` → `TraceCollapsible` + `CodeBlock` chứa output, `output-error` → lỗi kèm `errorText`; `approval-requested` là `Item` nằm **ngoài** `Trace` (không nút duyệt), `approval-responded`/`output-denied` là `TraceLine` với nhãn của `toolPartEvent`.
+- `ReasoningLine` (`components/agent/reasoning-line.tsx`) render part `reasoning` thành `TraceCollapsible`: mở khi đang stream, người dùng thu/mở lại được.
 
 ## Policy table
 

@@ -1,15 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useChat } from '@ai-sdk/react';
-import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } from 'ai';
+import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from 'ai';
 import { Badge } from '@thaipham-coder/ui/components/badge';
 import { Button } from '@thaipham-coder/ui/components/button';
 import { Card, CardContent } from '@thaipham-coder/ui/components/card';
-import { Field } from '@thaipham-coder/ui/components/field';
-import { Input } from '@thaipham-coder/ui/components/input';
-import { Label } from '@thaipham-coder/ui/components/label';
-import { ScrollArea } from '@thaipham-coder/ui/components/scroll-area';
 import { Separator } from '@thaipham-coder/ui/components/separator';
 import {
   Sheet,
@@ -18,60 +14,16 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@thaipham-coder/ui/components/sheet';
-import { cn } from '@thaipham-coder/ui/lib/utils';
-import { createActivityLog, planForCommand, type ActivityEvent } from '@/agent/activity';
+import { createActivityLog, planForCommand } from '@/agent/activity';
 import { getAgent } from '@/agent/agent';
 import { parseConsoleCommand, type ConsoleCommand } from '@/agent/console-parser';
 import { highlightAgentTarget } from '@/agent/highlight';
-import { toolPartEvent } from '@/agent/model/tool-activity';
 import { toConsoleCommand } from '@/agent/model/tools';
-import { ActivityTimeline } from '@/components/activity-timeline';
+import { ChatView } from '@/components/agent/chat-view';
+import { AgentPromptInput } from '@/components/agent/prompt-input';
+import type { AgentLike, ChatLike, ChatMessageLike, ThreadItem } from '@/components/agent/types';
 
-/**
- * The part of the agent bridge the console uses. Tests pass a fake; the real
- * `getAgent()` satisfies it in the browser.
- */
-export type AgentLike = {
-  snapshot(): unknown;
-  query(input: unknown): Promise<unknown>;
-  act(input: unknown): Promise<unknown>;
-};
-
-/** One part of a model message, as far as the console renders it. */
-export type ChatPartLike = {
-  type: string;
-  state?: string;
-  text?: string;
-  toolCallId?: string;
-  toolName?: string;
-  input?: unknown;
-  output?: unknown;
-  errorText?: string;
-  approval?: { approved?: boolean; reason?: string };
-};
-
-/** One model message. */
-export type ChatMessageLike = {
-  id: string;
-  role: 'system' | 'user' | 'assistant';
-  parts: readonly ChatPartLike[];
-};
-
-/**
- * The slice of `useChat` the console uses. Tests pass a fake; the real hook
- * result satisfies it in the browser. The `addToolOutput` union mirrors what
- * the console reports back: a successful output or an error.
- */
-export type ChatLike = {
-  messages: readonly ChatMessageLike[];
-  sendMessage(message: { text: string }): Promise<void> | void;
-  addToolOutput(
-    options:
-      | { tool: string; toolCallId: string; output: unknown }
-      | { tool: string; toolCallId: string; state: 'output-error'; errorText: string },
-  ): void | PromiseLike<void>;
-  status: string;
-};
+export type { AgentLike, ChatLike, ChatMessageLike, ChatPartLike } from '@/components/agent/types';
 
 /** One tool call the model asked the client to run. */
 type ToolCallLike = {
@@ -84,12 +36,6 @@ type ToolCallLike = {
 type CommandOutcome =
   | { status: 'ok'; detail: string }
   | { status: 'error'; detail: string };
-
-interface ConsoleEntry {
-  id: number;
-  command: string;
-  events: readonly ActivityEvent[];
-}
 
 const HELP = [
   '/snapshot — liệt kê component trên trang',
@@ -170,36 +116,27 @@ async function handleToolCall({
   }
 }
 
-/** One model message: text bubbles and a timeline entry per tool part. */
-function ChatMessage({ message }: { message: ChatMessageLike }) {
-  return (
-    <li className="flex flex-col gap-1.5">
-      {message.parts.map((part, index) => {
-        if (part.type === 'text') {
-          return (
-            <p
-              key={index}
-              data-slot="bubble"
-              className={cn(
-                'w-fit max-w-[85%] rounded-2xl px-3 py-1.5 whitespace-pre-wrap',
-                message.role === 'user'
-                  ? 'self-end rounded-br-sm bg-primary text-primary-foreground'
-                  : 'rounded-bl-sm bg-muted',
-              )}
-            >
-              {part.text}
-            </p>
-          );
-        }
-
-        if (part.type.startsWith('tool-') || part.type === 'dynamic-tool') {
-          return <ActivityTimeline key={index} events={[toolPartEvent(part)]} />;
-        }
-
-        return null;
-      })}
-    </li>
-  );
+/**
+ * Mirrors the live model messages into the thread: a new message is appended
+ * once, and a streamed message keeps updating under its id.
+ */
+function syncMessages(
+  thread: ThreadItem[],
+  messages: readonly ChatMessageLike[],
+): ThreadItem[] {
+  let next = thread;
+  for (const message of messages) {
+    const id = `chat:${message.id}` as const;
+    const index = next.findIndex((item) => item.id === id);
+    if (index === -1) {
+      if (next === thread) next = [...thread];
+      next.push({ kind: 'chat', id, message });
+    } else if (next[index].kind === 'chat' && next[index].message !== message) {
+      if (next === thread) next = [...thread];
+      next[index] = { kind: 'chat', id, message };
+    }
+  }
+  return next;
 }
 
 export function AgentConsole({
@@ -212,10 +149,11 @@ export function AgentConsole({
   chat?: ChatLike;
 }) {
   const [open, setOpen] = useState(defaultOpen);
-  const [entries, setEntries] = useState<ConsoleEntry[]>([]);
+  const [thread, setThread] = useState<ThreadItem[]>([]);
   const [value, setValue] = useState('');
   const nextEntryId = useRef(0);
   const addToolOutput = useRef<ChatLike['addToolOutput']>(() => {});
+  const setChatMessages = useRef<ChatLike['setMessages']>(() => {});
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -231,24 +169,29 @@ export function AgentConsole({
 
   /**
    * Runs one parsed command (typed or from a tool call), recording its
-   * activity timeline in the log. Resolves with the outcome so tool calls can
+   * activity in the thread. Resolves with the outcome so tool calls can
    * report it back to the model.
    */
   const runCommand = useCallback(
     async (raw: string, command: ConsoleCommand): Promise<CommandOutcome> => {
       if (command.kind === 'clear') {
-        setEntries([]);
+        setThread([]);
+        setChatMessages.current([]);
         return { status: 'ok', detail: '' };
       }
 
       const id = nextEntryId.current;
       nextEntryId.current += 1;
-      setEntries((current) => [...current, { id, command: raw, events: [] }]);
+      const itemId = `cmd:${id}` as const;
+      setThread((current) => [
+        ...current,
+        { kind: 'command', id: itemId, command: raw, events: [] },
+      ]);
 
       const log = createActivityLog();
       const unsubscribe = log.subscribe((events) => {
-        setEntries((current) =>
-          current.map((entry) => (entry.id === id ? { ...entry, events } : entry)),
+        setThread((current) =>
+          current.map((item) => (item.id === itemId ? { ...item, events } : item)),
         );
       });
 
@@ -309,14 +252,36 @@ export function AgentConsole({
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
   });
 
-  const activeChat: ChatLike = chat ?? realChat;
+  const activeChat: ChatLike = chat ?? {
+    // Read the fields one by one instead of spreading the hook result: its
+    // `id` getter generates an id with `Math.random()`, which Next refuses to
+    // evaluate during the prerender of a client component.
+    messages: realChat.messages,
+    sendMessage: realChat.sendMessage,
+    addToolOutput: realChat.addToolOutput,
+    status: realChat.status,
+    // `useChat` types `setMessages` with mutable UIMessage parts; the console
+    // only ever resets the whole thread with an empty list.
+    setMessages: (nextMessages) => realChat.setMessages(nextMessages as UIMessage[]),
+  };
+  const messages = activeChat.messages;
 
   useEffect(() => {
     addToolOutput.current = (options) => activeChat.addToolOutput(options);
+    setChatMessages.current = (nextMessages) => activeChat.setMessages(nextMessages);
   });
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  // Model messages join the same thread as typed commands, in arrival order;
+  // a streamed message keeps updating under its id. Adjusting state during
+  // render (guarded by the previous value) is the documented alternative to an
+  // effect that only mirrors props into state.
+  const [syncedMessages, setSyncedMessages] = useState<readonly ChatMessageLike[] | undefined>();
+  if (messages !== syncedMessages) {
+    setSyncedMessages(messages);
+    setThread((current) => syncMessages(current, messages));
+  }
+
+  async function handleSubmit() {
     const raw = value.trim();
     setValue('');
 
@@ -348,67 +313,23 @@ export function AgentConsole({
           <SheetHeader className="pr-8">
             <SheetTitle className="flex items-center gap-2">
               Agent console
-              <Badge variant="secondary">{entries.length}</Badge>
+              <Badge variant="secondary">{thread.length}</Badge>
             </SheetTitle>
             <SheetDescription>Gõ /help để xem các lệnh, hoặc nhắn cho model.</SheetDescription>
           </SheetHeader>
           <Card size="sm" className="flex min-h-0 flex-1 flex-col">
             <CardContent className="flex min-h-0 flex-1 flex-col gap-2">
-              <ScrollArea className="min-h-0 flex-1">
-                <div className="flex flex-col gap-3 p-2 text-xs">
-                  {activeChat.messages.length === 0 ? null : (
-                    <ol aria-label="Hội thoại model" className="flex flex-col gap-2">
-                      {activeChat.messages.map((message) => (
-                        <ChatMessage key={message.id} message={message} />
-                      ))}
-                    </ol>
-                  )}
-                  <ol aria-label="Log console" className="flex flex-col gap-2">
-                    {entries.length === 0 ? (
-                      activeChat.messages.length === 0 ? (
-                        <li className="text-muted-foreground">Gõ /help để xem các lệnh.</li>
-                      ) : null
-                    ) : (
-                      entries.map((entry) => (
-                        <li key={entry.id} className="flex flex-col gap-1">
-                          <Badge variant="outline" className="w-fit font-mono">
-                            {entry.command}
-                          </Badge>
-                          <ActivityTimeline events={entry.events} />
-                        </li>
-                      ))
-                    )}
-                  </ol>
-                </div>
-              </ScrollArea>
+              <ChatView items={thread} emptyLabel="Chưa có tin nhắn." />
               <Separator />
-              <form
-                aria-label="Console lệnh"
-                onSubmit={handleSubmit}
-                className="flex flex-col gap-1.5"
-              >
-                <Field aria-label="Console lenh">
-                  <Label htmlFor="agent-console-command">Lệnh</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      id="agent-console-command"
-                      value={value}
-                      onValueChange={setValue}
-                      placeholder="/snapshot hoặc câu hỏi"
-                      autoComplete="off"
-                    />
-                    <Button type="submit">Chạy</Button>
-                  </div>
-                  {busy ? (
-                    <p className="text-xs text-muted-foreground">Model đang trả lời...</p>
-                  ) : null}
-                  {activeChat.status === 'error' ? (
-                    <p className="text-xs text-destructive">
-                      Model gặp lỗi; gõ lệnh vẫn chạy bình thường.
-                    </p>
-                  ) : null}
-                </Field>
-              </form>
+              <AgentPromptInput
+                value={value}
+                onValueChange={setValue}
+                onSubmit={() => {
+                  void handleSubmit();
+                }}
+                busy={busy}
+                error={activeChat.status === 'error'}
+              />
             </CardContent>
           </Card>
         </SheetContent>

@@ -1,5 +1,4 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { Input } from '@thaipham-coder/ui/components/input';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { stageFromToolPart, toolPartEvent } from '@/agent/model/tool-activity';
 import { AgentConsole, type ChatLike } from '@/components/agent-console';
@@ -15,6 +14,7 @@ function fakeChat(overrides: Partial<ChatLike> = {}): ChatLike {
     messages: [],
     sendMessage: vi.fn(),
     addToolOutput: vi.fn(),
+    setMessages: vi.fn(),
     status: 'ready',
     ...overrides,
   };
@@ -36,11 +36,8 @@ function lastUseChatOptions() {
   };
 }
 
-// The console's Input is Base UI's, which reports typing through
-// `onValueChange`. Base UI derives that from the native `change` event, so
-// firing `change` drives the console exactly as typing does; the contract
-// test at the bottom pins that mapping so this helper cannot silently stop
-// reaching the parser.
+// The console's prompt is a native textarea, so firing `change` drives it
+// exactly as typing does.
 function submit(value: string) {
   fireEvent.change(screen.getByLabelText('Lệnh'), { target: { value } });
   fireEvent.submit(screen.getByRole('form', { name: 'Console lệnh' }));
@@ -82,6 +79,51 @@ it('/help in danh sách lệnh và /clear xóa log', async () => {
   expect(screen.queryByText(/c1/)).toBeNull();
 });
 
+it('/clear xóa cả tin model và log lệnh', async () => {
+  const chat = fakeChat({ messages: [{ id: 'm1', role: 'assistant', parts: [{ type: 'text', text: 'Cũ từ model' }] }] });
+  const agent = { snapshot: () => [{ ref: 'c1' }], query: vi.fn(), act: vi.fn() };
+  render(<AgentConsole agent={agent} chat={chat} defaultOpen />);
+  submit('/snapshot');
+  expect(await screen.findByText(/c1/)).toBeTruthy();
+  submit('/clear');
+  expect(screen.queryByText(/c1/)).toBeNull();
+  expect(screen.queryByText('Cũ từ model')).toBeNull();
+  expect(chat.setMessages).toHaveBeenCalledWith([]);
+});
+
+it('lệnh gõ tay đứng sau tin model trong cùng thread', async () => {
+  const chat = fakeChat({ messages: [{ id: 'm1', role: 'assistant', parts: [{ type: 'text', text: 'Trước' }] }] });
+  render(<AgentConsole agent={{ snapshot: () => [{ ref: 'c1' }], query: vi.fn(), act: vi.fn() }} chat={chat} defaultOpen />);
+  submit('/snapshot');
+  const before = await screen.findByText('Trước');
+  const command = await screen.findByText('/snapshot');
+  expect(before.compareDocumentPosition(command) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it('chỉ turn của người là scroll anchor: tin user và lệnh gõ tay, không phải tin assistant', async () => {
+  const chat = fakeChat({
+    messages: [
+      { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Hỏi' }] },
+      { id: 'a1', role: 'assistant', parts: [{ type: 'text', text: 'Đáp' }] },
+    ],
+  });
+  render(<AgentConsole chat={chat} defaultOpen />);
+  submit('/help');
+  await screen.findByText('/help');
+
+  const anchors = Array.from(
+    document.querySelectorAll('[data-slot="message-scroller-item"]'),
+    (item) => item.getAttribute('data-scroll-anchor'),
+  );
+  expect(anchors).toEqual(['true', 'false', 'true']);
+});
+
+it('thread rỗng chỉ có một empty state', () => {
+  render(<AgentConsole defaultOpen />);
+  expect(screen.getByText('Chưa có tin nhắn.')).toBeTruthy();
+  expect(screen.getAllByText(/Gõ \/help/)).toHaveLength(1);
+});
+
 it('lệnh sai cú pháp hiển thị lỗi parse', async () => {
   const agent = { snapshot: () => [], query: vi.fn(), act: vi.fn() };
   render(<AgentConsole agent={agent} defaultOpen />);
@@ -120,15 +162,6 @@ it('/go evil://x hiển thị lỗi parse và không gọi act', async () => {
   expect(act).not.toHaveBeenCalled();
 });
 
-it('Input chuyển native change thành onValueChange', () => {
-  const onValueChange = vi.fn();
-  render(<Input aria-label="probe" onValueChange={onValueChange} />);
-
-  fireEvent.change(screen.getByLabelText('probe'), { target: { value: 'abc' } });
-
-  expect(onValueChange.mock.calls[0]?.[0]).toBe('abc');
-});
-
 it('tin nhắn không phải lệnh được gửi cho model', () => {
   const sendMessage = vi.fn();
   useChatMock.mockReturnValue(fakeChat({ sendMessage }));
@@ -165,7 +198,7 @@ it('toolPartEvent gắn nhãn cho luồng duyệt', () => {
   expect(toolPartEvent({ state: 'output-denied' }).label).toBe('Đã từ chối');
 });
 
-it('hiển thị text assistant trong bubble và timeline cho tool part', () => {
+it('hiển thị text assistant trong thread', () => {
   const agent = { snapshot: () => [], query: vi.fn(), act: vi.fn() };
   const chat = fakeChat({
     messages: [
@@ -188,9 +221,20 @@ it('hiển thị text assistant trong bubble và timeline cho tool part', () => 
 
   render(<AgentConsole agent={agent} chat={chat} defaultOpen />);
 
-  const bubble = screen.getByText('Xin chào từ model');
-  expect(bubble.getAttribute('data-slot')).toBe('bubble');
+  expect(screen.getByText('Xin chào từ model')).toBeTruthy();
   expect(screen.getByText('Hoàn tất')).toBeTruthy();
+});
+
+it('tin nhắn user render trong Bubble', () => {
+  const chat = fakeChat({
+    messages: [{ id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Hỏi model' }] }],
+  });
+
+  render(<AgentConsole chat={chat} defaultOpen />);
+
+  const content = screen.getByText('Hỏi model');
+  expect(content.getAttribute('data-slot')).toBe('bubble-content');
+  expect(content.closest('[data-slot="bubble"]')).toBeTruthy();
 });
 
 it('onToolCall chạy book_submit qua agent rồi mới trả output cho chat', async () => {
@@ -246,4 +290,18 @@ it('onToolCall trả output-error khi agent từ chối', async () => {
     state: 'output-error',
     errorText: expect.stringContaining('Refused'),
   });
+});
+
+it('không đọc id của useChat khi dựng adapter chat', () => {
+  // `useChat` trả `id` bằng getter sinh id ngẫu nhiên; đọc nó lúc prerender làm
+  // Next báo lỗi "unstable value Math.random()". Adapter chỉ được lấy đúng các
+  // field mà console dùng.
+  useChatMock.mockReturnValue({
+    ...fakeChat(),
+    get id(): string {
+      throw new Error('không được đọc id');
+    },
+  });
+
+  render(<AgentConsole defaultOpen />);
 });
