@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { Container } from '@thaipham-coder/ui/components/Container';
 import { AgentConsole } from './agent-console';
+import { AgentConsoleProvider } from './agent/use-agent-console';
 import { MobileDrawer, Sidebar } from './sidebar';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
@@ -45,49 +46,48 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background">
-      <SiteHeader
-        mode={mode}
-        onModeChange={setMode}
-        onOpenMenu={() => setMobileOpen(true)}
-      />
-      <div className="flex min-h-0 flex-1">
-        <Sidebar
+    <AgentConsoleProvider>
+      <div className="flex h-dvh flex-col overflow-hidden bg-background">
+        <SiteHeader
           mode={mode}
           onModeChange={setMode}
-          collapsed={collapsed}
-          onCollapse={() => setCollapsed((current) => !current)}
-          onClose={() => setMobileOpen(false)}
+          onOpenMenu={() => setMobileOpen(true)}
         />
-        {mobileOpen && (
-          <MobileDrawer
+        <div className="flex min-h-0 flex-1">
+          <Sidebar
             mode={mode}
             onModeChange={setMode}
+            collapsed={collapsed}
+            onCollapse={() => setCollapsed((current) => !current)}
             onClose={() => setMobileOpen(false)}
           />
-        )}
-        <main className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">
-          <div
-            data-page-content
-            hidden={mode === 'agent'}
-            inert={mode === 'agent' ? true : undefined}
-            className="flex flex-1 flex-col"
-          >
-            <Container className="flex-1 pb-24">{children}</Container>
-            <SiteFooter />
-          </div>
-          {mode === 'agent' && (
-            // TODO(Task 3): một instance
-            <div className="absolute inset-0 overflow-y-auto p-4">
-              <AgentConsole defaultOpen />
+          {mobileOpen && (
+            <MobileDrawer
+              mode={mode}
+              onModeChange={setMode}
+              onClose={() => setMobileOpen(false)}
+            />
+          )}
+          <main className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">
+            <div
+              data-page-content
+              hidden={mode === 'agent'}
+              inert={mode === 'agent' ? true : undefined}
+              className="flex flex-1 flex-col"
+            >
+              <Container className="flex-1 pb-24">{children}</Container>
+              <SiteFooter />
             </div>
-          )}
-          {mode === 'page' && (
-            // TODO(Task 3): một instance
-            <AgentConsole />
-          )}
-        </main>
+            {mode === 'agent' ? (
+              <div className="absolute inset-0 overflow-y-auto p-4">
+                <AgentConsole variant="inline" />
+              </div>
+            ) : (
+              <AgentConsole variant="sheet" />
+            )}
+          </main>
+        </div>
       </div>
-    </div>
+    </AgentConsoleProvider>
   );
 }
