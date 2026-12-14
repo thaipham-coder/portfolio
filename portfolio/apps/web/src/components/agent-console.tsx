@@ -1,6 +1,5 @@
 'use client';
 
-import { Card, CardContent } from '@thaipham-coder/ui/components/card';
 import { Separator } from '@thaipham-coder/ui/components/separator';
 import { ChatView } from '@/components/agent/chat-view';
 import { AgentWelcome } from '@/components/agent/agent-welcome';
@@ -12,43 +11,52 @@ export type { AgentLike, ChatLike, ChatMessageLike, ChatPartLike } from '@/compo
 /**
  * The console's one surface: the agent-mode main area. All conversation state
  * lives in `AgentConsoleProvider`, so unmounting it (switching mode) never
- * resets the thread.
+ * resets the thread. The prompt input sits in the centered empty state, then
+ * pins to the bottom once the thread has content.
  */
 export function AgentConsole() {
   const { thread, value, setValue, submit, busy, error, stop, focusToken } = useAgentConsole();
 
+  const promptInput = (
+    <AgentPromptInput
+      value={value}
+      onValueChange={setValue}
+      onSubmit={() => {
+        void submit();
+      }}
+      busy={busy}
+      error={error}
+      onStop={stop}
+      focusToken={focusToken}
+    />
+  );
+
   return (
-    <Card size="sm" className="flex h-full min-h-0 flex-col">
-      <CardContent className="flex min-h-0 flex-1 flex-col gap-2">
-        {thread.length === 0 ? (
-          <AgentWelcome
-            onSubmit={(text) => {
-              void submit(text);
-            }}
-          />
-        ) : (
-          <ChatView
-            items={thread}
-            emptyLabel="Chưa có tin nhắn."
-            busy={busy}
-            onFollowUp={(text) => {
-              void submit(text);
-            }}
-          />
-        )}
-        <Separator />
-        <AgentPromptInput
-          value={value}
-          onValueChange={setValue}
-          onSubmit={() => {
-            void submit();
+    <div className="flex h-full min-h-0 flex-col gap-2">
+      {thread.length === 0 ? (
+        <AgentWelcome
+          onSubmit={(text) => {
+            void submit(text);
           }}
-          busy={busy}
-          error={error}
-          onStop={stop}
-          focusToken={focusToken}
-        />
-      </CardContent>
-    </Card>
+        >
+          {promptInput}
+        </AgentWelcome>
+      ) : (
+        <>
+          <div className="min-h-0 flex-1">
+            <ChatView
+              items={thread}
+              emptyLabel="Chưa có tin nhắn."
+              busy={busy}
+              onFollowUp={(text) => {
+                void submit(text);
+              }}
+            />
+          </div>
+          <Separator />
+          {promptInput}
+        </>
+      )}
+    </div>
   );
 }

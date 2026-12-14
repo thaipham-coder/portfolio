@@ -140,6 +140,11 @@ it('inline thread rỗng hiện welcome với starter prompts, vẫn có prompt 
   expect(screen.getByLabelText('Lệnh')).toBeTruthy();
 });
 
+it('empty state chỉ có một ô nhập', () => {
+  renderConsole(<AgentConsole />, { chat: fakeChat() });
+  expect(screen.getAllByRole('form', { name: 'Console lệnh' })).toHaveLength(1);
+});
+
 it('status của model hiện trong thread, không dưới khung nhập', () => {
   const chat = fakeChat({
     messages: [{ id: '1', role: 'user', parts: [{ type: 'text', text: 'Xin chào' }] }],
