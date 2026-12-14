@@ -178,6 +178,7 @@ export { Toaster } from './components/sonner.js';
 export { Switch } from './components/switch.js';
 export { Tabs, TabsContent, TabsList, TabsTrigger, tabsListVariants } from './components/tabs.js';
 export { Textarea } from './components/textarea.js';
+export { ToggleGroup, ToggleGroupItem } from './components/toggle-group.js';
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './components/tooltip.js';
 export {
   Trace,

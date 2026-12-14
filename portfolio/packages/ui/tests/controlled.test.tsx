@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Dialog, Input, Sheet, SheetClose, SheetContent, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from '../src';
+import { Dialog, Input, Sheet, SheetClose, SheetContent, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, ToggleGroup, ToggleGroupItem } from '../src';
 
 afterEach(cleanup);
 
@@ -71,5 +71,18 @@ describe('controlled inputs', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'B' }));
     expect(onValueChange).toHaveBeenCalledWith('b', expect.anything());
     expect(screen.getByText('Nội dung A')).toBeTruthy();
+  });
+
+  it('ToggleGroup: single-select controlled + onValueChange', () => {
+    const onValueChange = vi.fn();
+    render(
+      <ToggleGroup aria-label="Chế độ" value={['agent']} onValueChange={onValueChange}>
+        <ToggleGroupItem value="agent">Agent</ToggleGroupItem>
+        <ToggleGroupItem value="page">Trang</ToggleGroupItem>
+      </ToggleGroup>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Trang' }));
+    expect(onValueChange).toHaveBeenCalledWith(['page'], expect.anything());
+    expect(screen.getByRole('button', { name: 'Agent' }).getAttribute('aria-pressed')).toBe('true');
   });
 });
