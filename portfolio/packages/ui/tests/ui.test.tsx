@@ -1,7 +1,25 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { Button, Container, ProjectCard, SectionHeading } from '../src';
+import {
+  Bubble,
+  BubbleContent,
+  Button,
+  CodeBlock,
+  CodeBlockContent,
+  Container,
+  InputGroup,
+  InputGroupTextarea,
+  Item,
+  ItemTitle,
+  Message,
+  MessageContent,
+  MessageScrollerProvider,
+  ProjectCard,
+  SectionHeading,
+  Trace,
+  TraceLine,
+} from '../src';
 
 describe('ProjectCard', () => {
   it('renders the title, description and every tag', () => {
@@ -82,4 +100,21 @@ describe('Button', () => {
     expect(html).toContain('Read more');
     expect(html).not.toContain('bg-primary');
   });
+});
+
+it('exports the AI Elements building blocks', () => {
+  const html = renderToStaticMarkup(
+    <MessageScrollerProvider>
+      <Message><MessageContent><Bubble><BubbleContent>Hello</BubbleContent></Bubble></MessageContent></Message>
+      <InputGroup><InputGroupTextarea defaultValue="cmd" /></InputGroup>
+      <Trace><TraceLine>Running</TraceLine></Trace>
+      <CodeBlock><CodeBlockContent>const x = 1</CodeBlockContent></CodeBlock>
+      <Item><ItemTitle>Approve?</ItemTitle></Item>
+    </MessageScrollerProvider>,
+  );
+  expect(html).toContain('Hello');
+  expect(html).toContain('cmd');
+  expect(html).toContain('Running');
+  expect(html).toContain('const x = 1');
+  expect(html).toContain('Approve?');
 });
