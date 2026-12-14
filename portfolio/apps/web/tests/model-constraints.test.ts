@@ -46,6 +46,15 @@ describe("model constraints", () => {
     expect(importers).toEqual([AGENT_CHAT_ROUTE]);
   });
 
+  it("uses the OpenRouter provider instead of the AI Gateway", () => {
+    const provider = read(join(SRC, PROVIDER_MODULE));
+
+    expect(provider).toContain("@openrouter/ai-sdk-provider");
+    expect(provider).toContain("OPENROUTER_API_KEY");
+    expect(provider).not.toContain("createGateway");
+    expect(provider).not.toContain("AGENT_API_KEY");
+  });
+
   it("keeps the provider module out of client components", () => {
     const clientFiles = files.filter((file) => /^\s*["']use client["']/.test(read(file)));
     expect(clientFiles.length).toBeGreaterThan(0);
