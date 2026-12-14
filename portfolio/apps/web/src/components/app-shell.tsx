@@ -22,12 +22,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Route changes reset the view mode. Adjusting state during render (guarded
-  // by the previous pathname) is the documented alternative to an effect that
-  // only mirrors props into state.
+  // Route changes reset the view mode and dismiss the mobile drawer. Adjusting
+  // state during render (guarded by the previous pathname) is the documented
+  // alternative to an effect that only mirrors props into state.
   if (modePathname !== pathname) {
     setModePathname(pathname);
     setMode(pathname === '/' ? 'agent' : 'page');
+    setMobileOpen(false);
   }
 
   useEffect(() => {

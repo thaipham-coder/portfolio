@@ -92,6 +92,15 @@ describe('AppShell', () => {
     expect(screen.queryByTestId('mobile-drawer')).toBeNull();
   });
 
+  it('drawer mobile tự đóng khi pathname đổi sau khi điều hướng', () => {
+    const { rerender } = renderShell();
+    fireEvent.click(screen.getByRole('button', { name: 'Mở menu' }));
+    expect(screen.getByTestId('mobile-drawer')).toBeTruthy();
+    pathname.value = '/blog';
+    rerender(<AppShell><section id="about">Nội dung về tôi</section></AppShell>);
+    expect(screen.queryByTestId('mobile-drawer')).toBeNull();
+  });
+
   it('hiện mode switch trên header ở màn hình hẹp', () => {
     viewport.mobile = true;
     renderShell();
