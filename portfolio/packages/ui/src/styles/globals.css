@@ -22,7 +22,7 @@
   --radius: 0.625rem;
   --radius-md: calc(var(--radius) - 2px);
   /* Sidebar tokens: temporary monochrome palette mapped to existing tokens. */
-  --sidebar: var(--surface);
+  --sidebar: var(--background);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--foreground);
   --sidebar-primary-foreground: var(--background);
@@ -45,7 +45,7 @@
   --destructive: #f87171; --destructive-foreground: #450a0a;
   --input: var(--border); --ring: var(--accent); --dot: rgba(255, 255, 255, 0.06);
   /* Sidebar tokens: temporary monochrome palette mapped to existing tokens. */
-  --sidebar: var(--surface);
+  --sidebar: var(--background);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--foreground);
   --sidebar-primary-foreground: var(--background);

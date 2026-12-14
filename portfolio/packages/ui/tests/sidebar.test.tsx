@@ -42,3 +42,16 @@ it('Ctrl+B thu gọn rồi mở lại sidebar', () => {
   fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
   expect(sidebar.getAttribute('data-state')).toBe('expanded');
 });
+
+it('dùng kích thước 272/64 theo thiết kế', () => {
+  render(
+    <SidebarProvider>
+      <Sidebar>
+        <div />
+      </Sidebar>
+    </SidebarProvider>,
+  );
+  const wrapper = document.querySelector('[data-slot="sidebar-wrapper"]') as HTMLElement;
+  expect(wrapper.style.getPropertyValue('--sidebar-width')).toBe('17rem');
+  expect(wrapper.style.getPropertyValue('--sidebar-width-icon')).toBe('4rem');
+});

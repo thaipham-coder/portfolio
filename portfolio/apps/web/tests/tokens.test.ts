@@ -52,6 +52,7 @@ describe('design tokens', () => {
     expect(css).toContain('--surface: #ffffff');
     expect(css).toContain('--background: #09090b');
     expect(css).toContain('--surface: #111113');
+    expect(css).toContain('--sidebar: var(--background);');
     expect(css).toContain('@custom-variant dark (&:where(.dark, .dark *));');
   });
 
