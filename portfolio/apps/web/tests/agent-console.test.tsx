@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { stageFromToolPart, toolPartEvent } from '@/agent/model/tool-activity';
 import { AgentConsole, type AgentLike, type ChatLike } from '@/components/agent-console';
@@ -143,6 +143,37 @@ it('inline thread rỗng hiện welcome với starter prompts, vẫn có prompt 
 it('empty state chỉ có một ô nhập', () => {
   renderConsole(<AgentConsole />, { chat: fakeChat() });
   expect(screen.getAllByRole('form', { name: 'Console lệnh' })).toHaveLength(1);
+});
+
+it('sau lần gửi đầu tiên, ô nhập Lệnh được focus lại', async () => {
+  renderConsole(<AgentConsole />, {
+    agent: { snapshot: () => [], query: vi.fn(), act: vi.fn() },
+  });
+  expect(document.activeElement).not.toBe(screen.getByLabelText('Lệnh'));
+
+  submit('/snapshot');
+
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Lệnh')));
+});
+
+it('phím / focus ô nhập khi focus đang ở ngoài vùng soạn thảo', async () => {
+  renderConsole(<AgentConsole />, { chat: fakeChat() });
+
+  fireEvent.keyDown(document.body, { key: '/' });
+
+  await waitFor(() =>
+    expect(document.activeElement).toBe(screen.getByLabelText('Lệnh')),
+  );
+});
+
+it('phím / trong ô nhập không bị chặn', () => {
+  renderConsole(<AgentConsole />, { chat: fakeChat() });
+  const textarea = screen.getByLabelText('Lệnh');
+  textarea.focus();
+
+  // `true` means the event was not default-prevented: the character still types.
+  expect(fireEvent.keyDown(textarea, { key: '/' })).toBe(true);
+  expect(document.activeElement).toBe(textarea);
 });
 
 it('status của model hiện trong thread, không dưới khung nhập', () => {

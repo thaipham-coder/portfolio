@@ -1,6 +1,6 @@
 # Thiết kế: Sidebar inset + rail theo mẫu + empty chat
 
-Ngày: 2026-12-14. Trạng thái: **chờ phê duyệt** (chưa viết code).
+Ngày: 2026-12-14. Trạng thái: **đã phê duyệt và đã triển khai**.
 
 Nối tiếp `2026-12-14-shell-ui-refinement-design.md`. Spec này override phần sidebar/empty chat của spec đó.
 

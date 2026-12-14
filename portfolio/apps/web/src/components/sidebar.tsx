@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
@@ -116,7 +116,7 @@ export function Sidebar({
           <SidebarFooter>
             <SidebarMenu>
               {NAV_ITEMS.map((item) => {
-                const Icon = NAV_ICONS[item.href];
+                const Icon = NAV_ICONS[item.href] ?? CircleHelp;
                 const active =
                   item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
                 return (
@@ -161,6 +161,46 @@ export function Sidebar({
 }
 
 /**
+ * One icon-only mode button in the rail. `z-10` makes the button a stacking
+ * context, so the pill (`-z-10`) paints above the sidebar background instead of
+ * behind it.
+ */
+function RailModeButton({
+  active,
+  label,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      aria-pressed={active}
+      onClick={onClick}
+      className="relative z-10"
+    >
+      {active && (
+        <motion.span
+          layoutId="rail-pill"
+          transition={reduceMotion ? { duration: 0 } : RAIL_SPRING}
+          className="absolute inset-0 -z-10 rounded-lg bg-surface shadow-sm ring-1 ring-border"
+        />
+      )}
+      {children}
+    </Button>
+  );
+}
+
+/**
  * The 64px rail shown instead of the panel when the sidebar is collapsed:
  * the controls the panel would otherwise hide (mode, new chat, links, theme,
  * avatar), stacked icon-only.
@@ -174,8 +214,6 @@ export function SidebarRailContent({
 }) {
   const { toggleSidebar } = useSidebar();
   const { newChat } = useAgentConsole();
-  const reduceMotion = useReducedMotion();
-  const transition = reduceMotion ? { duration: 0 } : RAIL_SPRING;
 
   return (
     <div data-testid="sidebar-rail" className="flex h-full w-16 flex-col items-center gap-1 py-3">
@@ -190,42 +228,20 @@ export function SidebarRailContent({
       </Button>
       <Separator className="my-1 data-horizontal:w-8" />
       <LayoutGroup id="rail-mode">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Agent"
-          aria-pressed={mode === 'agent'}
+        <RailModeButton
+          active={mode === 'agent'}
+          label="Agent"
           onClick={() => onModeChange('agent')}
-          className="relative"
         >
-          {mode === 'agent' && (
-            <motion.span
-              layoutId="rail-pill"
-              transition={transition}
-              className="absolute inset-0 -z-10 rounded-lg bg-surface shadow-sm ring-1 ring-border"
-            />
-          )}
           <Mark className="size-4" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Trang"
-          aria-pressed={mode === 'page'}
+        </RailModeButton>
+        <RailModeButton
+          active={mode === 'page'}
+          label="Trang"
           onClick={() => onModeChange('page')}
-          className="relative"
         >
-          {mode === 'page' && (
-            <motion.span
-              layoutId="rail-pill"
-              transition={transition}
-              className="absolute inset-0 -z-10 rounded-lg bg-surface shadow-sm ring-1 ring-border"
-            />
-          )}
           <LayoutGrid />
-        </Button>
+        </RailModeButton>
       </LayoutGroup>
       {mode === 'agent' && (
         <Button type="button" variant="ghost" size="icon" aria-label="New chat" onClick={newChat}>

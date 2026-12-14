@@ -322,7 +322,7 @@ export function AgentConsoleProvider({
   const stop = () => activeChat.stop?.();
 
   /** Bumps `focusToken` so a mounted prompt input focuses its textarea. */
-  const focusPrompt = () => setFocusToken((token) => token + 1);
+  const focusPrompt = useCallback(() => setFocusToken((token) => token + 1), []);
 
   /** Opens a session on the first model message; later messages keep its title. */
   function ensureSession(title: string) {

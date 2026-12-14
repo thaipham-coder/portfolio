@@ -52,8 +52,12 @@ describe('design tokens', () => {
     expect(css).toContain('--surface: #ffffff');
     expect(css).toContain('--background: #09090b');
     expect(css).toContain('--surface: #111113');
-    expect(css).toContain('--sidebar: var(--background);');
     expect(css).toContain('@custom-variant dark (&:where(.dark, .dark *));');
+    // The sidebar frame follows the page background in both themes: check each
+    // block so a regression in one theme can't hide behind the other.
+    for (const selector of [':root', '.dark']) {
+      expect(block(css, selector)).toContain('--sidebar: var(--background);');
+    }
   });
 
   it('--subtle đạt WCAG AA 4.5:1 cho nhãn text-xs ở cả hai theme', () => {
