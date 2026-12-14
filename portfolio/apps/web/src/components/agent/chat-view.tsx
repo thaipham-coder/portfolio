@@ -16,6 +16,7 @@ import {
 } from '@thaipham-coder/ui/components/message-scroller';
 import { MESSAGE_ANIMATIONS } from '@/lib/message-animations';
 import { followUpsFor } from './follow-ups';
+import { Mark, type MarkState } from './mark';
 import { Markdown } from './markdown';
 import { ReasoningLine } from './reasoning-line';
 import { TaskLine } from './task-line';
@@ -29,6 +30,32 @@ const MotionMessageScrollerItem = motion.create(MessageScrollerItem);
 /** Whether a part is still arriving, so its row can stay open while it does. */
 function isStreaming(part: ChatPartLike): boolean {
   return part.state === 'streaming' || part.state === 'input-streaming';
+}
+
+const RUNNING_TOOL_STATES = new Set(['input-streaming', 'input-available']);
+
+/** Label + mascot state for the in-thread status row; null when idle. */
+function statusFor(
+  items: readonly ThreadItem[],
+  busy: boolean,
+): { label: string; state: MarkState } | null {
+  if (!busy) return null;
+  let hasRunningTool = false;
+  let hasStreamingText = false;
+  for (const item of items) {
+    if (item.kind !== 'chat') continue;
+    for (const part of item.message.parts) {
+      if (part.type.startsWith('tool-') && part.state && RUNNING_TOOL_STATES.has(part.state)) {
+        hasRunningTool = true;
+      }
+      if (part.type === 'text' && part.state === 'streaming' && part.text) {
+        hasStreamingText = true;
+      }
+    }
+  }
+  if (hasRunningTool) return { label: 'Đang chạy…', state: 'thinking' };
+  if (hasStreamingText) return { label: 'Đang viết…', state: 'writing' };
+  return { label: 'Đang suy nghĩ…', state: 'thinking' };
 }
 
 /**
@@ -178,12 +205,15 @@ export function ChatView({
   items,
   emptyLabel,
   onFollowUp,
+  busy = false,
 }: {
   items: readonly ThreadItem[];
   emptyLabel: string;
   onFollowUp?: (text: string) => void;
+  busy?: boolean;
 }) {
   const newestAssistant = lastAssistantIndex(items);
+  const status = statusFor(items, busy);
 
   return (
     <MessageScrollerProvider autoScroll>
@@ -206,6 +236,16 @@ export function ChatView({
                 />
               ))
             )}
+            {status ? (
+              <Message align="start">
+                <MessageContent>
+                  <div role="status" className="flex items-center gap-2 text-muted-foreground">
+                    <Mark state={status.state} className="size-5" />
+                    <span>{status.label}</span>
+                  </div>
+                </MessageContent>
+              </Message>
+            ) : null}
           </MessageScrollerContent>
         </MessageScrollerViewport>
       </MessageScroller>
