@@ -45,6 +45,8 @@ export type ChatLike = {
   ): void | PromiseLike<void>;
   setMessages(messages: ChatMessageLike[]): void;
   status: string;
+  /** Cancels the in-flight reply. Optional so simple fakes stay valid. */
+  stop?(): void;
 };
 
 /** One turn in the console thread: a model message or a typed command. */

@@ -1,14 +1,23 @@
+import type { ReactElement } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AgentConsole } from '@/components/agent-console';
+import { AgentConsole, type AgentLike } from '@/components/agent-console';
+import { AgentConsoleProvider } from '@/components/agent/use-agent-console';
 
 afterEach(cleanup);
+
+function renderConsole(
+  ui: ReactElement,
+  props: { agent?: AgentLike; defaultOpen?: boolean } = {},
+) {
+  return render(<AgentConsoleProvider {...props}>{ui}</AgentConsoleProvider>);
+}
 
 const agent = { snapshot: () => [], query: vi.fn(), act: vi.fn() };
 
 describe('console shortcut', () => {
   it('stays closed until Ctrl+Shift+A opens it', async () => {
-    render(<AgentConsole agent={agent} />);
+    renderConsole(<AgentConsole />, { agent });
 
     expect(screen.queryByLabelText('Lệnh')).toBeNull();
 
@@ -18,7 +27,7 @@ describe('console shortcut', () => {
   });
 
   it('opens with Cmd+Shift+A too', async () => {
-    render(<AgentConsole agent={agent} />);
+    renderConsole(<AgentConsole />, { agent });
 
     fireEvent.keyDown(window, { key: 'A', code: 'KeyA', metaKey: true, shiftKey: true });
 
@@ -29,7 +38,7 @@ describe('console shortcut', () => {
     ['Ctrl+A without Shift', { key: 'a', code: 'KeyA', ctrlKey: true }],
     ['Shift+A without Ctrl or Meta', { key: 'A', code: 'KeyA', shiftKey: true }],
   ])('stays closed with %s', (_, keys) => {
-    render(<AgentConsole agent={agent} />);
+    renderConsole(<AgentConsole />, { agent });
 
     fireEvent.keyDown(window, keys);
 
@@ -37,11 +46,12 @@ describe('console shortcut', () => {
   });
 
   it('opens while focus is inside another input', async () => {
-    render(
+    renderConsole(
       <>
         <input aria-label="Ô khác" />
-        <AgentConsole agent={agent} />
+        <AgentConsole />
       </>,
+      { agent },
     );
 
     const other = screen.getByLabelText('Ô khác');
@@ -52,7 +62,7 @@ describe('console shortcut', () => {
   });
 
   it('opens with the floating Agent button and exposes its state', async () => {
-    render(<AgentConsole agent={agent} />);
+    renderConsole(<AgentConsole />, { agent });
 
     const button = screen.getByRole('button', { name: 'Mở Agent console' });
     expect(button.getAttribute('aria-expanded')).toBe('false');
@@ -65,7 +75,7 @@ describe('console shortcut', () => {
   });
 
   it('closes from the sheet Close button', async () => {
-    render(<AgentConsole agent={agent} />);
+    renderConsole(<AgentConsole />, { agent });
 
     const button = screen.getByRole('button', { name: 'Mở Agent console' });
     fireEvent.click(button);
@@ -75,5 +85,14 @@ describe('console shortcut', () => {
 
     await waitFor(() => expect(screen.queryByLabelText('Lệnh')).toBeNull());
     expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('không phủ overlay chặn click khi sheet mở (non-modal)', async () => {
+    renderConsole(<AgentConsole />, { agent });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở Agent console' }));
+    expect(await screen.findByLabelText('Lệnh')).toBeTruthy();
+
+    expect(document.querySelector('[data-slot="sheet-overlay"]')).toBeNull();
   });
 });

@@ -7,6 +7,7 @@ Portfolio Next.js cho nhà tuyển dụng: UI kit, blog và lịch đặt chỗ 
 - Thiết kế: `C:\Users\hongthai\.opencode\plan\2026-12-11-portfolio-design.md`
 - Kế hoạch triển khai: `C:\Users\hongthai\.opencode\plan\2026-12-11-portfolio-implementation-plan.md` — xem mục **"Việc của bạn"** cho các việc ngoài code (tài khoản, secret, domain...).
 - Nội dung thật từ CV: `C:\Users\hongthai\.opencode\plan\2026-12-11-portfolio-content.md`
+- Shell agent-first hai chế độ: [spec](../docs/superpowers/specs/2026-12-14-dual-mode-agent-shell-design.md) · [plan](../docs/superpowers/plans/2026-12-14-dual-mode-agent-shell.md)
 - Branch protection & Vercel setup: [`docs/branch-protection.md`](docs/branch-protection.md)
 - README của app Next.js: [`apps/web/README.md`](apps/web/README.md)
 
@@ -16,6 +17,11 @@ Portfolio Next.js cho nhà tuyển dụng: UI kit, blog và lịch đặt chỗ 
 portfolio/                     # gốc monorepo (mọi lệnh pnpm chạy tại đây)
 ├── apps/web/                  # Next.js 16 App Router: /, /experience, /projects/[slug],
 │                              #   /blog, /blog/[slug], /book, /how-it-works, /api/*
+│   └── src/components/        # app-shell.tsx (shell hai chế độ Agent/Trang), sidebar.tsx,
+│       │                      #   site-header.tsx, site-footer.tsx, mode-switch.tsx, theme-toggle.tsx
+│       └── agent/             # use-agent-console.tsx (một AgentConsoleProvider cho cả hai
+│                              #   bề mặt inline/sheet), tool-card.tsx, follow-ups.ts,
+│                              #   agent-welcome.tsx, starter-prompts.ts, use-thinking-pace.ts, mark.tsx
 ├── packages/
 │   ├── ui/                    # component + theme + CLI demo
 │   ├── blog/                  # types, Notion client, sync, CLI init
@@ -26,6 +32,8 @@ portfolio/                     # gốc monorepo (mọi lệnh pnpm chạy tại 
 └── docs/branch-protection.md
 .github/workflows/             # CI/CD ở repo root (job dùng working-directory: portfolio)
 ```
+
+> **Palette monochrome là tạm thời** (theo repo mẫu tham khảo, không phải nhận diện thương hiệu). Token nằm ở block `:root`/`.dark` trong `packages/ui/src/styles/globals.css`; đổi nhận diện sau này chỉ sửa block đó.
 
 ## Yêu cầu
 

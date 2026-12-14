@@ -1,13 +1,23 @@
+import type { ReactElement } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { stageFromToolPart, toolPartEvent } from '@/agent/model/tool-activity';
-import { AgentConsole, type ChatLike } from '@/components/agent-console';
+import { AgentConsole, type AgentLike, type ChatLike } from '@/components/agent-console';
+import { STARTER_PROMPTS } from '@/components/agent/starter-prompts';
+import { AgentConsoleProvider } from '@/components/agent/use-agent-console';
 
 const useChatMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@ai-sdk/react', () => ({ useChat: useChatMock }));
 
 afterEach(cleanup);
+
+function renderConsole(
+  ui: ReactElement,
+  props: { agent?: AgentLike; chat?: ChatLike; defaultOpen?: boolean } = {},
+) {
+  return render(<AgentConsoleProvider {...props}>{ui}</AgentConsoleProvider>);
+}
 
 function fakeChat(overrides: Partial<ChatLike> = {}): ChatLike {
   return {
@@ -45,14 +55,14 @@ function submit(value: string) {
 
 it('/snapshot hiển thị JSON từ agent', async () => {
   const agent = { snapshot: () => [{ ref: 'c1', component: 'theme' }], query: vi.fn(), act: vi.fn() };
-  render(<AgentConsole agent={agent} defaultOpen />);
+  renderConsole(<AgentConsole />, { agent, defaultOpen: true });
   submit('/snapshot');
   expect(await screen.findByText(/c1/)).toBeTruthy();
 });
 
 it('/act book submit hiển thị lỗi khi bị từ chối, không treo', async () => {
   const agent = { snapshot: () => [], query: vi.fn(), act: vi.fn(async () => ({ ok: false, error: { step: 0, message: 'Refused' } })) };
-  render(<AgentConsole agent={agent} defaultOpen />);
+  renderConsole(<AgentConsole />, { agent, defaultOpen: true });
   submit('/act book submit');
   expect(await screen.findByText(/Refused/)).toBeTruthy();
 });
@@ -60,7 +70,7 @@ it('/act book submit hiển thị lỗi khi bị từ chối, không treo', asyn
 it('/query gọi agent.query với nội dung sau lệnh', async () => {
   const query = vi.fn(async () => [{ ref: 'q1', component: 'select' }]);
   const agent = { snapshot: () => [], query, act: vi.fn() };
-  render(<AgentConsole agent={agent} defaultOpen />);
+  renderConsole(<AgentConsole />, { agent, defaultOpen: true });
   submit('/query giao diện');
   expect(await screen.findByText(/q1/)).toBeTruthy();
   expect(query).toHaveBeenCalledWith({ text: 'giao diện' });
@@ -68,7 +78,7 @@ it('/query gọi agent.query với nội dung sau lệnh', async () => {
 
 it('/help in danh sách lệnh và /clear xóa log', async () => {
   const agent = { snapshot: () => [{ ref: 'c1' }], query: vi.fn(), act: vi.fn() };
-  render(<AgentConsole agent={agent} defaultOpen />);
+  renderConsole(<AgentConsole />, { agent, defaultOpen: true });
   submit('/help');
   expect(await screen.findByText(/\/snapshot/)).toBeTruthy();
   expect(screen.getByText(/\/go home/)).toBeTruthy();
@@ -82,7 +92,7 @@ it('/help in danh sách lệnh và /clear xóa log', async () => {
 it('/clear xóa cả tin model và log lệnh', async () => {
   const chat = fakeChat({ messages: [{ id: 'm1', role: 'assistant', parts: [{ type: 'text', text: 'Cũ từ model' }] }] });
   const agent = { snapshot: () => [{ ref: 'c1' }], query: vi.fn(), act: vi.fn() };
-  render(<AgentConsole agent={agent} chat={chat} defaultOpen />);
+  renderConsole(<AgentConsole />, { agent, chat, defaultOpen: true });
   submit('/snapshot');
   expect(await screen.findByText(/c1/)).toBeTruthy();
   submit('/clear');
@@ -93,7 +103,11 @@ it('/clear xóa cả tin model và log lệnh', async () => {
 
 it('lệnh gõ tay đứng sau tin model trong cùng thread', async () => {
   const chat = fakeChat({ messages: [{ id: 'm1', role: 'assistant', parts: [{ type: 'text', text: 'Trước' }] }] });
-  render(<AgentConsole agent={{ snapshot: () => [{ ref: 'c1' }], query: vi.fn(), act: vi.fn() }} chat={chat} defaultOpen />);
+  renderConsole(<AgentConsole />, {
+    agent: { snapshot: () => [{ ref: 'c1' }], query: vi.fn(), act: vi.fn() },
+    chat,
+    defaultOpen: true,
+  });
   submit('/snapshot');
   const before = await screen.findByText('Trước');
   const command = await screen.findByText('/snapshot');
@@ -107,7 +121,7 @@ it('chỉ turn của người là scroll anchor: tin user và lệnh gõ tay, kh
       { id: 'a1', role: 'assistant', parts: [{ type: 'text', text: 'Đáp' }] },
     ],
   });
-  render(<AgentConsole chat={chat} defaultOpen />);
+  renderConsole(<AgentConsole />, { chat, defaultOpen: true });
   submit('/help');
   await screen.findByText('/help');
 
@@ -119,14 +133,74 @@ it('chỉ turn của người là scroll anchor: tin user và lệnh gõ tay, kh
 });
 
 it('thread rỗng chỉ có một empty state', () => {
-  render(<AgentConsole defaultOpen />);
+  renderConsole(<AgentConsole />, { defaultOpen: true });
   expect(screen.getByText('Chưa có tin nhắn.')).toBeTruthy();
   expect(screen.getAllByText(/Gõ \/help/)).toHaveLength(1);
 });
 
+it('inline thread rỗng hiện welcome với starter prompts, vẫn có prompt input', () => {
+  renderConsole(<AgentConsole variant="inline" />);
+  expect(screen.getByText('Xin chào, mình là agent của Hồng Thái.')).toBeTruthy();
+  for (const prompt of STARTER_PROMPTS) {
+    expect(screen.getByRole('button', { name: prompt.label })).toBeTruthy();
+  }
+  expect(screen.getByLabelText('Lệnh')).toBeTruthy();
+});
+
+it('bấm starter prompt gửi luôn câu đó cho model', () => {
+  const sendMessage = vi.fn();
+  renderConsole(<AgentConsole variant="inline" />, { chat: fakeChat({ sendMessage }) });
+  fireEvent.click(screen.getByRole('button', { name: STARTER_PROMPTS[0].label }));
+  expect(sendMessage).toHaveBeenCalledWith({ text: STARTER_PROMPTS[0].label });
+});
+
+it('tool đã chạy hiện card tóm tắt và chip follow-up gửi câu gợi ý cho model', () => {
+  const sendMessage = vi.fn();
+  const chat = fakeChat({
+    sendMessage,
+    messages: [
+      {
+        id: 'm1',
+        role: 'assistant',
+        parts: [
+          {
+            type: 'tool-go',
+            toolName: 'go',
+            state: 'output-available',
+            input: { destination: 'blog' },
+            output: 'ok',
+          },
+        ],
+      },
+    ],
+  });
+  renderConsole(<AgentConsole />, { chat, defaultOpen: true });
+
+  // The card summarises the input; the chip is the suggested next message.
+  expect(screen.getByText('blog')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Xem blog của bạn' }));
+  expect(sendMessage).toHaveBeenCalledWith({ text: 'Xem blog của bạn' });
+});
+
+it('text assistant đang streaming chỉ hiện sau nhịp thinking', async () => {
+  const chat = fakeChat({
+    messages: [
+      {
+        id: 'm1',
+        role: 'assistant',
+        parts: [{ type: 'text', text: 'Đang trả lời', state: 'streaming' }],
+      },
+    ],
+  });
+  renderConsole(<AgentConsole />, { chat, defaultOpen: true });
+  expect(screen.getByText('Đang suy nghĩ…')).toBeTruthy();
+  expect(screen.queryByText('Đang trả lời')).toBeNull();
+  expect(await screen.findByText('Đang trả lời', undefined, { timeout: 3000 })).toBeTruthy();
+});
+
 it('lệnh sai cú pháp hiển thị lỗi parse', async () => {
   const agent = { snapshot: () => [], query: vi.fn(), act: vi.fn() };
-  render(<AgentConsole agent={agent} defaultOpen />);
+  renderConsole(<AgentConsole />, { agent, defaultOpen: true });
   submit('/không phải lệnh');
   expect(await screen.findByText(/Lệnh không hợp lệ/)).toBeTruthy();
 });
@@ -134,7 +208,7 @@ it('lệnh sai cú pháp hiển thị lỗi parse', async () => {
 it('/go blog gửi bước navigate tới site-nav', async () => {
   const act = vi.fn(async () => ({ ok: true }));
   const agent = { snapshot: () => [], query: vi.fn(), act };
-  render(<AgentConsole agent={agent} defaultOpen />);
+  renderConsole(<AgentConsole />, { agent, defaultOpen: true });
   submit('/go blog');
   expect(await screen.findByText(/"ok": true/)).toBeTruthy();
   expect(act).toHaveBeenCalledWith({
@@ -145,7 +219,7 @@ it('/go blog gửi bước navigate tới site-nav', async () => {
 it('/open github gửi bước openExternal tới site-nav', async () => {
   const act = vi.fn(async () => ({ ok: true }));
   const agent = { snapshot: () => [], query: vi.fn(), act };
-  render(<AgentConsole agent={agent} defaultOpen />);
+  renderConsole(<AgentConsole />, { agent, defaultOpen: true });
   submit('/open github');
   expect(await screen.findByText(/"ok": true/)).toBeTruthy();
   expect(act).toHaveBeenCalledWith({
@@ -156,7 +230,7 @@ it('/open github gửi bước openExternal tới site-nav', async () => {
 it('/go evil://x hiển thị lỗi parse và không gọi act', async () => {
   const act = vi.fn();
   const agent = { snapshot: () => [], query: vi.fn(), act };
-  render(<AgentConsole agent={agent} defaultOpen />);
+  renderConsole(<AgentConsole />, { agent, defaultOpen: true });
   submit('/go evil://x');
   expect(await screen.findByText(/Đích không hợp lệ/)).toBeTruthy();
   expect(act).not.toHaveBeenCalled();
@@ -166,7 +240,7 @@ it('tin nhắn không phải lệnh được gửi cho model', () => {
   const sendMessage = vi.fn();
   useChatMock.mockReturnValue(fakeChat({ sendMessage }));
 
-  render(<AgentConsole defaultOpen />);
+  renderConsole(<AgentConsole />, { defaultOpen: true });
   submit('xin chào model');
 
   expect(sendMessage).toHaveBeenCalledWith({ text: 'xin chào model' });
@@ -219,7 +293,7 @@ it('hiển thị text assistant trong thread', () => {
     ],
   });
 
-  render(<AgentConsole agent={agent} chat={chat} defaultOpen />);
+  renderConsole(<AgentConsole />, { agent, chat, defaultOpen: true });
 
   expect(screen.getByText('Xin chào từ model')).toBeTruthy();
   expect(screen.getByText('Hoàn tất')).toBeTruthy();
@@ -230,7 +304,7 @@ it('tin nhắn user render trong Bubble', () => {
     messages: [{ id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Hỏi model' }] }],
   });
 
-  render(<AgentConsole chat={chat} defaultOpen />);
+  renderConsole(<AgentConsole />, { chat, defaultOpen: true });
 
   const content = screen.getByText('Hỏi model');
   expect(content.getAttribute('data-slot')).toBe('bubble-content');
@@ -249,7 +323,7 @@ it('onToolCall chạy book_submit qua agent rồi mới trả output cho chat', 
   const addToolOutput = vi.fn();
   useChatMock.mockReturnValue(fakeChat({ addToolOutput }));
 
-  render(<AgentConsole agent={agent} defaultOpen />);
+  renderConsole(<AgentConsole />, { agent, defaultOpen: true });
   const options = lastUseChatOptions();
 
   act(() => {
@@ -276,7 +350,7 @@ it('onToolCall trả output-error khi agent từ chối', async () => {
   const addToolOutput = vi.fn();
   useChatMock.mockReturnValue(fakeChat({ addToolOutput }));
 
-  render(<AgentConsole agent={agent} defaultOpen />);
+  renderConsole(<AgentConsole />, { agent, defaultOpen: true });
 
   await act(async () => {
     lastUseChatOptions().onToolCall({
@@ -303,5 +377,5 @@ it('không đọc id của useChat khi dựng adapter chat', () => {
     },
   });
 
-  render(<AgentConsole defaultOpen />);
+  renderConsole(<AgentConsole />, { defaultOpen: true });
 });

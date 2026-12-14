@@ -4,7 +4,7 @@ import { ProjectsSection } from "../components/projects-section";
 export default function Home() {
   return (
     <div className="flex flex-col gap-20 py-16">
-      <section className="flex flex-col gap-6">
+      <section id="about" className="flex flex-col gap-6">
         <p className="text-sm font-semibold uppercase tracking-widest text-primary">
           {profile.role}
         </p>
@@ -19,7 +19,9 @@ export default function Home() {
         </p>
       </section>
 
-      <ProjectsSection projects={profile.projects} />
+      <section id="projects">
+        <ProjectsSection projects={profile.projects} />
+      </section>
     </div>
   );
 }

@@ -6,52 +6,36 @@
 /* Streamdown giao class trong dist JS; Tailwind không tự quét node_modules. */
 @source "../../../../apps/web/node_modules/streamdown/dist/*.js";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #0f172a;
-  --primary: #059669;
-  --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #475569;
-  --accent: #f1f5f9;
-  --accent-foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --destructive: #dc2626;
-  --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #059669;
+  --background: #fafafa; --foreground: #0a0a0a; --surface: #ffffff;
+  --muted: #f4f4f5; --muted-foreground: #71717a; --subtle: #71717a;
+  --border: #e4e4e7; --border-strong: #d4d4d8;
+  --primary: var(--foreground); --primary-foreground: var(--background);
+  --secondary: var(--muted); --secondary-foreground: var(--foreground);
+  --accent: #18181b; --accent-foreground: #fafafa;
+  --card: var(--surface); --card-foreground: var(--foreground);
+  --popover: var(--surface); --popover-foreground: var(--foreground);
+  --destructive: #dc2626; --destructive-foreground: #ffffff;
+  --input: var(--border); --ring: var(--accent); --dot: rgba(0, 0, 0, 0.07);
   --radius: 0.625rem;
   --radius-md: calc(var(--radius) - 2px);
+  color-scheme: light;
 }
 
 .dark {
-  --background: #0b1220;
-  --foreground: #e2e8f0;
-  --primary: #34d399;
-  --primary-foreground: #052e22;
-  --secondary: #1e293b;
-  --secondary-foreground: #e2e8f0;
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;
-  --accent: #1e293b;
-  --accent-foreground: #e2e8f0;
-  --card: #0f172a;
-  --card-foreground: #e2e8f0;
-  --popover: #0f172a;
-  --popover-foreground: #e2e8f0;
-  --destructive: #f87171;
-  --destructive-foreground: #450a0a;
-  --border: #1e293b;
-  --input: #334155;
-  --ring: #34d399;
+  --background: #09090b; --foreground: #fafafa; --surface: #111113;
+  --muted: #18181b; --muted-foreground: #a1a1aa; --subtle: #a1a1aa;
+  --border: #232326; --border-strong: #2e2e33;
+  --primary: var(--foreground); --primary-foreground: var(--background);
+  --secondary: var(--muted); --secondary-foreground: var(--foreground);
+  --accent: #fafafa; --accent-foreground: #09090b;
+  --card: var(--surface); --card-foreground: var(--foreground);
+  --popover: var(--surface); --popover-foreground: var(--foreground);
+  --destructive: #f87171; --destructive-foreground: #450a0a;
+  --input: var(--border); --ring: var(--accent); --dot: rgba(255, 255, 255, 0.06);
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -72,8 +56,17 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
 }
+
+.dot-grid { background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 22px 22px; mask-image: radial-gradient(ellipse 60% 50% at 50% 40%, black 20%, transparent 75%); }
+.scroll-thin { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.word-in { animation: word-in 0.55s cubic-bezier(0.2, 0.65, 0.3, 0.9) both; }
+@keyframes word-in { from { opacity: 0; filter: blur(4px); } to { opacity: 1; filter: blur(0); } }
+@media (prefers-reduced-motion: reduce) { .word-in { animation: none; } }

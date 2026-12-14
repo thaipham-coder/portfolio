@@ -35,13 +35,15 @@ function SheetContent({
   className,
   children,
   showCloseButton = true,
+  showOverlay = true,
   ...props
 }: SheetPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  showOverlay?: boolean
 }) {
   return (
     <SheetPrimitive.Portal>
-      <SheetOverlay />
+      {showOverlay && <SheetOverlay />}
       <SheetPrimitive.Popup
         data-slot="sheet-content"
         className={cn(
@@ -112,6 +114,7 @@ type SheetCloseProps = SheetPrimitive.Close.Props
 type SheetOverlayProps = SheetPrimitive.Backdrop.Props
 type SheetContentProps = SheetPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  showOverlay?: boolean
 }
 type SheetHeaderProps = React.ComponentProps<"div">
 type SheetTitleProps = SheetPrimitive.Title.Props

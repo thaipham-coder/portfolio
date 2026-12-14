@@ -20,6 +20,7 @@ export function AgentPromptInput({
   busy,
   error,
   label = 'Lệnh',
+  onStop,
 }: {
   value: string;
   onValueChange: (value: string) => void;
@@ -27,6 +28,7 @@ export function AgentPromptInput({
   busy: boolean;
   error?: boolean;
   label?: string;
+  onStop?: () => void;
 }) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,12 +61,24 @@ export function AgentPromptInput({
               Model gặp lỗi; gõ lệnh vẫn chạy bình thường.
             </InputGroupText>
           ) : null}
+          {busy && onStop ? (
+            <InputGroupButton
+              type="button"
+              aria-label="Dừng"
+              variant="outline"
+              size="sm"
+              className="ml-auto"
+              onClick={onStop}
+            >
+              Dừng
+            </InputGroupButton>
+          ) : null}
           <InputGroupButton
             type="submit"
             aria-label="Gửi"
             variant="default"
             size="sm"
-            className="ml-auto"
+            className={busy && onStop ? undefined : 'ml-auto'}
           >
             Gửi
           </InputGroupButton>
