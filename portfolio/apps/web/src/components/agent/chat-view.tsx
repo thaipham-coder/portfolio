@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Badge } from '@thaipham-coder/ui/components/badge';
 import { Bubble, BubbleContent } from '@thaipham-coder/ui/components/bubble';
@@ -18,6 +19,7 @@ import { ReasoningLine } from './reasoning-line';
 import { TaskLine } from './task-line';
 import { ToolLine } from './tool-line';
 import type { ChatMessageLike, ChatPartLike, ThreadItem } from './types';
+import { useThinkingPace } from './use-thinking-pace';
 
 const MotionMessageScrollerItem = motion.create(MessageScrollerItem);
 
@@ -26,9 +28,22 @@ function isStreaming(part: ChatPartLike): boolean {
   return part.state === 'streaming' || part.state === 'input-streaming';
 }
 
+/**
+ * The first streamed words wait for a short thinking beat, so the answer does
+ * not pop in mid-word. Reduced motion skips the beat; content is never changed.
+ */
+function PacedText({ children }: { children: ReactNode }) {
+  const reduceMotion = useReducedMotion();
+  const ready = useThinkingPace(!reduceMotion);
+
+  if (!ready) return <span className="text-muted-foreground">Đang suy nghĩ…</span>;
+  return <>{children}</>;
+}
+
 /** A model message: plain text for the person, markdown and step rows for the assistant. */
 function ChatTurn({ message }: { message: ChatMessageLike }) {
   const isUser = message.role === 'user';
+  const firstTextIndex = message.parts.findIndex((part) => part.type === 'text' && part.text);
 
   return (
     <Message align={isUser ? 'end' : 'start'}>
@@ -36,13 +51,21 @@ function ChatTurn({ message }: { message: ChatMessageLike }) {
         {message.parts.map((part, index) => {
           if (part.type === 'text') {
             if (!part.text) return null;
-            return isUser ? (
-              <Bubble key={index} align="end">
-                <BubbleContent>{part.text}</BubbleContent>
-              </Bubble>
-            ) : (
-              <Markdown key={index}>{part.text}</Markdown>
-            );
+            if (isUser) {
+              return (
+                <Bubble key={index} align="end">
+                  <BubbleContent>{part.text}</BubbleContent>
+                </Bubble>
+              );
+            }
+            if (index === firstTextIndex && part.state === 'streaming') {
+              return (
+                <PacedText key={index}>
+                  <Markdown>{part.text}</Markdown>
+                </PacedText>
+              );
+            }
+            return <Markdown key={index}>{part.text}</Markdown>;
           }
           if (isUser) return null;
           if (part.type === 'reasoning') {

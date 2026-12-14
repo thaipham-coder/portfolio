@@ -12,6 +12,7 @@ import {
   SheetTitle,
 } from '@thaipham-coder/ui/components/sheet';
 import { ChatView } from '@/components/agent/chat-view';
+import { AgentWelcome } from '@/components/agent/agent-welcome';
 import { AgentPromptInput } from '@/components/agent/prompt-input';
 import { useAgentConsole } from '@/components/agent/use-agent-console';
 
@@ -41,7 +42,15 @@ export function AgentConsole({ variant = 'sheet' }: { variant?: 'inline' | 'shee
 
   const panel = (
     <>
-      <ChatView items={thread} emptyLabel="Chưa có tin nhắn." />
+      {variant === 'inline' && thread.length === 0 ? (
+        <AgentWelcome
+          onSubmit={(text) => {
+            void submit(text);
+          }}
+        />
+      ) : (
+        <ChatView items={thread} emptyLabel="Chưa có tin nhắn." />
+      )}
       <Separator />
       <AgentPromptInput
         value={value}

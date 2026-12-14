@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { stageFromToolPart, toolPartEvent } from '@/agent/model/tool-activity';
 import { AgentConsole, type AgentLike, type ChatLike } from '@/components/agent-console';
+import { STARTER_PROMPTS } from '@/components/agent/starter-prompts';
 import { AgentConsoleProvider } from '@/components/agent/use-agent-console';
 
 const useChatMock = vi.hoisted(() => vi.fn());
@@ -135,6 +136,38 @@ it('thread rỗng chỉ có một empty state', () => {
   renderConsole(<AgentConsole />, { defaultOpen: true });
   expect(screen.getByText('Chưa có tin nhắn.')).toBeTruthy();
   expect(screen.getAllByText(/Gõ \/help/)).toHaveLength(1);
+});
+
+it('inline thread rỗng hiện welcome với starter prompts, vẫn có prompt input', () => {
+  renderConsole(<AgentConsole variant="inline" />);
+  expect(screen.getByText('Xin chào, mình là agent của Hồng Thái.')).toBeTruthy();
+  for (const prompt of STARTER_PROMPTS) {
+    expect(screen.getByRole('button', { name: prompt.label })).toBeTruthy();
+  }
+  expect(screen.getByLabelText('Lệnh')).toBeTruthy();
+});
+
+it('bấm starter prompt gửi luôn câu đó cho model', () => {
+  const sendMessage = vi.fn();
+  renderConsole(<AgentConsole variant="inline" />, { chat: fakeChat({ sendMessage }) });
+  fireEvent.click(screen.getByRole('button', { name: STARTER_PROMPTS[0].label }));
+  expect(sendMessage).toHaveBeenCalledWith({ text: STARTER_PROMPTS[0].label });
+});
+
+it('text assistant đang streaming chỉ hiện sau nhịp thinking', async () => {
+  const chat = fakeChat({
+    messages: [
+      {
+        id: 'm1',
+        role: 'assistant',
+        parts: [{ type: 'text', text: 'Đang trả lời', state: 'streaming' }],
+      },
+    ],
+  });
+  renderConsole(<AgentConsole />, { chat, defaultOpen: true });
+  expect(screen.getByText('Đang suy nghĩ…')).toBeTruthy();
+  expect(screen.queryByText('Đang trả lời')).toBeNull();
+  expect(await screen.findByText('Đang trả lời', undefined, { timeout: 3000 })).toBeTruthy();
 });
 
 it('lệnh sai cú pháp hiển thị lỗi parse', async () => {

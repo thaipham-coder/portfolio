@@ -54,7 +54,7 @@ export type AgentConsoleStore = {
   setOpen(v: boolean): void;
   busy: boolean;
   error: boolean;
-  submit(): Promise<void>;
+  submit(text?: string): Promise<void>;
   runCommand(raw: string): Promise<CommandOutcome>;
   sessions: readonly AgentSession[];
   activeId: string | null;
@@ -391,8 +391,8 @@ export function AgentConsoleProvider({
     }
   }
 
-  async function submit() {
-    const raw = value.trim();
+  async function submit(text?: string) {
+    const raw = (text ?? value).trim();
     setValue('');
 
     // Slash lines stay local commands; anything else is a message to the model.
