@@ -30,6 +30,7 @@ export function AgentConsole() {
           <ChatView
             items={thread}
             emptyLabel="Chưa có tin nhắn."
+            busy={busy}
             onFollowUp={(text) => {
               void submit(text);
             }}

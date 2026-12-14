@@ -11,7 +11,7 @@ import {
 
 /**
  * The console's prompt box: a textarea that submits on Enter (Shift+Enter
- * keeps the newline) plus a submit button and model status lines.
+ * keeps the newline) plus submit and stop buttons.
  */
 export function AgentPromptInput({
   value,
@@ -64,7 +64,6 @@ export function AgentPromptInput({
           onKeyDown={handleKeyDown}
         />
         <InputGroupAddon align="block-end" className="justify-between gap-2">
-          {busy ? <InputGroupText className="text-xs">Model đang trả lời...</InputGroupText> : null}
           {error ? (
             <InputGroupText className="text-xs text-destructive">
               Model gặp lỗi; gõ lệnh vẫn chạy bình thường.

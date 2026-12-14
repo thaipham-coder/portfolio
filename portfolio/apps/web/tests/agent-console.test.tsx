@@ -140,6 +140,24 @@ it('inline thread rỗng hiện welcome với starter prompts, vẫn có prompt 
   expect(screen.getByLabelText('Lệnh')).toBeTruthy();
 });
 
+it('status của model hiện trong thread, không dưới khung nhập', () => {
+  const chat = fakeChat({
+    messages: [{ id: '1', role: 'user', parts: [{ type: 'text', text: 'Xin chào' }] }],
+    status: 'submitted',
+  });
+  renderConsole(<AgentConsole />, { chat });
+  const form = screen.getByRole('form', { name: 'Console lệnh' });
+  expect(form.textContent).not.toContain('Đang suy nghĩ');
+  expect(screen.getByRole('status').textContent).toContain('Đang suy nghĩ');
+});
+
+it('thread rỗng ở trạng thái chờ vẫn hiện welcome', () => {
+  const chat = fakeChat({ status: 'submitted' });
+  renderConsole(<AgentConsole />, { chat });
+  expect(screen.getByLabelText('Lệnh')).toBeTruthy();
+  expect(screen.queryByRole('status')).toBeNull();
+});
+
 it('bấm starter prompt gửi luôn câu đó cho model', () => {
   const sendMessage = vi.fn();
   renderConsole(<AgentConsole />, { chat: fakeChat({ sendMessage }) });
