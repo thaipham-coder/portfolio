@@ -1,5 +1,6 @@
 'use client';
 
+import { ToggleGroup, ToggleGroupItem } from '@thaipham-coder/ui/components/toggle-group';
 import { motion, useReducedMotion } from 'motion/react';
 
 /** The shell has two views: the agent surface and the regular page. */
@@ -26,20 +27,22 @@ export function ModeSwitch({
   const reduceMotion = useReducedMotion();
 
   return (
-    <div
-      role="tablist"
+    <ToggleGroup
       aria-label="Chế độ xem"
+      value={[mode]}
+      onValueChange={(next) => {
+        const picked = next[0];
+        // Bấm lại item đang chọn trả về []: giữ nguyên mode, đừng để pill biến mất.
+        if (picked === 'agent' || picked === 'page') onChange(picked);
+      }}
       className="relative grid grid-cols-2 rounded-xl bg-muted p-1 text-[13px]"
     >
       {OPTIONS.map((option) => {
         const active = mode === option.id;
         return (
-          <button
+          <ToggleGroupItem
             key={option.id}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => onChange(option.id)}
+            value={option.id}
             className={`relative z-10 flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors ${
               active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
@@ -52,9 +55,9 @@ export function ModeSwitch({
               />
             )}
             {option.label}
-          </button>
+          </ToggleGroupItem>
         );
       })}
-    </div>
+    </ToggleGroup>
   );
 }
