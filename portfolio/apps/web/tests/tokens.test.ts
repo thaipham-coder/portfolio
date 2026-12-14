@@ -19,4 +19,14 @@ describe('design tokens', () => {
     );
     expect(offenders).toEqual([]);
   });
+
+  it('dùng palette monochrome tạm thời', () => {
+    const css = readFileSync(join(__dirname, '..', '..', '..', 'packages', 'ui', 'src', 'styles', 'globals.css'), 'utf8');
+    expect(css).toContain('--background: #fafafa');
+    expect(css).toContain('--foreground: #0a0a0a');
+    expect(css).toContain('--surface: #ffffff');
+    expect(css).toContain('--background: #09090b');
+    expect(css).toContain('--surface: #111113');
+    expect(css).toContain('@custom-variant dark (&:where(.dark, .dark *));');
+  });
 });
