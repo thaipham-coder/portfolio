@@ -51,6 +51,26 @@ it('shows a status line while busy', () => {
   expect(screen.getByText('Model đang trả lời...')).toBeTruthy();
 });
 
+it('shows a Dừng button while busy with onStop and calls it', () => {
+  const onStop = vi.fn();
+  render(
+    <AgentPromptInput value="" onValueChange={vi.fn()} onSubmit={vi.fn()} busy onStop={onStop} />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Dừng' }));
+  expect(onStop).toHaveBeenCalledTimes(1);
+});
+
+it('hides the Dừng button unless both busy and onStop', () => {
+  const { rerender } = render(
+    <AgentPromptInput value="" onValueChange={vi.fn()} onSubmit={vi.fn()} busy />,
+  );
+  expect(screen.queryByRole('button', { name: 'Dừng' })).toBeNull();
+  rerender(
+    <AgentPromptInput value="" onValueChange={vi.fn()} onSubmit={vi.fn()} busy={false} onStop={vi.fn()} />,
+  );
+  expect(screen.queryByRole('button', { name: 'Dừng' })).toBeNull();
+});
+
 it('shows an error line when error', () => {
   render(<AgentPromptInput value="" onValueChange={vi.fn()} onSubmit={vi.fn()} busy={false} error />);
   expect(screen.getByText(/Model gặp lỗi/)).toBeTruthy();

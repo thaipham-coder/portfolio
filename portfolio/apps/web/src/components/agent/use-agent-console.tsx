@@ -30,6 +30,13 @@ export type CommandOutcome =
   | { status: 'ok'; detail: string }
   | { status: 'error'; detail: string };
 
+/** One in-memory conversation: a title and a snapshot of its model messages. */
+export type AgentSession = {
+  id: string;
+  title: string;
+  messages: readonly ChatMessageLike[];
+};
+
 /**
  * Everything the console surface reads and does. One provider owns it, so the
  * inline and sheet variants render the same conversation and switching
@@ -45,6 +52,12 @@ export type AgentConsoleStore = {
   error: boolean;
   submit(): Promise<void>;
   runCommand(raw: string): Promise<CommandOutcome>;
+  sessions: readonly AgentSession[];
+  activeId: string | null;
+  newChat(): void;
+  selectChat(id: string): void;
+  deleteChat(id: string): void;
+  stop(): void;
 };
 
 const AgentConsoleContext = createContext<AgentConsoleStore | null>(null);
@@ -184,6 +197,8 @@ export function AgentConsoleProvider({
   const [open, setOpen] = useState(defaultOpen);
   const [thread, setThread] = useState<ThreadItem[]>([]);
   const [value, setValue] = useState('');
+  const [sessions, setSessions] = useState<AgentSession[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const nextEntryId = useRef(0);
   const addToolOutput = useRef<ChatLike['addToolOutput']>(() => {});
   const setChatMessages = useRef<ChatLike['setMessages']>(() => {});
@@ -198,6 +213,12 @@ export function AgentConsoleProvider({
       if (command.kind === 'clear') {
         setThread([]);
         setChatMessages.current([]);
+        // The session itself (and its title) survives; only its messages go.
+        setSessions((current) =>
+          current.map((session) =>
+            session.id === activeId ? { ...session, messages: [] } : session,
+          ),
+        );
         return { status: 'ok', detail: '' };
       }
 
@@ -257,7 +278,7 @@ export function AgentConsoleProvider({
         unsubscribe();
       }
     },
-    [agent],
+    [agent, activeId],
   );
 
   const runCommand = useCallback(
@@ -287,8 +308,9 @@ export function AgentConsoleProvider({
     addToolOutput: realChat.addToolOutput,
     status: realChat.status,
     // `useChat` types `setMessages` with mutable UIMessage parts; the console
-    // only ever resets the whole thread with an empty list.
+    // only ever resets or restores whole snapshots.
     setMessages: (nextMessages) => realChat.setMessages(nextMessages as UIMessage[]),
+    stop: realChat.stop,
   };
   const messages = activeChat.messages;
 
@@ -297,14 +319,56 @@ export function AgentConsoleProvider({
     setChatMessages.current = (nextMessages) => activeChat.setMessages(nextMessages);
   });
 
+  const stop = () => activeChat.stop?.();
+
+  /** Opens a session on the first model message; later messages keep its title. */
+  function ensureSession(title: string) {
+    const id = crypto.randomUUID();
+    setSessions((current) => [{ id, title, messages }, ...current]);
+    setActiveId(id);
+  }
+
+  function newChat() {
+    stop();
+    setActiveId(null);
+    activeChat.setMessages([]);
+  }
+
+  function selectChat(id: string) {
+    stop();
+    const session = sessions.find((candidate) => candidate.id === id);
+    if (!session) return;
+    setActiveId(id);
+    activeChat.setMessages([...session.messages]);
+  }
+
+  function deleteChat(id: string) {
+    if (id === activeId) {
+      stop();
+      setActiveId(null);
+      activeChat.setMessages([]);
+    }
+    setSessions((current) => current.filter((session) => session.id !== id));
+  }
+
   // Model messages join the same thread as typed commands, in arrival order;
-  // a streamed message keeps updating under its id. Adjusting state during
-  // render (guarded by the previous value) is the documented alternative to an
-  // effect that only mirrors props into state.
+  // a streamed message keeps updating under its id, and the active session
+  // keeps a snapshot of the conversation. Adjusting state during render
+  // (guarded by the previous value) is the documented alternative to an effect
+  // that only mirrors props into state.
   const [syncedMessages, setSyncedMessages] = useState<readonly ChatMessageLike[] | undefined>();
   if (!sameMessages(messages, syncedMessages)) {
     setSyncedMessages(messages);
     setThread((current) => syncMessages(current, messages));
+    if (activeId) {
+      setSessions((current) =>
+        current.map((session) =>
+          session.id === activeId && !sameMessages(messages, session.messages)
+            ? { ...session, messages }
+            : session,
+        ),
+      );
+    }
   }
 
   async function submit() {
@@ -313,6 +377,7 @@ export function AgentConsoleProvider({
 
     // Slash lines stay local commands; anything else is a message to the model.
     if (raw && !raw.startsWith('/')) {
+      if (!activeId) ensureSession(raw.slice(0, 42));
       void activeChat.sendMessage({ text: raw });
       return;
     }
@@ -332,6 +397,12 @@ export function AgentConsoleProvider({
     error: activeChat.status === 'error',
     submit,
     runCommand,
+    sessions,
+    activeId,
+    newChat,
+    selectChat,
+    deleteChat,
+    stop,
   };
 
   return <AgentConsoleContext.Provider value={store}>{children}</AgentConsoleContext.Provider>;

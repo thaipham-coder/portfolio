@@ -6,6 +6,7 @@ import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft, Plus, X } from 'lucide-react';
 import { NAV_ITEMS } from '@/lib/navigation';
 import { SECTIONS } from '@/lib/sections';
+import { useAgentConsole } from './agent/use-agent-console';
 import { ModeSwitch, type ShellMode } from './mode-switch';
 
 const SPRING = { type: 'spring', bounce: 0, duration: 0.45 } as const;
@@ -93,13 +94,7 @@ export function SidebarPanel({
 
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-2">
         {mode === 'agent' ? (
-          <button
-            type="button"
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted"
-          >
-            <Plus className="size-4 text-muted-foreground" />
-            New chat
-          </button>
+          <SessionsList />
         ) : sections ? (
           <nav aria-label="Trong trang này">
             <p className="px-2.5 pt-2 pb-1.5 text-xs font-medium text-subtle">On this page</p>
@@ -122,7 +117,6 @@ export function SidebarPanel({
             </ul>
           </nav>
         ) : null}
-        {/* TODO(Task 4): replace the placeholder above with the session list. */}
       </div>
 
       <nav aria-label="Điều hướng trang" className="border-t border-border px-2 py-2">
@@ -140,6 +134,55 @@ export function SidebarPanel({
   );
 }
 
+/** Agent sessions: start a new chat, switch between chats, or delete one. */
+export function SessionsList() {
+  const { sessions, activeId, newChat, selectChat, deleteChat } = useAgentConsole();
+
+  return (
+    <div className="space-y-0.5">
+      <button
+        type="button"
+        onClick={newChat}
+        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted"
+      >
+        <Plus className="size-4 text-muted-foreground" />
+        New chat
+      </button>
+      <p className="px-2.5 pt-2 pb-1.5 text-xs font-medium text-subtle">Recent</p>
+      {sessions.length === 0 ? (
+        <p className="px-2.5 py-1.5 text-sm text-muted-foreground">Chưa có hội thoại.</p>
+      ) : (
+        <ul className="space-y-0.5">
+          {sessions.map((session) => (
+            <li key={session.id} className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-current={session.id === activeId ? 'true' : undefined}
+                onClick={() => selectChat(session.id)}
+                className={`min-w-0 flex-1 truncate rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-muted ${
+                  session.id === activeId
+                    ? 'bg-muted text-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {session.title}
+              </button>
+              <button
+                type="button"
+                aria-label={`Xóa ${session.title}`}
+                onClick={() => deleteChat(session.id)}
+                className={iconButton}
+              >
+                <X className="size-3.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** Collapsed desktop sidebar: mode icons plus expand and new-chat actions. */
 export function SidebarRail({
   mode,
@@ -150,6 +193,8 @@ export function SidebarRail({
   onModeChange: (mode: ShellMode) => void;
   onExpand: () => void;
 }) {
+  const { newChat } = useAgentConsole();
+
   return (
     <div className="flex h-full w-16 flex-col items-center gap-1 py-3">
       <button type="button" aria-label="Mở rộng sidebar" className={railButton} onClick={onExpand}>
@@ -169,7 +214,7 @@ export function SidebarRail({
         </button>
       ))}
       {mode === 'agent' && (
-        <button type="button" aria-label="New chat" className={railButton}>
+        <button type="button" aria-label="New chat" className={railButton} onClick={newChat}>
           <Plus className="size-4" />
         </button>
       )}
