@@ -332,75 +332,87 @@ export function AgentConsole({
   const busy = activeChat.status === 'submitted' || activeChat.status === 'streaming';
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetContent className="gap-3">
-        <SheetHeader className="pr-8">
-          <SheetTitle className="flex items-center gap-2">
-            Agent console
-            <Badge variant="secondary">{entries.length}</Badge>
-          </SheetTitle>
-          <SheetDescription>Gõ /help để xem các lệnh, hoặc nhắn cho model.</SheetDescription>
-        </SheetHeader>
-        <Card size="sm" className="flex min-h-0 flex-1 flex-col">
-          <CardContent className="flex min-h-0 flex-1 flex-col gap-2">
-            <ScrollArea className="min-h-0 flex-1">
-              <div className="flex flex-col gap-3 p-2 text-xs">
-                {activeChat.messages.length === 0 ? null : (
-                  <ol aria-label="Hội thoại model" className="flex flex-col gap-2">
-                    {activeChat.messages.map((message) => (
-                      <ChatMessage key={message.id} message={message} />
-                    ))}
-                  </ol>
-                )}
-                <ol aria-label="Log console" className="flex flex-col gap-2">
-                  {entries.length === 0 ? (
-                    activeChat.messages.length === 0 ? (
-                      <li className="text-muted-foreground">Gõ /help để xem các lệnh.</li>
-                    ) : null
-                  ) : (
-                    entries.map((entry) => (
-                      <li key={entry.id} className="flex flex-col gap-1">
-                        <Badge variant="outline" className="w-fit font-mono">
-                          {entry.command}
-                        </Badge>
-                        <ActivityTimeline events={entry.events} />
-                      </li>
-                    ))
+    <>
+      <Button
+        type="button"
+        aria-label="Mở Agent console"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+        className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-40 h-11 -translate-x-1/2 rounded-full px-5 shadow-lg"
+      >
+        Agent
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent className="gap-3">
+          <SheetHeader className="pr-8">
+            <SheetTitle className="flex items-center gap-2">
+              Agent console
+              <Badge variant="secondary">{entries.length}</Badge>
+            </SheetTitle>
+            <SheetDescription>Gõ /help để xem các lệnh, hoặc nhắn cho model.</SheetDescription>
+          </SheetHeader>
+          <Card size="sm" className="flex min-h-0 flex-1 flex-col">
+            <CardContent className="flex min-h-0 flex-1 flex-col gap-2">
+              <ScrollArea className="min-h-0 flex-1">
+                <div className="flex flex-col gap-3 p-2 text-xs">
+                  {activeChat.messages.length === 0 ? null : (
+                    <ol aria-label="Hội thoại model" className="flex flex-col gap-2">
+                      {activeChat.messages.map((message) => (
+                        <ChatMessage key={message.id} message={message} />
+                      ))}
+                    </ol>
                   )}
-                </ol>
-              </div>
-            </ScrollArea>
-            <Separator />
-            <form
-              aria-label="Console lệnh"
-              onSubmit={handleSubmit}
-              className="flex flex-col gap-1.5"
-            >
-              <Field aria-label="Console lenh">
-                <Label htmlFor="agent-console-command">Lệnh</Label>
-                <div className="flex gap-2">
-                  <Input
-                    id="agent-console-command"
-                    value={value}
-                    onValueChange={setValue}
-                    placeholder="/snapshot hoặc câu hỏi"
-                    autoComplete="off"
-                  />
-                  <Button type="submit">Chạy</Button>
+                  <ol aria-label="Log console" className="flex flex-col gap-2">
+                    {entries.length === 0 ? (
+                      activeChat.messages.length === 0 ? (
+                        <li className="text-muted-foreground">Gõ /help để xem các lệnh.</li>
+                      ) : null
+                    ) : (
+                      entries.map((entry) => (
+                        <li key={entry.id} className="flex flex-col gap-1">
+                          <Badge variant="outline" className="w-fit font-mono">
+                            {entry.command}
+                          </Badge>
+                          <ActivityTimeline events={entry.events} />
+                        </li>
+                      ))
+                    )}
+                  </ol>
                 </div>
-                {busy ? (
-                  <p className="text-xs text-muted-foreground">Model đang trả lời...</p>
-                ) : null}
-                {activeChat.status === 'error' ? (
-                  <p className="text-xs text-destructive">
-                    Model gặp lỗi; gõ lệnh vẫn chạy bình thường.
-                  </p>
-                ) : null}
-              </Field>
-            </form>
-          </CardContent>
-        </Card>
-      </SheetContent>
-    </Sheet>
+              </ScrollArea>
+              <Separator />
+              <form
+                aria-label="Console lệnh"
+                onSubmit={handleSubmit}
+                className="flex flex-col gap-1.5"
+              >
+                <Field aria-label="Console lenh">
+                  <Label htmlFor="agent-console-command">Lệnh</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="agent-console-command"
+                      value={value}
+                      onValueChange={setValue}
+                      placeholder="/snapshot hoặc câu hỏi"
+                      autoComplete="off"
+                    />
+                    <Button type="submit">Chạy</Button>
+                  </div>
+                  {busy ? (
+                    <p className="text-xs text-muted-foreground">Model đang trả lời...</p>
+                  ) : null}
+                  {activeChat.status === 'error' ? (
+                    <p className="text-xs text-destructive">
+                      Model gặp lỗi; gõ lệnh vẫn chạy bình thường.
+                    </p>
+                  ) : null}
+                </Field>
+              </form>
+            </CardContent>
+          </Card>
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }

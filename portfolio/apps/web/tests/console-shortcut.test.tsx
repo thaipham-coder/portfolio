@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AgentConsole } from '@/components/agent-console';
 
@@ -51,9 +51,29 @@ describe('console shortcut', () => {
     expect(await screen.findByLabelText('Lệnh')).toBeTruthy();
   });
 
-  it('has no mouse-operable Agent control while the sheet is closed', () => {
+  it('opens with the floating Agent button and exposes its state', async () => {
     render(<AgentConsole agent={agent} />);
 
-    expect(screen.queryByRole('button', { name: /Agent/i })).toBeNull();
+    const button = screen.getByRole('button', { name: 'Mở Agent console' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(button.className).toContain('z-40');
+
+    fireEvent.click(button);
+
+    expect(await screen.findByLabelText('Lệnh')).toBeTruthy();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('closes from the sheet Close button', async () => {
+    render(<AgentConsole agent={agent} />);
+
+    const button = screen.getByRole('button', { name: 'Mở Agent console' });
+    fireEvent.click(button);
+    expect(await screen.findByLabelText('Lệnh')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    await waitFor(() => expect(screen.queryByLabelText('Lệnh')).toBeNull());
+    expect(button.getAttribute('aria-expanded')).toBe('false');
   });
 });

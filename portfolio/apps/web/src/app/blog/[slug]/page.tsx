@@ -95,9 +95,6 @@ export default async function BlogPostPage({
           {blocks}
         </div>
       ) : null}
-      <p className="text-sm text-muted-foreground">
-        Gõ <code>/go blog</code> để xem tất cả bài viết, <code>/go home</code> để về trang chủ.
-      </p>
     </article>
   );
 }

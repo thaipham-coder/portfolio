@@ -157,10 +157,7 @@ export function BookingForm({
         {booking.meetingUrl ? (
           <p className="mt-2 text-sm">
             Link cuộc họp:{" "}
-            <span className="font-medium text-primary">{booking.meetingUrl}</span>{" "}
-            <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-              /open meeting
-            </code>
+            <span className="font-medium text-primary">{booking.meetingUrl}</span>
           </p>
         ) : null}
         <p className="mt-4 text-sm font-medium text-foreground">File .ics</p>

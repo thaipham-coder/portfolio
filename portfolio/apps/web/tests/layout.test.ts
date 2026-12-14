@@ -17,4 +17,8 @@ describe('root layout', () => {
     expect(source).toContain('<ThemeBridge');
     expect(source).toContain('<AgentConsole');
   });
+
+  it('leaves room for the floating agent launcher', () => {
+    expect(source).toMatch(/<Container[^>]*pb-24/);
+  });
 });

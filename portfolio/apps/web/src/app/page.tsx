@@ -17,10 +17,6 @@ export default function Home() {
         <p className="text-sm text-muted-foreground">
           {profile.location} · {profile.timezone}
         </p>
-        <p className="text-sm text-muted-foreground">
-          Gõ <code>/go experience</code> để xem kinh nghiệm,{" "}
-          <code>/go book</code> để đặt lịch trò chuyện.
-        </p>
       </section>
 
       <ProjectsSection projects={profile.projects} />

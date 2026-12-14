@@ -192,7 +192,7 @@ describe("BookingForm", () => {
 
     await book("A", "a@example.com");
     expect(screen.getByText(MEETING_URL)).toBeTruthy();
-    expect(screen.getByText("/open meeting")).toBeTruthy();
+    expect(screen.queryByText("/open meeting")).toBeNull();
     expect(getMeetingUrl()).toBe(MEETING_URL);
 
     const reset = await agent.act({ steps: [{ ref: "Đặt lịch", action: "reset" }] });

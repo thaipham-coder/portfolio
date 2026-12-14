@@ -57,9 +57,6 @@ export default async function ProjectPage({
       <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
         {project.body}
       </p>
-      <p className="text-sm text-muted-foreground">
-        Gõ <code>/go home</code> để về trang chủ, <code>/go experience</code> để xem kinh nghiệm.
-      </p>
     </article>
   );
 }

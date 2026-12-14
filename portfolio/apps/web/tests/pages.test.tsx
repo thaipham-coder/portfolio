@@ -31,6 +31,12 @@ describe("HomePage", () => {
 
     expect(document.body.textContent ?? "").not.toContain("pnpm dlx");
   });
+
+  it("không hiển thị gợi ý lệnh", () => {
+    render(<HomePage />);
+
+    expect(document.body.textContent ?? "").not.toContain("/go ");
+  });
 });
 
 describe("ExperiencePage", () => {
@@ -62,6 +68,7 @@ describe("ProjectPage", () => {
       screen.getByRole("heading", { level: 1, name: project.title }),
     ).toBeTruthy();
     expect(screen.getByText(project.body)).toBeTruthy();
+    expect(document.body.textContent ?? "").not.toMatch(/\/go |\/open /);
   });
 
   it("statically generates every project slug", () => {
