@@ -188,7 +188,7 @@ function Sidebar({
           data-slot="sidebar"
           data-mobile="true"
           className={cn(
-            "w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden",
+            "w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground",
             // The package Sheet opens from the right; mirror it for a left sidebar.
             side === "left" && "left-0 right-auto border-r border-l-0"
           )}

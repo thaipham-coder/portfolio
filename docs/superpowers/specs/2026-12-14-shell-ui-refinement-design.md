@@ -1,6 +1,6 @@
 # Thiết kế: Tinh chỉnh shell UI theo repo mẫu
 
-Ngày: 2026-12-14. Trạng thái: **chờ phê duyệt** (chưa viết code).
+Ngày: 2026-12-14. Trạng thái: **đã phê duyệt và triển khai**.
 
 Spec này **override** `2026-12-14-dual-mode-agent-shell-design.md` §6.2 (header hiện cả hai chế độ) và phần "Agent console hai bề mặt" ở HANDOFF §9. Các quyết định khác của spec cũ (mode là view state, children mounted-hidden ở chế độ Agent, session trong memory, palette tạm) vẫn giữ.
 

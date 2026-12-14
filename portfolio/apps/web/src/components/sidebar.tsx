@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutGroup } from 'motion/react';
@@ -41,7 +42,13 @@ export function Sidebar({
   onModeChange: (mode: ShellMode) => void;
 }) {
   const pathname = usePathname();
-  const { toggleSidebar } = useSidebar();
+  const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
+
+  // The mobile drawer is modal: close it when the route changes so the
+  // destination page isn't left covered (and inert) behind it.
+  useEffect(() => {
+    setOpenMobile(false);
+  }, [pathname, setOpenMobile]);
 
   return (
     <SidebarRoot collapsible="icon">
@@ -54,16 +61,18 @@ export function Sidebar({
             <p className="truncate text-sm font-medium">{profile.name}</p>
             <p className="truncate text-xs text-muted-foreground">{profile.role}</p>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Thu gọn sidebar"
-            onClick={toggleSidebar}
-            className="group-data-[collapsible=icon]:hidden"
-          >
-            <PanelLeft />
-          </Button>
+          {!isMobile && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Thu gọn sidebar"
+              onClick={toggleSidebar}
+              className="group-data-[collapsible=icon]:hidden"
+            >
+              <PanelLeft />
+            </Button>
+          )}
         </div>
         <div className="group-data-[collapsible=icon]:hidden">
           <LayoutGroup id="sidebar-mode">

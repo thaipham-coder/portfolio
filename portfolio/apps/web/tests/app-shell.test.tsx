@@ -126,6 +126,20 @@ describe('AppShell', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('drawer mobile đóng sau khi chuyển route', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 500 });
+    const { rerender } = renderShell();
+    fireEvent.click(screen.getByRole('button', { name: 'Mở menu' }));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    pathname.value = '/blog';
+    rerender(
+      <AppShell>
+        <section id="about">Nội dung về tôi</section>
+      </AppShell>,
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('agent layer bắt đầu dưới header mobile để header vẫn bấm được', () => {
     renderShell();
     // jsdom không có layout/hit-testing: pin hợp đồng class của hai lớp.
