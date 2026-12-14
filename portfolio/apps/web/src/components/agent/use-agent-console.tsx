@@ -42,16 +42,13 @@ export type AgentSession = {
 };
 
 /**
- * Everything the console surface reads and does. One provider owns it, so the
- * inline and sheet variants render the same conversation and switching
- * between them never resets it.
+ * Everything the console surface reads and does. One provider owns it, so
+ * switching modes (unmounting and remounting the console) never resets it.
  */
 export type AgentConsoleStore = {
   thread: ThreadItem[];
   value: string;
   setValue(v: string): void;
-  open: boolean;
-  setOpen(v: boolean): void;
   focusPrompt(): void;
   focusToken: number;
   busy: boolean;
@@ -186,21 +183,17 @@ function syncMessages(
 }
 
 /**
- * Owns the console conversation: thread, prompt, open state and chat bridge.
- * `defaultOpen` only seeds `open`; later prop changes do not mirror into state.
+ * Owns the console conversation: thread, prompt and chat bridge.
  */
 export function AgentConsoleProvider({
   agent,
   chat,
-  defaultOpen = false,
   children,
 }: {
   agent?: AgentLike;
   chat?: ChatLike;
-  defaultOpen?: boolean;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
   const [focusToken, setFocusToken] = useState(0);
   const [thread, setThread] = useState<ThreadItem[]>([]);
   const [value, setValue] = useState('');
@@ -417,8 +410,6 @@ export function AgentConsoleProvider({
     thread,
     value,
     setValue,
-    open,
-    setOpen,
     focusPrompt,
     focusToken,
     busy,

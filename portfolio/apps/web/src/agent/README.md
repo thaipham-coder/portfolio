@@ -4,9 +4,9 @@ Cầu nối giữa trang web và agent: console gõ lệnh, bridge chạy hành 
 
 ## Console
 
-`AgentConsole` (`components/agent-console.tsx`) là **sheet bên phải** của `packages/ui`, mount một lần trong `app/layout.tsx`; phần hiển thị là các pattern AI Elements compose trong `components/agent/` (`ChatView`, `AgentPromptInput`, `Markdown`, `ToolLine`, `ReasoningLine`, `TaskLine`).
+`AgentConsole` (`components/agent-console.tsx`) là bề mặt console duy nhất, render inline trong agent mode của shell (`components/app-shell.tsx`); phần hiển thị là các pattern AI Elements compose trong `components/agent/` (`ChatView`, `AgentPromptInput`, `Markdown`, `ToolLine`, `ReasoningLine`, `TaskLine`).
 
-- Nút nổi `Agent` ở giữa đáy màn hình hoặc `Ctrl/Cmd+Shift+A` mở sheet (phím tắt hoạt động cả khi focus đang ở input khác); `Escape` hoặc nút X đóng.
+- Agent là một mode của shell, chuyển bằng `ModeSwitch`; console chỉ có một bề mặt inline.
 - Ô nhập (`AgentPromptInput`: `InputGroup` + `InputGroupTextarea` + `InputGroupButton`) nhận hai loại dòng: bắt đầu bằng `/` → chạy lệnh cục bộ qua parser; còn lại → gửi cho model qua `POST /api/agent-chat`. Enter gửi, Shift+Enter xuống dòng.
 - Một thread duy nhất (`ChatView`) trộn hội thoại model và lệnh gõ tay theo thứ tự xuất hiện: `MessageScroller` → `Message`/`Bubble` cho lượt người, `Markdown` (Streamdown) cho reply assistant, `Trace`/`CodeBlock` cho tool, reasoning và stage của lệnh, `Item` cho trạng thái xác nhận (Confirmation).
 - `/clear` xóa **cả thread**: `setThread([])` và `activeChat.setMessages([])`; chỉ xóa log sẽ để hội thoại model cũ quay lại.
