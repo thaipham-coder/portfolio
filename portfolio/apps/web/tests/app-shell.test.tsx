@@ -110,10 +110,20 @@ describe('AppShell', () => {
     expect(sidebar().getAttribute('data-state')).toBe('collapsed');
   });
 
-  it('sidebar thu gọn vẫn giữ accessible name cho nav/social', () => {
+  it('sidebar thu gọn hiển thị rail với mode, theme, avatar; nav/social chỉ khi mở rộng', () => {
     renderShell();
     fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
+    const rail = document.querySelector('[data-testid="sidebar-rail"]') as HTMLElement;
+    expect(rail).toBeTruthy();
+    expect(within(rail).getByRole('button', { name: 'Agent' })).toBeTruthy();
+    expect(within(rail).getByRole('button', { name: 'Trang' })).toBeTruthy();
+    expect(within(rail).getByRole('button', { name: 'Đổi giao diện' })).toBeTruthy();
+    expect(within(rail).getByText('PT')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'GitHub' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Notion' })).toBeNull();
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
     expect(screen.getByRole('button', { name: 'GitHub' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Notion' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Kinh nghiem' })).toBeTruthy();
   });
 

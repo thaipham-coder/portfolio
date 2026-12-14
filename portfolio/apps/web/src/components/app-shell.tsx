@@ -47,7 +47,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <AgentConsoleProvider>
       <SidebarProvider className="h-dvh overflow-hidden">
         <Sidebar mode={mode} onModeChange={setMode} />
-        <SidebarInset className="relative min-w-0 overflow-y-auto">
+        <SidebarInset className="relative min-w-0 overflow-y-auto bg-surface md:border md:border-border">
           <SiteHeader mode={mode} onModeChange={setMode} />
           <div className="absolute top-3 right-3 z-30 hidden rounded-xl border border-border bg-surface/80 p-0.5 shadow-sm backdrop-blur md:block">
             <ThemeToggle />

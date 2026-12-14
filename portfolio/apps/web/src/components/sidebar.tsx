@@ -3,8 +3,22 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutGroup } from 'motion/react';
-import { Code2, Notebook, PanelLeft, Plus, X } from 'lucide-react';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import {
+  Briefcase,
+  CalendarDays,
+  CircleHelp,
+  Code2,
+  House,
+  LayoutGrid,
+  Notebook,
+  NotebookPen,
+  PanelLeft,
+  PanelLeftOpen,
+  Plus,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { Avatar, AvatarFallback } from '@thaipham-coder/ui/components/avatar';
 import { Button } from '@thaipham-coder/ui/components/button';
 import { Separator } from '@thaipham-coder/ui/components/separator';
@@ -19,15 +33,27 @@ import {
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarRail,
   useSidebar,
 } from '@thaipham-coder/ui/components/sidebar';
 import { profile } from '@/data/profile';
 import { EXTERNAL_LINKS, NAV_ITEMS } from '@/lib/navigation';
 import { SECTIONS } from '@/lib/sections';
+import { Mark } from './agent/mark';
 import { useAgentConsole } from './agent/use-agent-console';
 import { ModeSwitch, type ShellMode } from './mode-switch';
 import { ThemeSwitch } from './theme-switch';
+import { ThemeToggle } from './theme-toggle';
+
+/** Icons for the route nav; kept here so `navigation.ts` stays plain data. */
+const NAV_ICONS: Record<string, LucideIcon> = {
+  '/': House,
+  '/experience': Briefcase,
+  '/blog': NotebookPen,
+  '/book': CalendarDays,
+  '/how-it-works': CircleHelp,
+};
+
+const RAIL_SPRING = { type: 'spring', bounce: 0.18, duration: 0.5 } as const;
 
 /**
  * The shell's navigation surface: identity, mode switch, the contextual list
@@ -42,7 +68,7 @@ export function Sidebar({
   onModeChange: (mode: ShellMode) => void;
 }) {
   const pathname = usePathname();
-  const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
+  const { isMobile, setOpenMobile, state, toggleSidebar } = useSidebar();
 
   // The mobile drawer is modal: close it when the route changes so the
   // destination page isn't left covered (and inert) behind it.
@@ -51,79 +77,170 @@ export function Sidebar({
   }, [pathname, setOpenMobile]);
 
   return (
-    <SidebarRoot collapsible="icon">
-      <SidebarHeader>
-        <div className="flex items-center gap-2">
-          <Avatar>
-            <AvatarFallback>PT</AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-            <p className="truncate text-sm font-medium">{profile.name}</p>
-            <p className="truncate text-xs text-muted-foreground">{profile.role}</p>
-          </div>
-          {!isMobile && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Thu gọn sidebar"
-              onClick={toggleSidebar}
-              className="group-data-[collapsible=icon]:hidden"
-            >
-              <PanelLeft />
-            </Button>
-          )}
-        </div>
-        <div className="group-data-[collapsible=icon]:hidden">
-          <LayoutGroup id="sidebar-mode">
-            <ModeSwitch mode={mode} onChange={onModeChange} />
-          </LayoutGroup>
-        </div>
-      </SidebarHeader>
+    <SidebarRoot variant="inset" collapsible="icon">
+      {!isMobile && state === 'collapsed' ? (
+        <SidebarRailContent mode={mode} onModeChange={onModeChange} />
+      ) : (
+        <>
+          <SidebarHeader>
+            <div className="flex items-center gap-2">
+              <Avatar>
+                <AvatarFallback>PT</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+                <p className="truncate text-sm font-medium">{profile.name}</p>
+                <p className="truncate text-xs text-muted-foreground">{profile.role}</p>
+              </div>
+              {!isMobile && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Thu gọn sidebar"
+                  onClick={toggleSidebar}
+                  className="group-data-[collapsible=icon]:hidden"
+                >
+                  <PanelLeft />
+                </Button>
+              )}
+            </div>
+            <div className="group-data-[collapsible=icon]:hidden">
+              <LayoutGroup id="sidebar-mode">
+                <ModeSwitch mode={mode} onChange={onModeChange} />
+              </LayoutGroup>
+            </div>
+          </SidebarHeader>
 
-      <SidebarContent>{mode === 'agent' ? <SessionsList /> : <SectionList />}</SidebarContent>
+          <SidebarContent>{mode === 'agent' ? <SessionsList /> : <SectionList />}</SidebarContent>
 
-      <SidebarFooter>
-        <SidebarMenu>
-          {NAV_ITEMS.map((item) => (
-            <SidebarMenuItem key={item.href}>
-              <SidebarMenuButton
-                render={<Link href={item.href} />}
-                isActive={pathname === item.href}
+          <SidebarFooter>
+            <SidebarMenu>
+              {NAV_ITEMS.map((item) => {
+                const Icon = NAV_ICONS[item.href];
+                const active =
+                  item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+                return (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton render={<Link href={item.href} />} isActive={active}>
+                      <Icon aria-hidden />
+                      <span>{item.label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+            <Separator />
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="GitHub"
+                onClick={() => window.open(EXTERNAL_LINKS.github, '_blank', 'noopener,noreferrer')}
               >
-                <span>{item.label}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-        <Separator />
-        <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="GitHub"
-            onClick={() => window.open(EXTERNAL_LINKS.github, '_blank', 'noopener,noreferrer')}
-          >
-            <Code2 />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Notion"
-            onClick={() => window.open(EXTERNAL_LINKS.notion, '_blank', 'noopener,noreferrer')}
-          >
-            <Notebook />
-          </Button>
-        </div>
-        <div className="group-data-[collapsible=icon]:hidden">
-          <ThemeSwitch />
-        </div>
-      </SidebarFooter>
-
-      <SidebarRail />
+                <Code2 />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Notion"
+                onClick={() => window.open(EXTERNAL_LINKS.notion, '_blank', 'noopener,noreferrer')}
+              >
+                <Notebook />
+              </Button>
+            </div>
+            <div className="group-data-[collapsible=icon]:hidden">
+              <ThemeSwitch />
+            </div>
+          </SidebarFooter>
+        </>
+      )}
     </SidebarRoot>
+  );
+}
+
+/**
+ * The 64px rail shown instead of the panel when the sidebar is collapsed:
+ * the controls the panel would otherwise hide (mode, new chat, links, theme,
+ * avatar), stacked icon-only.
+ */
+export function SidebarRailContent({
+  mode,
+  onModeChange,
+}: {
+  mode: ShellMode;
+  onModeChange: (mode: ShellMode) => void;
+}) {
+  const { toggleSidebar } = useSidebar();
+  const { newChat } = useAgentConsole();
+  const reduceMotion = useReducedMotion();
+  const transition = reduceMotion ? { duration: 0 } : RAIL_SPRING;
+
+  return (
+    <div data-testid="sidebar-rail" className="flex h-full w-16 flex-col items-center gap-1 py-3">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label="Mở rộng sidebar"
+        onClick={toggleSidebar}
+      >
+        <PanelLeftOpen />
+      </Button>
+      <Separator className="my-1 data-horizontal:w-8" />
+      <LayoutGroup id="rail-mode">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Agent"
+          aria-pressed={mode === 'agent'}
+          onClick={() => onModeChange('agent')}
+          className="relative"
+        >
+          {mode === 'agent' && (
+            <motion.span
+              layoutId="rail-pill"
+              transition={transition}
+              className="absolute inset-0 -z-10 rounded-lg bg-surface shadow-sm ring-1 ring-border"
+            />
+          )}
+          <Mark className="size-4" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Trang"
+          aria-pressed={mode === 'page'}
+          onClick={() => onModeChange('page')}
+          className="relative"
+        >
+          {mode === 'page' && (
+            <motion.span
+              layoutId="rail-pill"
+              transition={transition}
+              className="absolute inset-0 -z-10 rounded-lg bg-surface shadow-sm ring-1 ring-border"
+            />
+          )}
+          <LayoutGrid />
+        </Button>
+      </LayoutGroup>
+      {mode === 'agent' && (
+        <Button type="button" variant="ghost" size="icon" aria-label="New chat" onClick={newChat}>
+          <Plus />
+        </Button>
+      )}
+      <div className="flex-1" />
+      <Button variant="ghost" size="icon" aria-label="Blog" render={<Link href="/blog" />}>
+        <NotebookPen />
+      </Button>
+      <ThemeToggle />
+      <Avatar className="mt-1">
+        <AvatarFallback>PT</AvatarFallback>
+      </Avatar>
+    </div>
   );
 }
 
