@@ -12,14 +12,21 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from '@thaipham-coder/ui/components/message-scroller';
-import { ActivityTimeline } from '@/components/activity-timeline';
 import { MESSAGE_ANIMATIONS } from '@/lib/message-animations';
 import { Markdown } from './markdown';
-import type { ChatMessageLike, ThreadItem } from './types';
+import { ReasoningLine } from './reasoning-line';
+import { TaskLine } from './task-line';
+import { ToolLine } from './tool-line';
+import type { ChatMessageLike, ChatPartLike, ThreadItem } from './types';
 
 const MotionMessageScrollerItem = motion.create(MessageScrollerItem);
 
-/** A model message: plain text for the person, markdown for the assistant. */
+/** Whether a part is still arriving, so its row can stay open while it does. */
+function isStreaming(part: ChatPartLike): boolean {
+  return part.state === 'streaming' || part.state === 'input-streaming';
+}
+
+/** A model message: plain text for the person, markdown and step rows for the assistant. */
 function ChatTurn({ message }: { message: ChatMessageLike }) {
   const isUser = message.role === 'user';
 
@@ -27,14 +34,24 @@ function ChatTurn({ message }: { message: ChatMessageLike }) {
     <Message align={isUser ? 'end' : 'start'}>
       <MessageContent>
         {message.parts.map((part, index) => {
-          if (part.type !== 'text' || !part.text) return null;
-          return isUser ? (
-            <Bubble key={index} align="end">
-              <BubbleContent>{part.text}</BubbleContent>
-            </Bubble>
-          ) : (
-            <Markdown key={index}>{part.text}</Markdown>
-          );
+          if (part.type === 'text') {
+            if (!part.text) return null;
+            return isUser ? (
+              <Bubble key={index} align="end">
+                <BubbleContent>{part.text}</BubbleContent>
+              </Bubble>
+            ) : (
+              <Markdown key={index}>{part.text}</Markdown>
+            );
+          }
+          if (isUser) return null;
+          if (part.type === 'reasoning') {
+            return <ReasoningLine key={index} part={part} streaming={isStreaming(part)} />;
+          }
+          if (part.type.startsWith('tool-')) {
+            return <ToolLine key={index} part={part} streaming={isStreaming(part)} />;
+          }
+          return null;
         })}
       </MessageContent>
     </Message>
@@ -48,7 +65,7 @@ function CommandTurn({ item }: { item: Extract<ThreadItem, { kind: 'command' }> 
       <Badge variant="outline" className="w-fit font-mono">
         {item.command}
       </Badge>
-      <ActivityTimeline events={item.events} />
+      <TaskLine events={item.events} />
     </div>
   );
 }

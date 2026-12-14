@@ -222,6 +222,7 @@ it('hiển thị text assistant trong thread', () => {
   render(<AgentConsole agent={agent} chat={chat} defaultOpen />);
 
   expect(screen.getByText('Xin chào từ model')).toBeTruthy();
+  expect(screen.getByText('Hoàn tất')).toBeTruthy();
 });
 
 it('tin nhắn user render trong Bubble', () => {
