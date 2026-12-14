@@ -49,7 +49,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SiteFooter />
           </div>
           {mode === 'agent' ? (
-            <div className="absolute inset-0 overflow-y-auto p-4">
+            // Below the mobile header (`h-14`), full height from md up where the header is hidden.
+            <div data-agent-surface className="absolute inset-0 top-14 overflow-y-auto p-4 md:top-0">
               <AgentConsole variant="inline" />
             </div>
           ) : null}

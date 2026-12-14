@@ -126,6 +126,15 @@ describe('AppShell', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('agent layer bắt đầu dưới header mobile để header vẫn bấm được', () => {
+    renderShell();
+    // jsdom không có layout/hit-testing: pin hợp đồng class của hai lớp.
+    expect(screen.getByRole('banner').className).toContain('h-14');
+    const layer = document.querySelector('[data-agent-surface]') as HTMLElement;
+    expect(layer.className).toContain('top-14');
+    expect(layer.className).toContain('md:top-0');
+  });
+
   it('“On this page” chỉ có ở / và cuộn tới section', () => {
     renderShell();
     fireEvent.click(within(sidebar()).getByRole('button', { name: 'Trang' }));
