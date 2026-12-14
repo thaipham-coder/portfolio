@@ -30,11 +30,15 @@ export type CommandOutcome =
   | { status: 'ok'; detail: string }
   | { status: 'error'; detail: string };
 
-/** One in-memory conversation: a title and a snapshot of its model messages. */
+/**
+ * One in-memory conversation: a title plus a snapshot of everything the
+ * console shows for it — model messages and the typed-command log.
+ */
 export type AgentSession = {
   id: string;
   title: string;
   messages: readonly ChatMessageLike[];
+  thread: ThreadItem[];
 };
 
 /**
@@ -213,10 +217,10 @@ export function AgentConsoleProvider({
       if (command.kind === 'clear') {
         setThread([]);
         setChatMessages.current([]);
-        // The session itself (and its title) survives; only its messages go.
+        // The session itself (and its title) survives; its contents go.
         setSessions((current) =>
           current.map((session) =>
-            session.id === activeId ? { ...session, messages: [] } : session,
+            session.id === activeId ? { ...session, messages: [], thread: [] } : session,
           ),
         );
         return { status: 'ok', detail: '' };
@@ -324,7 +328,7 @@ export function AgentConsoleProvider({
   /** Opens a session on the first model message; later messages keep its title. */
   function ensureSession(title: string) {
     const id = crypto.randomUUID();
-    setSessions((current) => [{ id, title, messages }, ...current]);
+    setSessions((current) => [{ id, title, messages, thread }, ...current]);
     setActiveId(id);
   }
 
@@ -332,6 +336,7 @@ export function AgentConsoleProvider({
     stop();
     setActiveId(null);
     activeChat.setMessages([]);
+    setThread([]);
   }
 
   function selectChat(id: string) {
@@ -340,6 +345,7 @@ export function AgentConsoleProvider({
     if (!session) return;
     setActiveId(id);
     activeChat.setMessages([...session.messages]);
+    setThread(session.thread);
   }
 
   function deleteChat(id: string) {
@@ -347,16 +353,18 @@ export function AgentConsoleProvider({
       stop();
       setActiveId(null);
       activeChat.setMessages([]);
+      setThread([]);
     }
     setSessions((current) => current.filter((session) => session.id !== id));
   }
 
   // Model messages join the same thread as typed commands, in arrival order;
   // a streamed message keeps updating under its id, and the active session
-  // keeps a snapshot of the conversation. Adjusting state during render
-  // (guarded by the previous value) is the documented alternative to an effect
-  // that only mirrors props into state.
+  // keeps a snapshot of the whole visible thread (messages and command log).
+  // Adjusting state during render (guarded by the previous value) is the
+  // documented alternative to an effect that only mirrors props into state.
   const [syncedMessages, setSyncedMessages] = useState<readonly ChatMessageLike[] | undefined>();
+  const [syncedThread, setSyncedThread] = useState<ThreadItem[] | undefined>();
   if (!sameMessages(messages, syncedMessages)) {
     setSyncedMessages(messages);
     setThread((current) => syncMessages(current, messages));
@@ -365,6 +373,18 @@ export function AgentConsoleProvider({
         current.map((session) =>
           session.id === activeId && !sameMessages(messages, session.messages)
             ? { ...session, messages }
+            : session,
+        ),
+      );
+    }
+  }
+  if (thread !== syncedThread) {
+    setSyncedThread(thread);
+    if (activeId) {
+      setSessions((current) =>
+        current.map((session) =>
+          session.id === activeId && session.thread !== thread
+            ? { ...session, thread }
             : session,
         ),
       );

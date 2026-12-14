@@ -61,6 +61,38 @@ it('chọn session khác khi đang stream thì dừng stream trước', () => {
   expect(chat.stop).toHaveBeenCalled();
 });
 
+it('chuyển session khôi phục cả thread: log cũ biến mất, log đã lưu hiện lại', async () => {
+  const agent = {
+    snapshot: () => [{ ref: 'a1' }],
+    query: vi.fn(),
+    act: vi.fn(async () => ({ ok: true })),
+  };
+  const chat = fakeChat();
+  render(
+    <AgentConsoleProvider agent={agent} chat={chat}>
+      <AgentConsole variant="inline" /><SessionsList />
+    </AgentConsoleProvider>,
+  );
+
+  act(() => send('Câu một'));
+  act(() => send('/snapshot'));
+  expect(await screen.findByText(/a1/)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+  act(() => send('Câu hai'));
+  act(() => send('/go blog'));
+  expect(await screen.findByText(/"ok": true/)).toBeTruthy();
+  expect(screen.getByText('/go blog')).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Câu một' }));
+  expect(screen.queryByText('/go blog')).toBeNull();
+  expect(screen.getByText('/snapshot')).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Câu hai' }));
+  expect(screen.queryByText('/snapshot')).toBeNull();
+  expect(screen.getByText('/go blog')).toBeTruthy();
+});
+
 it('/clear giữ session nhưng xóa messages của nó', () => {
   const chat = fakeChat();
   render(<AgentConsoleProvider chat={chat}><AgentConsole variant="inline" /><SessionsList /></AgentConsoleProvider>);
