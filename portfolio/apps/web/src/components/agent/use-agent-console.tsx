@@ -52,6 +52,8 @@ export type AgentConsoleStore = {
   setValue(v: string): void;
   open: boolean;
   setOpen(v: boolean): void;
+  focusPrompt(): void;
+  focusToken: number;
   busy: boolean;
   error: boolean;
   submit(text?: string): Promise<void>;
@@ -199,6 +201,7 @@ export function AgentConsoleProvider({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const [focusToken, setFocusToken] = useState(0);
   const [thread, setThread] = useState<ThreadItem[]>([]);
   const [value, setValue] = useState('');
   const [sessions, setSessions] = useState<AgentSession[]>([]);
@@ -325,6 +328,9 @@ export function AgentConsoleProvider({
 
   const stop = () => activeChat.stop?.();
 
+  /** Bumps `focusToken` so a mounted prompt input focuses its textarea. */
+  const focusPrompt = () => setFocusToken((token) => token + 1);
+
   /** Opens a session on the first model message; later messages keep its title. */
   function ensureSession(title: string) {
     const id = crypto.randomUUID();
@@ -413,6 +419,8 @@ export function AgentConsoleProvider({
     setValue,
     open,
     setOpen,
+    focusPrompt,
+    focusToken,
     busy,
     error: activeChat.status === 'error',
     submit,

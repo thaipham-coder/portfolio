@@ -25,7 +25,7 @@ export type { AgentLike, ChatLike, ChatMessageLike, ChatPartLike } from '@/compo
  * resets it.
  */
 export function AgentConsole({ variant = 'sheet' }: { variant?: 'inline' | 'sheet' }) {
-  const { open, setOpen, thread, value, setValue, submit, busy, error, stop } =
+  const { open, setOpen, thread, value, setValue, submit, busy, error, stop, focusToken } =
     useAgentConsole();
 
   useEffect(() => {
@@ -67,6 +67,7 @@ export function AgentConsole({ variant = 'sheet' }: { variant?: 'inline' | 'shee
         busy={busy}
         error={error}
         onStop={stop}
+        focusToken={focusToken}
       />
     </>
   );

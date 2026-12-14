@@ -1,6 +1,6 @@
 'use client';
 
-import type { FormEvent, KeyboardEvent } from 'react';
+import { useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react';
 import {
   InputGroup,
   InputGroupAddon,
@@ -21,6 +21,7 @@ export function AgentPromptInput({
   error,
   label = 'Lệnh',
   onStop,
+  focusToken,
 }: {
   value: string;
   onValueChange: (value: string) => void;
@@ -29,7 +30,14 @@ export function AgentPromptInput({
   error?: boolean;
   label?: string;
   onStop?: () => void;
+  focusToken?: number;
 }) {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (focusToken) textareaRef.current?.focus();
+  }, [focusToken]);
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onSubmit();
@@ -47,6 +55,7 @@ export function AgentPromptInput({
     <form aria-label="Console lệnh" onSubmit={handleSubmit}>
       <InputGroup>
         <InputGroupTextarea
+          ref={textareaRef}
           aria-label={label}
           value={value}
           placeholder="/snapshot hoặc câu hỏi"

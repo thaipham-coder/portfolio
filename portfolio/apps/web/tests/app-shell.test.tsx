@@ -135,6 +135,14 @@ describe('AppShell', () => {
     expect(layer.className).toContain('md:top-0');
   });
 
+  it('nút footer chuyển sang Agent và focus ô nhập', () => {
+    renderShell();
+    const wrapper = document.querySelector('[data-slot="sidebar"]') as HTMLElement;
+    fireEvent.click(within(wrapper).getByRole('button', { name: 'Trang' }));
+    fireEvent.click(screen.getByRole('button', { name: /Chat với agent/ }));
+    expect(screen.getByLabelText('Lệnh')).toBe(document.activeElement);
+  });
+
   it('“On this page” chỉ có ở / và cuộn tới section', () => {
     renderShell();
     fireEvent.click(within(sidebar()).getByRole('button', { name: 'Trang' }));

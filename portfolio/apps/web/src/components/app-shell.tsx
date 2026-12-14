@@ -5,12 +5,25 @@ import { usePathname } from 'next/navigation';
 import { Container } from '@thaipham-coder/ui/components/Container';
 import { SidebarInset, SidebarProvider } from '@thaipham-coder/ui/components/sidebar';
 import { AgentConsole } from './agent-console';
-import { AgentConsoleProvider } from './agent/use-agent-console';
+import { AgentConsoleProvider, useAgentConsole } from './agent/use-agent-console';
 import { Sidebar } from './sidebar';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
 import { ThemeToggle } from './theme-toggle';
 import type { ShellMode } from './mode-switch';
+
+/** Footer wired to the console: show the agent surface, then focus its prompt. */
+function PageFooter({ onShowAgent }: { onShowAgent: () => void }) {
+  const { focusPrompt } = useAgentConsole();
+  return (
+    <SiteFooter
+      onAskAgent={() => {
+        onShowAgent();
+        focusPrompt();
+      }}
+    />
+  );
+}
 
 /**
  * Dual-mode shell: agent-first on `/`, regular page elsewhere. The page
@@ -46,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             className="flex flex-1 flex-col"
           >
             <Container className="flex-1">{children}</Container>
-            <SiteFooter />
+            <PageFooter onShowAgent={() => setMode('agent')} />
           </div>
           {mode === 'agent' ? (
             // Below the mobile header (`h-14`), full height from md up where the header is hidden.
