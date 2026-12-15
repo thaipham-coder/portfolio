@@ -9,7 +9,6 @@ import { AgentConsoleProvider, useAgentConsole } from './agent/use-agent-console
 import { Sidebar } from './sidebar';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
-import { ThemeToggle } from './theme-toggle';
 import type { ShellMode } from './mode-switch';
 
 /** Footer wired to the console: show the agent surface, then focus its prompt. */
@@ -49,9 +48,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Sidebar mode={mode} onModeChange={setMode} />
         <SidebarInset className="relative min-w-0 overflow-y-auto bg-surface md:border md:border-border">
           <SiteHeader mode={mode} onModeChange={setMode} />
-          <div className="absolute top-3 right-3 z-30 hidden rounded-xl border border-border bg-surface/80 p-0.5 shadow-sm backdrop-blur md:block">
-            <ThemeToggle />
-          </div>
           <div
             data-page-content
             hidden={mode === 'agent'}
