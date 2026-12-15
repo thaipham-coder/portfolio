@@ -11,7 +11,6 @@ import {
 } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from 'ai';
-import { createActivityLog, planForCommand } from '@/agent/activity';
 import { getAgent } from '@/agent/agent';
 import { parseConsoleCommand, type ConsoleCommand } from '@/agent/console-parser';
 import { highlightAgentTarget } from '@/agent/highlight';
@@ -204,9 +203,9 @@ export function AgentConsoleProvider({
   const setChatMessages = useRef<ChatLike['setMessages']>(() => {});
 
   /**
-   * Runs one parsed command (typed or from a tool call), recording its
-   * activity in the thread. Resolves with the outcome so tool calls can
-   * report it back to the model.
+   * Runs one parsed command (typed or from a tool call), recording it in the
+   * thread. Resolves with the outcome so tool calls can report it back to the
+   * model.
    */
   const runParsedCommand = useCallback(
     async (raw: string, command: ConsoleCommand): Promise<CommandOutcome> => {
@@ -225,30 +224,27 @@ export function AgentConsoleProvider({
       const id = nextEntryId.current;
       nextEntryId.current += 1;
       const itemId = `cmd:${id}` as const;
-      setThread((current) => [
-        ...current,
-        { kind: 'command', id: itemId, command: raw, events: [] },
-      ]);
+      setThread((current) => [...current, { kind: 'command', id: itemId, command: raw }]);
 
-      const log = createActivityLog();
-      const unsubscribe = log.subscribe((events) => {
+      /** Attaches the outcome to the command turn, then returns it unchanged. */
+      const settle = (outcome: CommandOutcome): CommandOutcome => {
         setThread((current) =>
-          current.map((item) => (item.id === itemId ? { ...item, events } : item)),
+          current.map((item) =>
+            item.kind === 'command' && item.id === itemId
+              ? { ...item, result: { detail: outcome.detail, failed: outcome.status === 'error' } }
+              : item,
+          ),
         );
-      });
+        return outcome;
+      };
 
       try {
         if (command.kind === 'help') {
-          log.push('done', HELP);
-          return { status: 'ok', detail: HELP };
+          return settle({ status: 'ok', detail: HELP });
         }
         if (command.kind === 'error') {
-          log.push('error', command.message);
-          return { status: 'error', detail: command.message };
+          return settle({ status: 'error', detail: command.message });
         }
-
-        const stages = planForCommand(command);
-        log.push(stages[0]);
 
         const active = agent ?? getAgent();
         let result: unknown;
@@ -260,22 +256,16 @@ export function AgentConsoleProvider({
           result = await active.act({ steps: command.steps });
         }
 
-        for (const stage of stages.slice(1, -1)) log.push(stage);
         const refused = actRefused(result);
         const detail = format(result);
-        log.push(refused ? 'error' : stages[stages.length - 1], detail);
 
         if (command.kind === 'act' && !refused) {
           highlightAgentTarget(command.steps[0].ref);
         }
 
-        return refused ? { status: 'error', detail } : { status: 'ok', detail };
+        return settle(refused ? { status: 'error', detail } : { status: 'ok', detail });
       } catch (error) {
-        const detail = formatError(error);
-        log.push('error', detail);
-        return { status: 'error', detail };
-      } finally {
-        unsubscribe();
+        return settle({ status: 'error', detail: formatError(error) });
       }
     },
     [agent, activeId],

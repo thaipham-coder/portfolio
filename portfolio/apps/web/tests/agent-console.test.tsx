@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { stageFromToolPart, toolPartEvent } from '@/agent/model/tool-activity';
 import { AgentConsole, type AgentLike, type ChatLike } from '@/components/agent-console';
 import { STARTER_PROMPTS } from '@/components/agent/starter-prompts';
 import { AgentConsoleProvider } from '@/components/agent/use-agent-console';
@@ -87,6 +86,21 @@ it('/help in danh sách lệnh và /clear xóa log', async () => {
   expect(await screen.findByText(/c1/)).toBeTruthy();
   submit('/clear');
   expect(screen.queryByText(/c1/)).toBeNull();
+});
+
+it('/help hiện nội dung trợ giúp đúng một lần, không còn nhãn stage', async () => {
+  const agent = { snapshot: () => [], query: vi.fn(), act: vi.fn() };
+  renderConsole(<AgentConsole />, { agent });
+
+  submit('/help');
+  expect(await screen.findByText(/\/snapshot/)).toBeTruthy();
+
+  expect(screen.getAllByText(/\/snapshot/)).toHaveLength(1);
+  expect(screen.queryByText('Đang chuẩn bị nội dung')).toBeNull();
+  expect(screen.queryByText('Đang dựng giao diện')).toBeNull();
+  // The old TaskLine rendered a 'Hoàn tất' stage row for /help; the command
+  // turn now shows only the help detail.
+  expect(screen.queryByText('Hoàn tất')).toBeNull();
 });
 
 it('/clear xóa cả tin model và log lệnh', async () => {
@@ -291,32 +305,6 @@ it('tin nhắn không phải lệnh được gửi cho model', () => {
   submit('xin chào model');
 
   expect(sendMessage).toHaveBeenCalledWith({ text: 'xin chào model' });
-});
-
-it.each([
-  ['input-streaming', 'preparing'],
-  ['input-available', 'rendering'],
-  ['output-available', 'done'],
-  ['output-error', 'error'],
-] as const)('stageFromToolPart ánh xạ %s thành %s', (state, stage) => {
-  expect(stageFromToolPart({ state })).toBe(stage);
-});
-
-it('stageFromToolPart trả null cho state không có stage hoạt động', () => {
-  expect(stageFromToolPart({ state: 'approval-requested' })).toBeNull();
-  expect(stageFromToolPart({ state: 'output-denied' })).toBeNull();
-  expect(stageFromToolPart({ state: 'state-tương-lai' })).toBeNull();
-});
-
-it('toolPartEvent gắn nhãn cho luồng duyệt', () => {
-  expect(toolPartEvent({ state: 'approval-requested' }).label).toBe('Chờ xác nhận');
-  expect(toolPartEvent({ state: 'approval-responded', approval: { approved: true } }).label).toBe(
-    'Đã xác nhận',
-  );
-  expect(toolPartEvent({ state: 'approval-responded', approval: { approved: false } }).label).toBe(
-    'Đã từ chối',
-  );
-  expect(toolPartEvent({ state: 'output-denied' }).label).toBe('Đã từ chối');
 });
 
 it('hiển thị text assistant trong thread', () => {

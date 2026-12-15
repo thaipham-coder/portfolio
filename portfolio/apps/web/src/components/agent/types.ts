@@ -1,5 +1,3 @@
-import type { ActivityEvent } from '@/agent/activity';
-
 /**
  * The part of the agent bridge the console uses. Tests pass a fake; the real
  * `getAgent()` satisfies it in the browser.
@@ -52,4 +50,9 @@ export type ChatLike = {
 /** One turn in the console thread: a model message or a typed command. */
 export type ThreadItem =
   | { kind: 'chat'; id: `chat:${string}`; message: ChatMessageLike }
-  | { kind: 'command'; id: `cmd:${number}`; command: string; events: readonly ActivityEvent[] };
+  | {
+      kind: 'command';
+      id: `cmd:${number}`;
+      command: string;
+      result?: { detail: string; failed: boolean };
+    };
