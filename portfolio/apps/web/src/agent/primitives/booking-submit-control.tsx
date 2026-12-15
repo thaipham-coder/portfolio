@@ -4,7 +4,7 @@ import { buttonVariants } from '@thaipham-coder/ui/components/button';
 import { definePrimitive } from '@ui-sdk/core';
 import { createParts } from '@ui-sdk/react/primitive';
 
-const CONFIRM = 'Xác nhận đặt lịch';
+export const CONFIRM = 'Xác nhận đặt lịch';
 
 const STEP = {
   component: 'booking-submit',

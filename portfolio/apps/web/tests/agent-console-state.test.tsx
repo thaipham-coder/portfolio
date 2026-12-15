@@ -7,7 +7,14 @@ import type { ChatLike } from '@/components/agent/types';
 afterEach(cleanup);
 
 function fakeChat(): ChatLike {
-  return { messages: [], sendMessage: vi.fn(), addToolOutput: vi.fn(), setMessages: vi.fn(), status: 'ready' };
+  return {
+    messages: [],
+    sendMessage: vi.fn(),
+    addToolOutput: vi.fn(),
+    addToolApprovalResponse: vi.fn(),
+    setMessages: vi.fn(),
+    status: 'ready',
+  };
 }
 
 it('thread giữ nguyên khi console unmount rồi mount lại (đổi mode)', async () => {

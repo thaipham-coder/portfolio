@@ -1,5 +1,3 @@
-import type { ActivityEvent } from '@/agent/activity';
-
 /**
  * The part of the agent bridge the console uses. Tests pass a fake; the real
  * `getAgent()` satisfies it in the browser.
@@ -20,7 +18,13 @@ export type ChatPartLike = {
   input?: unknown;
   output?: unknown;
   errorText?: string;
-  approval?: { approved?: boolean; reason?: string };
+  approval?: {
+    id?: string;
+    approved?: boolean;
+    requestReason?: string;
+    reason?: string;
+    isAutomatic?: boolean;
+  };
 };
 
 /** One model message. */
@@ -43,6 +47,11 @@ export type ChatLike = {
       | { tool: string; toolCallId: string; output: unknown }
       | { tool: string; toolCallId: string; state: 'output-error'; errorText: string },
   ): void | PromiseLike<void>;
+  addToolApprovalResponse(options: {
+    id: string;
+    approved: boolean;
+    reason?: string;
+  }): void | PromiseLike<void>;
   setMessages(messages: ChatMessageLike[]): void;
   status: string;
   /** Cancels the in-flight reply. Optional so simple fakes stay valid. */
@@ -52,4 +61,9 @@ export type ChatLike = {
 /** One turn in the console thread: a model message or a typed command. */
 export type ThreadItem =
   | { kind: 'chat'; id: `chat:${string}`; message: ChatMessageLike }
-  | { kind: 'command'; id: `cmd:${number}`; command: string; events: readonly ActivityEvent[] };
+  | {
+      kind: 'command';
+      id: `cmd:${number}`;
+      command: string;
+      result?: { detail: string; failed: boolean };
+    };

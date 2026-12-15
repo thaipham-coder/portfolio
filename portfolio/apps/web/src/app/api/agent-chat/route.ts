@@ -7,9 +7,10 @@ import {
   type UIMessage,
 } from 'ai';
 import { getModel } from '@/agent/model/provider';
-import { agentTools, SYSTEM_PROMPT } from '@/agent/model/tools';
+import { buildSystemPrompt } from '@/agent/model/system-prompt';
+import { agentTools } from '@/agent/model/tools';
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 interface AgentChatBody {
   messages?: unknown;
@@ -80,9 +81,12 @@ export async function POST(request: Request) {
   const result = streamText({
     model,
     tools: agentTools,
-    system: SYSTEM_PROMPT,
+    system: buildSystemPrompt(),
     messages,
     abortSignal: request.signal,
+    toolApproval: {
+      book_submit: { type: 'user-approval', reason: 'Gửi đặt lịch cần xác nhận' },
+    },
   });
 
   return createUIMessageStreamResponse({

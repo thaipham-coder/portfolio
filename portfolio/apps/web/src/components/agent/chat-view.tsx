@@ -19,7 +19,6 @@ import { followUpsFor } from './follow-ups';
 import { Mark, type MarkState } from './mark';
 import { Markdown } from './markdown';
 import { ReasoningLine } from './reasoning-line';
-import { TaskLine } from './task-line';
 import { ToolCard } from './tool-card';
 import { ToolLine } from './tool-line';
 import type { ChatMessageLike, ChatPartLike, ThreadItem } from './types';
@@ -150,14 +149,24 @@ function ChatTurn({
   );
 }
 
-/** A typed command and the activity it produced. */
+/** A typed command and its result. */
 function CommandTurn({ item }: { item: Extract<ThreadItem, { kind: 'command' }> }) {
   return (
     <div className="flex flex-col gap-1.5">
       <Badge variant="outline" className="w-fit font-mono">
         {item.command}
       </Badge>
-      <TaskLine events={item.events} />
+      {item.result ? (
+        <p
+          className={
+            item.result.failed
+              ? 'whitespace-pre-wrap text-destructive'
+              : 'whitespace-pre-wrap text-muted-foreground'
+          }
+        >
+          {item.result.detail}
+        </p>
+      ) : null}
     </div>
   );
 }

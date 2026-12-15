@@ -1,4 +1,4 @@
-import { toolPartEvent } from '@/agent/model/tool-activity';
+import { describeToolPart } from '@/agent/model/tool-parts';
 import { CodeBlock, CodeBlockContent } from '@thaipham-coder/ui/components/code-block';
 import { Item, ItemContent, ItemDescription, ItemTitle } from '@thaipham-coder/ui/components/item';
 import {
@@ -27,9 +27,18 @@ function Dot({ className }: { className: string }) {
   return <span className={cn('size-1.5 shrink-0 rounded-full', className)} />;
 }
 
+/** Dot colour for each tone `describeToolPart` can return. */
+const TONE_DOT = {
+  muted: 'bg-muted-foreground',
+  running: 'bg-primary',
+  success: 'bg-primary',
+  error: 'bg-destructive',
+} as const;
+
 /**
- * One tool part as a Trace row. Approval requests stay outside `Trace` as an
- * `Item` without Approve/Deny buttons: the AlertDialog is the only gate.
+ * One tool part as a Trace row, labelled from the AI SDK part state.
+ * Approval requests stay outside `Trace` as an `Item` without Approve/Deny
+ * buttons: the AlertDialog is the only gate.
  */
 export function ToolLine({ part, streaming }: { part: ChatPartLike; streaming: boolean }) {
   if (part.state === 'approval-requested') {
@@ -43,16 +52,15 @@ export function ToolLine({ part, streaming }: { part: ChatPartLike; streaming: b
     );
   }
 
-  const event = toolPartEvent(part);
+  const described = describeToolPart(part);
+  const dot = <Dot className={TONE_DOT[described.tone]} />;
 
   if (part.state === 'input-streaming' || part.state === 'input-available') {
     return (
       <Trace>
         <TraceLine status="running">
-          <TraceIcon>
-            <Dot className="bg-primary" />
-          </TraceIcon>
-          <TraceTitle>Đang chạy ...</TraceTitle>
+          <TraceIcon>{dot}</TraceIcon>
+          <TraceTitle>{described.label}</TraceTitle>
         </TraceLine>
       </Trace>
     );
@@ -64,10 +72,8 @@ export function ToolLine({ part, streaming }: { part: ChatPartLike; streaming: b
         <TraceCollapsible defaultOpen={streaming}>
           <TraceCollapsibleTrigger>
             <TraceLine>
-              <TraceIcon>
-                <Dot className="bg-primary" />
-              </TraceIcon>
-              <TraceTitle>{event.label}</TraceTitle>
+              <TraceIcon>{dot}</TraceIcon>
+              <TraceTitle>{described.label}</TraceTitle>
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
@@ -84,13 +90,11 @@ export function ToolLine({ part, streaming }: { part: ChatPartLike; streaming: b
     return (
       <Trace>
         <TraceLine status="error" className="flex-wrap">
-          <TraceIcon>
-            <Dot className="bg-destructive" />
-          </TraceIcon>
-          <TraceTitle>{event.label}</TraceTitle>
-          {part.errorText === undefined ? null : (
+          <TraceIcon>{dot}</TraceIcon>
+          <TraceTitle>{described.label}</TraceTitle>
+          {described.detail === undefined ? null : (
             <span className="block w-full min-w-0 overflow-x-auto font-mono text-xs whitespace-pre-wrap">
-              {part.errorText}
+              {described.detail}
             </span>
           )}
         </TraceLine>
@@ -98,15 +102,11 @@ export function ToolLine({ part, streaming }: { part: ChatPartLike; streaming: b
     );
   }
 
-  const failed = event.stage === 'error';
-
   return (
     <Trace>
-      <TraceLine status={failed ? 'error' : undefined}>
-        <TraceIcon>
-          <Dot className={failed ? 'bg-destructive' : 'bg-primary'} />
-        </TraceIcon>
-        <TraceTitle>{event.label}</TraceTitle>
+      <TraceLine status={described.tone === 'error' ? 'error' : undefined}>
+        <TraceIcon>{dot}</TraceIcon>
+        <TraceTitle>{described.label}</TraceTitle>
       </TraceLine>
     </Trace>
   );

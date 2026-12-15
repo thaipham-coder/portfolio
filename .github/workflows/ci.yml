@@ -30,3 +30,8 @@ jobs:
 
       - name: Lint, typecheck, test and build
         run: pnpm turbo run lint typecheck test build
+
+      - name: E2E (mock)
+        run: |
+          pnpm --filter web exec playwright install --with-deps chromium
+          pnpm --filter web test:e2e

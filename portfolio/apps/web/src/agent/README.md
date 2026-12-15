@@ -4,11 +4,11 @@ Cầu nối giữa trang web và agent: console gõ lệnh, bridge chạy hành 
 
 ## Console
 
-`AgentConsole` (`components/agent-console.tsx`) là bề mặt console duy nhất, render inline trong agent mode của shell (`components/app-shell.tsx`); phần hiển thị là các pattern AI Elements compose trong `components/agent/` (`ChatView`, `AgentPromptInput`, `Markdown`, `ToolLine`, `ReasoningLine`, `TaskLine`).
+`AgentConsole` (`components/agent-console.tsx`) là bề mặt console duy nhất, render inline trong agent mode của shell (`components/app-shell.tsx`); phần hiển thị là các pattern AI Elements compose trong `components/agent/` (`ChatView`, `AgentPromptInput`, `Markdown`, `ToolLine`, `ReasoningLine`).
 
 - Agent là một mode của shell, chuyển bằng `ModeSwitch`; console chỉ có một bề mặt inline.
 - Ô nhập (`AgentPromptInput`: `InputGroup` + `InputGroupTextarea` + `InputGroupButton`) nhận hai loại dòng: bắt đầu bằng `/` → chạy lệnh cục bộ qua parser; còn lại → gửi cho model qua `POST /api/agent-chat`. Enter gửi, Shift+Enter xuống dòng.
-- Một thread duy nhất (`ChatView`) trộn hội thoại model và lệnh gõ tay theo thứ tự xuất hiện: `MessageScroller` → `Message`/`Bubble` cho lượt người, `Markdown` (Streamdown) cho reply assistant, `Trace`/`CodeBlock` cho tool, reasoning và stage của lệnh, `Item` cho trạng thái xác nhận (Confirmation).
+- Một thread duy nhất (`ChatView`) trộn hội thoại model và lệnh gõ tay theo thứ tự xuất hiện: `MessageScroller` → `Message`/`Bubble` cho lượt người, `Markdown` (Streamdown) cho reply assistant, `Trace`/`CodeBlock` cho tool và reasoning, badge + dòng kết quả cho lệnh gõ tay, `Item` cho trạng thái xác nhận (Confirmation).
 - `/clear` xóa **cả thread**: `setThread([])` và `activeChat.setMessages([])`; chỉ xóa log sẽ để hội thoại model cũ quay lại.
 - `motion` (animation item qua `MESSAGE_ANIMATIONS` ở `src/lib/message-animations.ts`, tôn trọng `useReducedMotion`) và `streamdown` (markdown) là dependency của `apps/web`; `packages/ui/src/styles/globals.css` có `@source` tới `streamdown/dist/*.js` để Tailwind quét style của Streamdown.
 
@@ -30,7 +30,8 @@ AgentConsole (components/agent-console.tsx)
 - `/llms.txt` là nguồn nội dung dạng text cho agent.
 - `agent.ts` tạo `createAgent` một lần trong browser. Không chạm module scope: `createAgent` phải chạy sau khi mount, không chạy lúc import hay server render.
 - `policy.ts` là guardrail trung tâm. `agent.ts` dùng `classify`; WebMCP dùng `webmcpAllow` (chỉ allow).
-- Bước `confirm` mở `AlertDialog` qua `requestConfirmation` (`confirm.tsx`). Không có `ConfirmProvider` mount thì mặc định từ chối (`false`). `AlertDialog` vẫn là gate duy nhất: `Item` "Chờ xác nhận" trong thread chỉ hiển thị trạng thái, **không có nút Approve/Deny** (hai bề mặt duyệt song song là anti-goal). Hướng nâng cấp nếu bỏ `AlertDialog` cho path model: `addToolApprovalResponse` + `sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses`, bật `needsApproval` trên tool.
+- Bước `confirm` mở `AlertDialog` qua `requestConfirmation` (`confirm.tsx`). Không có `ConfirmProvider` mount thì mặc định từ chối (`false`). `AlertDialog` vẫn là gate duy nhất: `Item` "Chờ xác nhận" trong thread chỉ hiển thị trạng thái, **không có nút Approve/Deny** (hai bề mặt duyệt song song là anti-goal).
+- Approval native của AI SDK: `streamText` khai báo `toolApproval: { book_submit: { type: 'user-approval', reason: 'Gửi đặt lịch cần xác nhận' } }` (`app/api/agent-chat/route.ts`). Part `approval-requested` được `AgentConsoleProvider` theo dõi trong `messages` và mở **cùng** `AlertDialog`; câu trả lời đi lại bằng `addToolApprovalResponse({ id, approved, reason })` (`id` lấy từ `part.approval.id`, không phải `toolCallId`). Console **không chạy tool ở `onToolCall`**: call được giữ lại cho tới khi hết stream (không có approval) hoặc approval native được trả lời, nên approval native là gate **thứ nhất** và policy `confirm` là gate **thứ hai** — từ chối gate thứ hai vẫn chặn được hành động. `sendAutomaticallyWhen` gồm `lastAssistantMessageIsCompleteWithToolCalls` và `lastAssistantMessageIsCompleteWithApprovalResponses` (giữ lại sau approval đã duyệt cho tới khi tool báo output). Vì thế một lượt `book_submit` của model tốn **hai lượt model và hai lần xác nhận liên tiếp** (approval native + policy `confirm`), cùng một `AlertDialog`, không có bề mặt duyệt thứ hai.
 - Primitive chỉ đăng ký state + action, không tự dựng bề mặt thao tác bằng chuột: phần tử hiển thị là text/sr-only để giữ a11y (bề mặt chuột thật nằm ở UI của trang: nav, `ModeSwitch`, `ThemeSwitch`, footer). `SiteNavBridge` lo `onNavigate` (cuộn tới section / mở chi tiết tại chỗ) và mở link ngoài cho agent, không dùng router.
 
 ### Bảng lệnh
@@ -50,21 +51,12 @@ AgentConsole (components/agent-console.tsx)
 | `/help`, `/clear` | danh sách lệnh; `/clear` xóa cả thread (tin model + log lệnh) |
 - `resolveSlot` (`src/lib/resolve-slot.ts`) là nguồn duy nhất để khớp `HH:mm` với slot đã tải.
 
-## Activity
+## Hiển thị tool
 
-`activity.ts` là pipeline thuần cho timeline của một lượt lệnh; `TaskLine` (`components/agent/task-line.tsx`) render mỗi event thành một `TraceLine` trong `Trace`.
+Không còn state machine hoạt động: nhãn trong thread suy trực tiếp từ state của AI SDK part.
 
-| stage | nhãn |
-|---|---|
-| `collecting` | Đang lấy dữ liệu trang... |
-| `preparing` | Đang chuẩn bị nội dung |
-| `rendering` | Đang dựng giao diện |
-| `done` | Hoàn tất |
-| `error` | Có lỗi xảy ra |
-
-- `planForCommand`: `snapshot`/`query` → `collecting → done`; `act` → `preparing → rendering → done`; `help`/`clear`/`error` không có stage kế hoạch (chỉ một event `done`/`error` kèm chi tiết).
-- Tool call của model đi qua `toolPartEvent` (`model/tool-activity.ts`): `input-streaming` → `preparing`, `input-available` → `rendering`, `output-available` → `done`, `output-error` → `error`; các trạng thái approval hiện "Chờ xác nhận" / "Đã xác nhận" / "Đã từ chối".
-- `ToolLine` (`components/agent/tool-line.tsx`) map tool part sang `Trace`: `input-streaming`/`input-available` → "Đang chạy ...", `output-available` → `TraceCollapsible` + `CodeBlock` chứa output, `output-error` → lỗi kèm `errorText`; `approval-requested` là `Item` nằm **ngoài** `Trace` (không nút duyệt), `approval-responded`/`output-denied` là `TraceLine` với nhãn của `toolPartEvent`.
+- `describeToolPart` (`model/tool-parts.ts`) là hàm thuần map state gốc của tool part sang `{ label, tone, detail? }`: `input-streaming`/`input-available` → "Đang chạy ...", `output-available` → "Hoàn tất", `output-error` → "Có lỗi xảy ra" kèm `errorText`, các trạng thái approval → "Chờ xác nhận" / "Đã xác nhận" / "Đã từ chối", state lạ → "Đang xử lý".
+- `ToolLine` (`components/agent/tool-line.tsx`) render từng tool part thành `Trace` theo `describeToolPart`: `tone` quyết định màu dot (`running`/`success` → primary, `error` → destructive, `muted` → muted-foreground). `input-streaming`/`input-available` là `TraceLine` đang chạy; `output-available` là `TraceCollapsible` + `CodeBlock` chứa output; `output-error` là lỗi kèm detail. `approval-requested` là `Item` nằm **ngoài** `Trace` (không nút duyệt).
 - `ReasoningLine` (`components/agent/reasoning-line.tsx`) render part `reasoning` thành `TraceCollapsible`: mở khi đang stream, người dùng thu/mở lại được.
 
 ## Policy table
@@ -104,7 +96,7 @@ Provider: **OpenRouter** (`@openrouter/ai-sdk-provider`). Khi chưa set `OPENROU
 | `book_submit` | `/act book submit` (vẫn cần xác nhận) |
 
   `/help` và `/clear` chỉ là lệnh console, không có tool.
-- `POST /api/agent-chat` (`app/api/agent-chat/route.ts`) là nửa server: giữ key ở server và stream tool call về console qua `streamText` + `SYSTEM_PROMPT`.
+- `POST /api/agent-chat` (`app/api/agent-chat/route.ts`) là nửa server: giữ key ở server và stream tool call về console qua `streamText` + `buildSystemPrompt()` (system prompt dựng từ `src/agent/model/system-prompt.ts`, không còn hằng `SYSTEM_PROMPT` trong `model/tools.ts`). `maxDuration` của route là 60 giây (trước là 30): một lần submit có thể cần hai lượt model, approval native rồi policy.
 - Route chỉ chặn cross-origin bằng header `Origin` (request không có `Origin` vẫn được phép cho client không phải browser); endpoint **không có auth hay rate limit**. Trước khi bật provider (`OPENROUTER_API_KEY`), phải gate `/api/agent-chat` ở tầng deployment (WAF/proxy/edge auth) — nếu không, đây là proxy mở dùng key của chủ site.
 - Env (chỉ đọc server-side trong `model/provider.ts`): `AGENT_MODEL_PROVIDER` là model id của OpenRouter (ví dụ `openai/gpt-5-mini`), `OPENROUTER_API_KEY` là key trả tiền cho model. Thiếu một trong hai (`AGENT_MODEL_PROVIDER` hoặc `OPENROUTER_API_KEY`) → `getModel()` throw `Agent model chưa được cấu hình` và route trả 503.
 
