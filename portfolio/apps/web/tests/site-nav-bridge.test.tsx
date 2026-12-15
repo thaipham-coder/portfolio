@@ -2,50 +2,34 @@ import { cleanup, render } from '@testing-library/react';
 import { createAgent } from '@ui-sdk/react/agent';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SiteNavBridge } from '@/components/site-nav-bridge';
+import { SECTIONS } from '@/lib/sections';
 import { setMeetingUrl } from '@/lib/meeting-url';
-import { NAV_ITEMS, NOTION_PUBLIC_URL, SITE_NAV_REF } from '@/lib/navigation';
-
-const router = vi.hoisted(() => ({ push: vi.fn(), prefetch: vi.fn() }));
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => router,
-  usePathname: () => '/blog',
-}));
+import { NOTION_PUBLIC_URL, SITE_NAV_REF } from '@/lib/navigation';
 
 afterEach(() => {
   cleanup();
   setMeetingUrl(null);
-  router.push.mockClear();
-  router.prefetch.mockClear();
   vi.restoreAllMocks();
 });
 
 describe('SiteNavBridge', () => {
-  it('prefetches every static destination', () => {
-    render(<SiteNavBridge items={NAV_ITEMS} />);
-
-    expect(router.prefetch).toHaveBeenCalledTimes(NAV_ITEMS.length);
-    for (const item of NAV_ITEMS) {
-      expect(router.prefetch).toHaveBeenCalledWith(item.href);
-    }
-  });
-
-  it('pushes a route the agent navigates to', async () => {
+  it('navigates to a section instead of pushing a route', async () => {
+    const onNavigate = vi.fn();
     const agent = createAgent();
-    render(<SiteNavBridge items={NAV_ITEMS} />);
+    render(<SiteNavBridge sections={SECTIONS} activeSection="about" onNavigate={onNavigate} />);
 
     const result = await agent.act({
-      steps: [{ ref: SITE_NAV_REF, action: 'navigate', args: ['/blog'] }],
+      steps: [{ ref: SITE_NAV_REF, action: 'navigate', args: ['book'] }],
     });
 
     expect(result.ok).toBe(true);
-    expect(router.push).toHaveBeenCalledWith('/blog');
+    expect(onNavigate).toHaveBeenCalledWith('book', undefined);
   });
 
   it('opens an external link in a new tab', async () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     const agent = createAgent();
-    render(<SiteNavBridge items={NAV_ITEMS} />);
+    render(<SiteNavBridge sections={SECTIONS} activeSection="about" onNavigate={vi.fn()} />);
 
     const result = await agent.act({
       steps: [{ ref: SITE_NAV_REF, action: 'openExternal', args: ['notion'] }],
@@ -60,7 +44,7 @@ describe('SiteNavBridge', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     const agent = createAgent();
     setMeetingUrl(meetingUrl);
-    render(<SiteNavBridge items={NAV_ITEMS} />);
+    render(<SiteNavBridge sections={SECTIONS} activeSection="about" onNavigate={vi.fn()} />);
 
     const result = await agent.act({
       steps: [{ ref: SITE_NAV_REF, action: 'openExternal', args: ['meeting'] }],
@@ -74,10 +58,9 @@ describe('SiteNavBridge', () => {
     const agent = createAgent();
 
     const result = await agent.act({
-      steps: [{ ref: SITE_NAV_REF, action: 'navigate', args: ['/blog'] }],
+      steps: [{ ref: SITE_NAV_REF, action: 'navigate', args: ['blog'] }],
     });
 
     expect(result.ok).toBe(false);
-    expect(router.push).not.toHaveBeenCalled();
   });
 });

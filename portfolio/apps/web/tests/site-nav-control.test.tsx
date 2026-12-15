@@ -2,7 +2,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { createAgent } from '@ui-sdk/react/agent';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SiteNavControl } from '@/agent/primitives/site-nav-control';
-import { NAV_ITEMS, REPO_URL, SITE_NAV_REF } from '@/lib/navigation';
+import { SECTIONS } from '@/lib/sections';
+import { REPO_URL, SITE_NAV_REF } from '@/lib/navigation';
 
 afterEach(cleanup);
 
@@ -11,8 +12,8 @@ function renderControl(meetingUrl?: string | null) {
   const onOpenExternal = vi.fn();
   render(
     <SiteNavControl
-      href="/"
-      items={NAV_ITEMS}
+      sections={SECTIONS}
+      activeSection="about"
       meetingUrl={meetingUrl}
       onNavigate={onNavigate}
       onOpenExternal={onOpenExternal}
@@ -33,24 +34,48 @@ describe('SiteNavControl', () => {
     expect(surface?.actions).toEqual(expect.arrayContaining(['navigate', 'openExternal']));
   });
 
-  it('navigates to a valid route through the agent', async () => {
+  it('navigates to a valid section through the agent', async () => {
     const agent = createAgent();
     const { onNavigate } = renderControl();
 
     const result = await agent.act({
-      steps: [{ ref: SITE_NAV_REF, action: 'navigate', args: ['/blog'] }],
+      steps: [{ ref: SITE_NAV_REF, action: 'navigate', args: ['blog'] }],
     });
 
     expect(result.ok).toBe(true);
-    expect(onNavigate).toHaveBeenCalledWith('/blog');
+    expect(onNavigate).toHaveBeenCalledWith('blog', undefined);
   });
 
-  it('refuses to navigate to an external URL', async () => {
+  it('navigates to a section detail through the agent', async () => {
+    const agent = createAgent();
+    const { onNavigate } = renderControl();
+
+    const result = await agent.act({
+      steps: [{ ref: SITE_NAV_REF, action: 'navigate', args: ['blog', 'post:hello-world'] }],
+    });
+
+    expect(result.ok).toBe(true);
+    expect(onNavigate).toHaveBeenCalledWith('blog', 'post:hello-world');
+  });
+
+  it('refuses to navigate to an invalid section', async () => {
     const agent = createAgent();
     const { onNavigate } = renderControl();
 
     const result = await agent.act({
       steps: [{ ref: SITE_NAV_REF, action: 'navigate', args: ['https://evil.com'] }],
+    });
+
+    expect(result.ok).toBe(false);
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it('refuses an invalid detail key', async () => {
+    const agent = createAgent();
+    const { onNavigate } = renderControl();
+
+    const result = await agent.act({
+      steps: [{ ref: SITE_NAV_REF, action: 'navigate', args: ['blog', 'post:../etc'] }],
     });
 
     expect(result.ok).toBe(false);

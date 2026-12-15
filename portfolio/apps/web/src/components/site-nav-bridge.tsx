@@ -1,39 +1,35 @@
 'use client';
 
-import { useEffect, useSyncExternalStore } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useSyncExternalStore } from 'react';
 import { SiteNavControl } from '@/agent/primitives/site-nav-control';
 import { getMeetingUrl, subscribeMeetingUrl } from '@/lib/meeting-url';
-import type { NavItem } from '@/lib/navigation';
+import type { SectionEntry } from '@/lib/sections';
 
 const getServerMeetingUrl = () => null;
 
+export interface SiteNavBridgeProps {
+  sections: readonly SectionEntry[];
+  activeSection: string;
+  onNavigate: (section: string, detail?: string) => void;
+}
+
 /**
- * Connects the `site-nav` primitive to the App Router: prefetches every
- * static destination once mounted, pushes validated routes, and opens
- * external links in a new tab.
+ * Connects the `site-nav` primitive to the shell: forwards section navigation,
+ * opens external links in a new tab, and exposes the booked meeting link.
  */
-export function SiteNavBridge({ items }: { items: readonly NavItem[] }) {
-  const router = useRouter();
-  const pathname = usePathname();
+export function SiteNavBridge({ sections, activeSection, onNavigate }: SiteNavBridgeProps) {
   const meetingUrl = useSyncExternalStore(
     subscribeMeetingUrl,
     getMeetingUrl,
     getServerMeetingUrl,
   );
 
-  useEffect(() => {
-    for (const item of items) {
-      router.prefetch(item.href);
-    }
-  }, [items, router]);
-
   return (
     <SiteNavControl
-      href={pathname}
-      items={items}
+      sections={sections}
+      activeSection={activeSection}
       meetingUrl={meetingUrl}
-      onNavigate={(href) => router.push(href)}
+      onNavigate={onNavigate}
       onOpenExternal={(url) => window.open(url, '_blank', 'noopener,noreferrer')}
     />
   );
