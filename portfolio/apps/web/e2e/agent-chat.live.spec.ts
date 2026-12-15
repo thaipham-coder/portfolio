@@ -113,7 +113,7 @@ test('2. a tool call runs on the client and its output renders in the Trace row'
   await expect(thread.locator('[data-slot="code-block-content"]').first()).toContainText(/\S/);
 });
 
-test('3. booking submit is confirmed twice: native approval and the policy gate', async ({
+test('3. booking submit asks twice and sends nothing before the second approval', async ({
   page,
 }) => {
   // A deterministic availability window: bookable slots every half hour,
@@ -143,9 +143,12 @@ test('3. booking submit is confirmed twice: native approval and the policy gate'
     });
   });
 
-  // Never create a real booking: the approved submit presses the form.
-  await page.route('**/api/book', (route) =>
-    route.fulfill({
+  // Never create a real booking: the approved submit presses the form, and
+  // the request it makes is counted instead.
+  let bookings = 0;
+  await page.route('**/api/book', (route) => {
+    bookings += 1;
+    return route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
@@ -156,13 +159,13 @@ test('3. booking submit is confirmed twice: native approval and the policy gate'
         },
         ics: 'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n',
       }),
-    }),
-  );
+    });
+  });
 
   await openConsole(page);
   await sendPrompt(
     page,
-    "Đặt lịch giúp mình hôm nay: dùng tool book để chọn giờ 19:00, tên 'Kiểm thử', email test@example.com, rồi gọi book_submit để gửi. Mình xác nhận gửi luôn.",
+    "Đặt lịch giúp mình hôm nay: dùng tool book để chọn giờ 19:00, tên 'Kiểm thử', email test@example.com, rồi gọi book_submit để gửi. Điền đủ giờ, tên và email trước khi gọi book_submit: thiếu email thì form không gửi được. Mình xác nhận gửi luôn.",
   );
 
   // The page controls only reach the agent when the content is not hidden
@@ -172,16 +175,21 @@ test('3. booking submit is confirmed twice: native approval and the policy gate'
   const dialog = page.getByRole('alertdialog');
   const approve = dialog.getByRole('button', { name: 'Cho phép' });
 
-  // The model path asks twice - once for the native tool approval, once for
-  // the page policy gate - and both asks share the one AlertDialog. The second
-  // ask may queue before the first one closes, so the count is proven by
-  // approving: the dialog must survive the first approval and close on the
-  // second. One approval would mean a gate was bypassed.
+  // The model path asks twice: the native tool approval first, then the page
+  // policy gate on the run the approval unlocked. Both asks share the one
+  // AlertDialog. Nothing may be booked while either ask is open: approving
+  // the first ask must not send the booking before the second one.
   await expect(dialog).toBeVisible({ timeout: MODEL_TIMEOUT });
+  expect(bookings).toBe(0);
   await approve.click();
+
   await expect(dialog).toBeVisible({ timeout: MODEL_TIMEOUT });
+  // The gate-distinguishing assertion: in the inverted order the booking is
+  // already on the wire while this second dialog is open.
+  expect(bookings).toBe(0);
   await approve.click();
   await expect(dialog).toBeHidden();
+  await expect.poll(() => bookings, { timeout: MODEL_TIMEOUT }).toBeGreaterThan(0);
 
   // Back to the console: after the model wraps up the dialog is still closed,
   // so the flow asked exactly twice, never a third time.

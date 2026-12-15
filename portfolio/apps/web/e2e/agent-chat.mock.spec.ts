@@ -151,9 +151,7 @@ test('2. a tool part with output renders a Trace row with its output', async ({ 
   await expect(page.locator('[data-slot="code-block-content"]')).toContainText('"components"');
 });
 
-test('3. approval opens the native dialog, then the policy dialog, exactly twice', async ({
-  page,
-}) => {
+test('3. approval asks the native gate first, then the policy gate', async ({ page }) => {
   // One bookable slot, so the booking submit control is enabled. The date
   // comes from the request, so the slot is always "today at 19:00".
   await page.route('**/api/availability*', (route) => {
@@ -196,8 +194,9 @@ test('3. approval opens the native dialog, then the policy dialog, exactly twice
     }
     if (requests === 2) {
       // The model asks to submit the booking; the server requires approval.
-      // `providerExecuted` keeps the console from running the call before the
-      // person has approved it.
+      // This is the shape production emits: no `providerExecuted` flag on an
+      // approval-gated client tool. The console must not run it before the
+      // native approval has been answered.
       return fulfillStream(route, [
         { type: 'start' },
         { type: 'start-step' },
@@ -206,29 +205,12 @@ test('3. approval opens the native dialog, then the policy dialog, exactly twice
           toolCallId: 'call-approval',
           toolName: 'book_submit',
           input: {},
-          providerExecuted: true,
         },
         {
           type: 'tool-approval-request',
           approvalId: 'approval-1',
           toolCallId: 'call-approval',
           reason: 'Gửi đặt lịch cần xác nhận',
-        },
-        { type: 'finish-step' },
-        { type: 'finish', finishReason: 'tool-calls' },
-      ]);
-    }
-    if (requests === 3) {
-      // The approved call is replayed; the client runs it and the page policy
-      // asks a second time before the booking is submitted.
-      return fulfillStream(route, [
-        { type: 'start' },
-        { type: 'start-step' },
-        {
-          type: 'tool-input-available',
-          toolCallId: 'call-replay',
-          toolName: 'book_submit',
-          input: {},
         },
         { type: 'finish-step' },
         { type: 'finish', finishReason: 'tool-calls' },
@@ -246,15 +228,20 @@ test('3. approval opens the native dialog, then the policy dialog, exactly twice
   releaseFirst();
 
   const dialog = page.getByRole('alertdialog');
-  // First opening: the native approval requested by the server.
+  // First opening: the native approval requested by the server, before the
+  // console has run the tool.
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('Xác nhận đặt lịch')).toBeVisible();
   await expect.poll(() => dialogOpens(page)).toBe(1);
+  expect(requests).toBe(2);
   await dialog.getByRole('button', { name: 'Cho phép' }).click();
 
-  // Second opening: the policy gate on the replayed tool call.
+  // Second opening: the policy gate on the run the native approval unlocked.
+  // No chat request was sent in between, so the native gate really was
+  // answered first and the policy gate really is the second one.
   await expect.poll(() => dialogOpens(page)).toBe(2);
   await expect(dialog).toBeVisible();
+  expect(requests).toBe(2);
   await dialog.getByRole('button', { name: 'Cho phép' }).click();
   await expect(dialog).toBeHidden();
 
@@ -263,7 +250,7 @@ test('3. approval opens the native dialog, then the policy dialog, exactly twice
   const submitTurn = page.locator('[data-message-id^="cmd:"]').filter({ hasText: 'book_submit' });
   await expect(submitTurn).toContainText('"ok": true');
   expect(await dialogOpens(page)).toBe(2);
-  expect(requests).toBe(4);
+  expect(requests).toBe(3);
 
   // The dialog is the only approval surface: the thread has no Approve/Deny.
   const thread = page.getByLabel('Hội thoại');
