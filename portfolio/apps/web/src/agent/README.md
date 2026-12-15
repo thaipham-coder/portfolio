@@ -4,11 +4,11 @@ Cầu nối giữa trang web và agent: console gõ lệnh, bridge chạy hành 
 
 ## Console
 
-`AgentConsole` (`components/agent-console.tsx`) là bề mặt console duy nhất, render inline trong agent mode của shell (`components/app-shell.tsx`); phần hiển thị là các pattern AI Elements compose trong `components/agent/` (`ChatView`, `AgentPromptInput`, `Markdown`, `ToolLine`, `ReasoningLine`, `TaskLine`).
+`AgentConsole` (`components/agent-console.tsx`) là bề mặt console duy nhất, render inline trong agent mode của shell (`components/app-shell.tsx`); phần hiển thị là các pattern AI Elements compose trong `components/agent/` (`ChatView`, `AgentPromptInput`, `Markdown`, `ToolLine`, `ReasoningLine`).
 
 - Agent là một mode của shell, chuyển bằng `ModeSwitch`; console chỉ có một bề mặt inline.
 - Ô nhập (`AgentPromptInput`: `InputGroup` + `InputGroupTextarea` + `InputGroupButton`) nhận hai loại dòng: bắt đầu bằng `/` → chạy lệnh cục bộ qua parser; còn lại → gửi cho model qua `POST /api/agent-chat`. Enter gửi, Shift+Enter xuống dòng.
-- Một thread duy nhất (`ChatView`) trộn hội thoại model và lệnh gõ tay theo thứ tự xuất hiện: `MessageScroller` → `Message`/`Bubble` cho lượt người, `Markdown` (Streamdown) cho reply assistant, `Trace`/`CodeBlock` cho tool, reasoning và stage của lệnh, `Item` cho trạng thái xác nhận (Confirmation).
+- Một thread duy nhất (`ChatView`) trộn hội thoại model và lệnh gõ tay theo thứ tự xuất hiện: `MessageScroller` → `Message`/`Bubble` cho lượt người, `Markdown` (Streamdown) cho reply assistant, `Trace`/`CodeBlock` cho tool và reasoning, badge + dòng kết quả cho lệnh gõ tay, `Item` cho trạng thái xác nhận (Confirmation).
 - `/clear` xóa **cả thread**: `setThread([])` và `activeChat.setMessages([])`; chỉ xóa log sẽ để hội thoại model cũ quay lại.
 - `motion` (animation item qua `MESSAGE_ANIMATIONS` ở `src/lib/message-animations.ts`, tôn trọng `useReducedMotion`) và `streamdown` (markdown) là dependency của `apps/web`; `packages/ui/src/styles/globals.css` có `@source` tới `streamdown/dist/*.js` để Tailwind quét style của Streamdown.
 
@@ -50,21 +50,12 @@ AgentConsole (components/agent-console.tsx)
 | `/help`, `/clear` | danh sách lệnh; `/clear` xóa cả thread (tin model + log lệnh) |
 - `resolveSlot` (`src/lib/resolve-slot.ts`) là nguồn duy nhất để khớp `HH:mm` với slot đã tải.
 
-## Activity
+## Hiển thị tool
 
-`activity.ts` là pipeline thuần cho timeline của một lượt lệnh; `TaskLine` (`components/agent/task-line.tsx`) render mỗi event thành một `TraceLine` trong `Trace`.
+Không còn state machine hoạt động: nhãn trong thread suy trực tiếp từ state của AI SDK part.
 
-| stage | nhãn |
-|---|---|
-| `collecting` | Đang lấy dữ liệu trang... |
-| `preparing` | Đang chuẩn bị nội dung |
-| `rendering` | Đang dựng giao diện |
-| `done` | Hoàn tất |
-| `error` | Có lỗi xảy ra |
-
-- `planForCommand`: `snapshot`/`query` → `collecting → done`; `act` → `preparing → rendering → done`; `help`/`clear`/`error` không có stage kế hoạch (chỉ một event `done`/`error` kèm chi tiết).
-- Tool call của model đi qua `toolPartEvent` (`model/tool-activity.ts`): `input-streaming` → `preparing`, `input-available` → `rendering`, `output-available` → `done`, `output-error` → `error`; các trạng thái approval hiện "Chờ xác nhận" / "Đã xác nhận" / "Đã từ chối".
-- `ToolLine` (`components/agent/tool-line.tsx`) map tool part sang `Trace`: `input-streaming`/`input-available` → "Đang chạy ...", `output-available` → `TraceCollapsible` + `CodeBlock` chứa output, `output-error` → lỗi kèm `errorText`; `approval-requested` là `Item` nằm **ngoài** `Trace` (không nút duyệt), `approval-responded`/`output-denied` là `TraceLine` với nhãn của `toolPartEvent`.
+- `describeToolPart` (`model/tool-parts.ts`) là hàm thuần map state gốc của tool part sang `{ label, tone, detail? }`: `input-streaming`/`input-available` → "Đang chạy ...", `output-available` → "Hoàn tất", `output-error` → "Có lỗi xảy ra" kèm `errorText`, các trạng thái approval → "Chờ xác nhận" / "Đã xác nhận" / "Đã từ chối", state lạ → "Đang xử lý".
+- `ToolLine` (`components/agent/tool-line.tsx`) render từng tool part thành `Trace` theo `describeToolPart`: `tone` quyết định màu dot (`running`/`success` → primary, `error` → destructive, `muted` → muted-foreground). `input-streaming`/`input-available` là `TraceLine` đang chạy; `output-available` là `TraceCollapsible` + `CodeBlock` chứa output; `output-error` là lỗi kèm detail. `approval-requested` là `Item` nằm **ngoài** `Trace` (không nút duyệt).
 - `ReasoningLine` (`components/agent/reasoning-line.tsx`) render part `reasoning` thành `TraceCollapsible`: mở khi đang stream, người dùng thu/mở lại được.
 
 ## Policy table
