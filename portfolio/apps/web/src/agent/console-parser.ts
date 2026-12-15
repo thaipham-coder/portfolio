@@ -1,10 +1,6 @@
 import type { AgentStep } from '@ui-sdk/core/agent';
-import {
-  SITE_NAV_REF,
-  isExternalName,
-  isRouteHref,
-  resolveDestination,
-} from '@/lib/navigation';
+import { SITE_NAV_REF, isExternalName, resolveSection } from '@/lib/navigation';
+import { isSectionId, makeDetailKey } from '@/lib/sections';
 
 /**
  * A line typed into the agent console, parsed but not run.
@@ -113,24 +109,25 @@ function parseAct(input: string, words: string[]): ConsoleCommand {
 function parseGo(words: string[]): ConsoleCommand {
   const [first, second, ...rest] = words;
   if (!first) {
-    return fail('Thiếu đích. Cú pháp: /go home|experience|blog|book|how-it-works');
+    return fail('Thiếu đích. Cú pháp: /go about|experience|projects|blog|book|how-it-works|post <slug>|project <slug>');
   }
   if (rest.length > 0) return fail(`/go ${first} không nhận thêm tham số`);
 
-  let href: string | null;
   if (first === 'post' || first === 'project') {
     if (!second) return fail(`Thiếu slug. Cú pháp: /go ${first} <slug>`);
-    href = first === 'post' ? `/blog/${second}` : `/projects/${second}`;
-  } else {
-    if (second !== undefined) return fail(`/go ${first} không nhận thêm tham số`);
-    href = resolveDestination(first);
+    const detail = makeDetailKey(first, second);
+    if (detail === null) return fail(`Slug không hợp lệ: ${second}`);
+    return act({
+      ref: SITE_NAV_REF,
+      action: 'navigate',
+      args: [first === 'post' ? 'blog' : 'projects', detail],
+    });
   }
 
-  if (href === null || !isRouteHref(href)) {
-    return fail(`Đích không hợp lệ: ${second ?? first}`);
-  }
-
-  return act({ ref: SITE_NAV_REF, action: 'navigate', args: [href] });
+  if (second !== undefined) return fail(`/go ${first} không nhận thêm tham số`);
+  const section = resolveSection(first);
+  if (section === null || !isSectionId(section)) return fail(`Đích không hợp lệ: ${first}`);
+  return act({ ref: SITE_NAV_REF, action: 'navigate', args: [section] });
 }
 
 function parseOpen(words: string[]): ConsoleCommand {

@@ -27,6 +27,7 @@ AgentConsole (components/agent-console.tsx)
 ```
 
 - `console-parser.ts` thuần (không DOM, không React): lệnh sai trả `{ kind: "error" }` thay vì throw. Lệnh hỗ trợ: `/snapshot`, `/query <text>`, `/go ...`, `/open ...`, `/act theme|filter|book ...`, `/help`, `/clear`. Bảng lệnh đầy đủ in ra bằng `/help`.
+- `/llms.txt` là nguồn nội dung dạng text cho agent.
 - `agent.ts` tạo `createAgent` một lần trong browser. Không chạm module scope: `createAgent` phải chạy sau khi mount, không chạy lúc import hay server render.
 - `policy.ts` là guardrail trung tâm. `agent.ts` dùng `classify`; WebMCP dùng `webmcpAllow` (chỉ allow).
 - Bước `confirm` mở `AlertDialog` qua `requestConfirmation` (`confirm.tsx`). Không có `ConfirmProvider` mount thì mặc định từ chối (`false`). `AlertDialog` vẫn là gate duy nhất: `Item` "Chờ xác nhận" trong thread chỉ hiển thị trạng thái, **không có nút Approve/Deny** (hai bề mặt duyệt song song là anti-goal). Hướng nâng cấp nếu bỏ `AlertDialog` cho path model: `addToolApprovalResponse` + `sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses`, bật `needsApproval` trên tool.
@@ -36,9 +37,9 @@ AgentConsole (components/agent-console.tsx)
 
 | Lệnh | Tác dụng |
 |---|---|
-| `/go home\|experience\|blog\|book\|how-it-works` | mở trang tĩnh (alias tiếng Việt: `trang-chu`, `kinh-nghiem`, `dat-lich`, `huong-dan`) |
-| `/go post <slug>` | mở `/blog/<slug>` |
-| `/go project <slug>` | mở `/projects/<slug>` |
+| `/go about\|experience\|projects\|blog\|book\|how-it-works` | cuộn tới section (alias tiếng Việt: `trang-chu`, `kinh-nghiem`, `du-an`, `bai-viet`, `dat-lich`, `huong-dan`) |
+| `/go post <slug>` | mở chi tiết bài viết (`blog` + `post:<slug>`) |
+| `/go project <slug>` | mở chi tiết dự án (`projects` + `project:<slug>`) |
 | `/open github\|notion\|meeting` | mở liên kết ngoài ở tab mới; `meeting` là link cuộc họp của lần đặt lịch gần nhất (chỉ khi đã đặt) |
 | `/act theme light\|dark\|system` | đổi giao diện |
 | `/act filter <tag>` | lọc dự án |
@@ -95,7 +96,7 @@ Provider: **OpenRouter** (`@openrouter/ai-sdk-provider`). Khi chưa set `OPENROU
 |---|---|
 | `snapshot` | `/snapshot` |
 | `query { text }` | `/query <text>` |
-| `go { destination }` | `/go <destination>` |
+| `go { destination }` | `/go <section>` hoặc `/go post\|project <slug>` |
 | `open { name }` | `/open <name>` |
 | `theme { value }` | `/act theme <value>` |
 | `filter { tag }` | `/act filter <tag>` |

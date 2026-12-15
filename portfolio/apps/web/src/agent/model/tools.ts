@@ -62,9 +62,9 @@ export const agentTools = {
   }),
   go: tool({
     description:
-      'Mở một trang trong site. destination là home, experience, blog, book, how-it-works, hoặc "post <slug>" / "project <slug>".',
+      'Cuộn view Trang tới một section: about, experience, projects, blog, book, how-it-works; hoặc "post <slug>" / "project <slug>" để mở chi tiết.',
     inputSchema: z.object({
-      destination: z.string().describe('Đích cần mở, ví dụ blog hoặc post my-slug'),
+      destination: z.string().describe('Section hoặc "post <slug>" / "project <slug>"'),
     }),
   }),
   open: tool({
@@ -108,7 +108,7 @@ export const SYSTEM_PROMPT = `Bạn là trợ lý điều khiển portfolio củ
 Mỗi tool tương ứng một lệnh console và thao tác trực tiếp lên trang:
 - snapshot: xem component và trạng thái hiện tại.
 - query: tìm component theo từ khóa.
-- go: mở trang trong site (home, experience, blog, book, how-it-works, post <slug>, project <slug>).
+- go: cuộn tới section (about, experience, projects, blog, book, how-it-works) hoặc mở chi tiết bài/dự án (post <slug>, project <slug>).
 - open: mở liên kết ngoài (github, notion, meeting).
 - theme: đổi giao diện light, dark hoặc system.
 - filter: lọc dự án theo tag.

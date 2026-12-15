@@ -33,27 +33,31 @@ describe('parseConsoleCommand', () => {
     ['/act book submit', { kind: 'act', steps: [{ ref: 'booking-submit', action: 'submit' }] }],
     [
       '/go blog',
-      { kind: 'act', steps: [{ ref: 'Dieu huong trang', action: 'navigate', args: ['/blog'] }] },
+      { kind: 'act', steps: [{ ref: 'Dieu huong trang', action: 'navigate', args: ['blog'] }] },
     ],
     [
       '/go kinh-nghiem',
       {
         kind: 'act',
-        steps: [{ ref: 'Dieu huong trang', action: 'navigate', args: ['/experience'] }],
+        steps: [{ ref: 'Dieu huong trang', action: 'navigate', args: ['experience'] }],
       },
+    ],
+    [
+      '/go home',
+      { kind: 'act', steps: [{ ref: 'Dieu huong trang', action: 'navigate', args: ['about'] }] },
     ],
     [
       '/go post hello-world',
       {
         kind: 'act',
-        steps: [{ ref: 'Dieu huong trang', action: 'navigate', args: ['/blog/hello-world'] }],
+        steps: [{ ref: 'Dieu huong trang', action: 'navigate', args: ['blog', 'post:hello-world'] }],
       },
     ],
     [
       '/go project my-app',
       {
         kind: 'act',
-        steps: [{ ref: 'Dieu huong trang', action: 'navigate', args: ['/projects/my-app'] }],
+        steps: [{ ref: 'Dieu huong trang', action: 'navigate', args: ['projects', 'project:my-app'] }],
       },
     ],
     [
@@ -90,6 +94,7 @@ describe('parseConsoleCommand', () => {
     expect(parseConsoleCommand('/act book reset now').kind).toBe('error');
     expect(parseConsoleCommand('/go').kind).toBe('error');
     expect(parseConsoleCommand('/go unknown').kind).toBe('error');
+    expect(parseConsoleCommand('/go post').kind).toBe('error');
     expect(parseConsoleCommand('/go post ../etc').kind).toBe('error');
     expect(parseConsoleCommand('/go blog extra').kind).toBe('error');
     expect(parseConsoleCommand('/open evil').kind).toBe('error');
