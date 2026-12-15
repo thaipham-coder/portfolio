@@ -296,6 +296,7 @@ export function AgentConsoleProvider({
     messages: realChat.messages,
     sendMessage: realChat.sendMessage,
     addToolOutput: realChat.addToolOutput,
+    addToolApprovalResponse: realChat.addToolApprovalResponse,
     status: realChat.status,
     // `useChat` types `setMessages` with mutable UIMessage parts; the console
     // only ever resets or restores whole snapshots.
