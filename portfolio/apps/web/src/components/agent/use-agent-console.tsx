@@ -10,11 +10,18 @@ import {
   type ReactNode,
 } from 'react';
 import { useChat } from '@ai-sdk/react';
-import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from 'ai';
+import {
+  DefaultChatTransport,
+  lastAssistantMessageIsCompleteWithApprovalResponses,
+  lastAssistantMessageIsCompleteWithToolCalls,
+  type UIMessage,
+} from 'ai';
 import { getAgent } from '@/agent/agent';
+import { requestConfirmation } from '@/agent/confirm';
 import { parseConsoleCommand, type ConsoleCommand } from '@/agent/console-parser';
 import { highlightAgentTarget } from '@/agent/highlight';
 import { toConsoleCommand } from '@/agent/model/tools';
+import { CONFIRM } from '@/agent/primitives/booking-submit-control';
 import type { AgentLike, ChatLike, ChatMessageLike, ThreadItem } from './types';
 
 /** One tool call the model asked the client to run. */
@@ -201,6 +208,8 @@ export function AgentConsoleProvider({
   const nextEntryId = useRef(0);
   const addToolOutput = useRef<ChatLike['addToolOutput']>(() => {});
   const setChatMessages = useRef<ChatLike['setMessages']>(() => {});
+  const addToolApprovalResponse = useRef<ChatLike['addToolApprovalResponse']>(() => {});
+  const approvalHandled = useRef<Set<string>>(new Set());
 
   /**
    * Runs one parsed command (typed or from a tool call), recording it in the
@@ -286,7 +295,9 @@ export function AgentConsoleProvider({
         addToolOutput: addToolOutput.current,
       });
     },
-    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
+    sendAutomaticallyWhen: ({ messages }) =>
+      lastAssistantMessageIsCompleteWithToolCalls({ messages }) ||
+      lastAssistantMessageIsCompleteWithApprovalResponses({ messages }),
   });
 
   const activeChat: ChatLike = chat ?? {
@@ -308,7 +319,37 @@ export function AgentConsoleProvider({
   useEffect(() => {
     addToolOutput.current = (options) => activeChat.addToolOutput(options);
     setChatMessages.current = (nextMessages) => activeChat.setMessages(nextMessages);
+    addToolApprovalResponse.current = (options) =>
+      activeChat.addToolApprovalResponse(options);
   });
+
+  // Native tool approvals: the model pauses on an `approval-requested` part,
+  // the console asks through the same AlertDialog as the policy gate, and the
+  // answer goes back with `addToolApprovalResponse`. An id is marked handled
+  // before awaiting the dialog, so re-renders never open it twice. Automatic
+  // approvals are settled by the SDK and need no person.
+  useEffect(() => {
+    for (const message of messages) {
+      for (const part of message.parts) {
+        if (part.state !== 'approval-requested') continue;
+        const id = part.approval?.id;
+        if (!id || part.approval?.isAutomatic === true) continue;
+        if (approvalHandled.current.has(id)) continue;
+        approvalHandled.current.add(id);
+        void requestConfirmation({
+          component: 'booking-submit',
+          action: 'submit',
+          confirm: CONFIRM,
+        }).then((approved) => {
+          void addToolApprovalResponse.current({
+            id,
+            approved,
+            reason: approved ? undefined : 'Người dùng từ chối',
+          });
+        });
+      }
+    }
+  }, [messages]);
 
   const stop = () => activeChat.stop?.();
 
