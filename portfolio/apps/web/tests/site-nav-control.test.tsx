@@ -7,7 +7,10 @@ import { REPO_URL, SITE_NAV_REF } from '@/lib/navigation';
 
 afterEach(cleanup);
 
-function renderControl(meetingUrl?: string | null) {
+function renderControl(
+  meetingUrl?: string | null,
+  detailExists?: (detail: string) => boolean,
+) {
   const onNavigate = vi.fn();
   const onOpenExternal = vi.fn();
   render(
@@ -17,6 +20,7 @@ function renderControl(meetingUrl?: string | null) {
       meetingUrl={meetingUrl}
       onNavigate={onNavigate}
       onOpenExternal={onOpenExternal}
+      detailExists={detailExists}
     />,
   );
   return { onNavigate, onOpenExternal };
@@ -56,6 +60,18 @@ describe('SiteNavControl', () => {
 
     expect(result.ok).toBe(true);
     expect(onNavigate).toHaveBeenCalledWith('blog', 'post:hello-world');
+  });
+
+  it('refuses a detail that detailExists rejects', async () => {
+    const agent = createAgent();
+    const { onNavigate } = renderControl(undefined, () => false);
+
+    const result = await agent.act({
+      steps: [{ ref: SITE_NAV_REF, action: 'navigate', args: ['blog', 'post:deleted-post'] }],
+    });
+
+    expect(result.ok).toBe(false);
+    expect(onNavigate).not.toHaveBeenCalled();
   });
 
   it('refuses to navigate to an invalid section', async () => {

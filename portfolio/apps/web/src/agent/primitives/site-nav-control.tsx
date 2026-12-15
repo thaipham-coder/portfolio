@@ -11,6 +11,8 @@ interface SiteNavOptions {
   meetingUrl?: string | null;
   onNavigate?: (section: string, detail?: string) => void;
   onOpenExternal?: (url: string) => void;
+  /** Whether a parsed detail key names content the page actually has. */
+  detailExists?: (detail: string) => boolean;
 }
 
 /**
@@ -27,6 +29,7 @@ const siteNavPrimitive = definePrimitive({
     meetingUrl: 'value',
     onNavigate: 'callback',
     onOpenExternal: 'callback',
+    detailExists: 'callback',
   },
   state: (options: SiteNavOptions) => ({
     activeSection: options.activeSection ?? '',
@@ -43,8 +46,15 @@ const siteNavPrimitive = definePrimitive({
       if (!isSectionId(section)) {
         throw new Error(`Invalid section: ${section}`);
       }
-      if (detail !== undefined && parseDetailKey(detail) === null) {
-        throw new Error(`Invalid detail key: ${detail}`);
+      if (detail !== undefined) {
+        const parsed = parseDetailKey(detail);
+        if (parsed === null) {
+          throw new Error(`Invalid detail key: ${detail}`);
+        }
+        const detailExists = context.options().detailExists;
+        if (detailExists !== undefined && !detailExists(parsed)) {
+          throw new Error(`Unknown detail: ${detail}`);
+        }
       }
       context.options().onNavigate?.(section, detail);
     },
@@ -73,6 +83,8 @@ export interface SiteNavControlProps {
   meetingUrl?: string | null;
   onNavigate: (section: string, detail?: string) => void;
   onOpenExternal: (url: string) => void;
+  /** Whether a parsed detail key names content the page actually has. */
+  detailExists?: (detail: string) => boolean;
 }
 
 /**
@@ -85,6 +97,7 @@ export function SiteNavControl({
   meetingUrl,
   onNavigate,
   onOpenExternal,
+  detailExists,
 }: SiteNavControlProps) {
   return (
     <parts.Root
@@ -96,6 +109,7 @@ export function SiteNavControl({
       meetingUrl={meetingUrl}
       onNavigate={onNavigate}
       onOpenExternal={onOpenExternal}
+      detailExists={detailExists}
     >
       <span>{sections.map((section) => section.label).join(', ')}</span>
     </parts.Root>

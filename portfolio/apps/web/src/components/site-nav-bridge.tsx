@@ -11,13 +11,19 @@ export interface SiteNavBridgeProps {
   sections: readonly SectionEntry[];
   activeSection: string;
   onNavigate: (section: string, detail?: string) => void;
+  detailExists?: (detail: string) => boolean;
 }
 
 /**
  * Connects the `site-nav` primitive to the shell: forwards section navigation,
  * opens external links in a new tab, and exposes the booked meeting link.
  */
-export function SiteNavBridge({ sections, activeSection, onNavigate }: SiteNavBridgeProps) {
+export function SiteNavBridge({
+  sections,
+  activeSection,
+  onNavigate,
+  detailExists,
+}: SiteNavBridgeProps) {
   const meetingUrl = useSyncExternalStore(
     subscribeMeetingUrl,
     getMeetingUrl,
@@ -31,6 +37,7 @@ export function SiteNavBridge({ sections, activeSection, onNavigate }: SiteNavBr
       meetingUrl={meetingUrl}
       onNavigate={onNavigate}
       onOpenExternal={(url) => window.open(url, '_blank', 'noopener,noreferrer')}
+      detailExists={detailExists}
     />
   );
 }

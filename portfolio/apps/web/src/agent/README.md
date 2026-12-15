@@ -31,7 +31,7 @@ AgentConsole (components/agent-console.tsx)
 - `agent.ts` tạo `createAgent` một lần trong browser. Không chạm module scope: `createAgent` phải chạy sau khi mount, không chạy lúc import hay server render.
 - `policy.ts` là guardrail trung tâm. `agent.ts` dùng `classify`; WebMCP dùng `webmcpAllow` (chỉ allow).
 - Bước `confirm` mở `AlertDialog` qua `requestConfirmation` (`confirm.tsx`). Không có `ConfirmProvider` mount thì mặc định từ chối (`false`). `AlertDialog` vẫn là gate duy nhất: `Item` "Chờ xác nhận" trong thread chỉ hiển thị trạng thái, **không có nút Approve/Deny** (hai bề mặt duyệt song song là anti-goal). Hướng nâng cấp nếu bỏ `AlertDialog` cho path model: `addToolApprovalResponse` + `sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses`, bật `needsApproval` trên tool.
-- Primitive chỉ đăng ký state + action, không tự dựng bề mặt thao tác bằng chuột: phần tử hiển thị là text/sr-only để giữ a11y (bề mặt chuột thật nằm ở UI của trang: nav, `ModeSwitch`, `ThemeSwitch`, footer). `SiteNavBridge` lo `router.push` và `router.prefetch` cho agent.
+- Primitive chỉ đăng ký state + action, không tự dựng bề mặt thao tác bằng chuột: phần tử hiển thị là text/sr-only để giữ a11y (bề mặt chuột thật nằm ở UI của trang: nav, `ModeSwitch`, `ThemeSwitch`, footer). `SiteNavBridge` lo `onNavigate` (cuộn tới section / mở chi tiết tại chỗ) và mở link ngoài cho agent, không dùng router.
 
 ### Bảng lệnh
 

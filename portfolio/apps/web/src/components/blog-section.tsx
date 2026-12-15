@@ -53,6 +53,7 @@ export function BlogSection({ posts, expandedKey, onExpand }: BlogSectionProps) 
                 <button
                   type="button"
                   aria-expanded={isOpen}
+                  aria-controls={isOpen ? `post-${post.slug}-content` : undefined}
                   onClick={() => onExpand(isOpen ? null : `post:${post.slug}`)}
                   className="flex w-full flex-wrap items-baseline justify-between gap-2 text-left"
                 >
@@ -84,9 +85,12 @@ export function BlogSection({ posts, expandedKey, onExpand }: BlogSectionProps) 
                   </ul>
                 ) : null}
                 {isOpen ? (
-                  <div className="mt-4 flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground">
+                  <div
+                    id={`post-${post.slug}-content`}
+                    className="mt-4 flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground"
+                  >
                     {blocks.map((text, index) => (
-                      <p key={index}>{text}</p>
+                      <p key={`${text}-${index}`}>{text}</p>
                     ))}
                   </div>
                 ) : null}

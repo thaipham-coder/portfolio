@@ -47,7 +47,7 @@ export function Sidebar({
   activeSection: SectionId;
   onNavigate: (section: string, detail?: string) => void;
 }) {
-  const { isMobile, state, toggleSidebar } = useSidebar();
+  const { isMobile, state, toggleSidebar, setOpenMobile } = useSidebar();
 
   return (
     <SidebarRoot variant="inset" collapsible="icon">
@@ -88,7 +88,15 @@ export function Sidebar({
             {mode === 'agent' ? (
               <SessionsList />
             ) : (
-              <SectionList activeSection={activeSection} onNavigate={onNavigate} />
+              <SectionList
+                activeSection={activeSection}
+                onNavigate={(section) => {
+                  onNavigate(section);
+                  // On mobile the sidebar is a modal sheet: close it so the
+                  // section it scrolled to is not hidden behind the sheet.
+                  if (isMobile) setOpenMobile(false);
+                }}
+              />
             )}
           </SidebarContent>
 

@@ -72,7 +72,9 @@ export function WebMcpRegistrar() {
           : { ok: false, error: 'Navigation refused' };
       },
     };
-    void context.registerTool(navigateTool, { signal: controller.signal });
+    // A rejected registration just means the tool is unavailable; don't let it
+    // surface as an unhandled rejection.
+    void context.registerTool(navigateTool, { signal: controller.signal }).catch(() => {});
 
     return () => {
       unregisterBuiltins();

@@ -48,6 +48,22 @@ export function AppShell({ profile, posts }: { profile: Profile; posts: Post[] }
     setFocusTick((tick) => tick + 1);
   }, []);
 
+  // A detail key only navigates when the post or project it names is on the
+  // page; otherwise the agent would report success while opening nothing.
+  const detailExists = useCallback(
+    (detail: string) => {
+      const parsed = parseDetailKey(detail);
+      if (parsed === null) return false;
+      if (parsed.startsWith('post:')) {
+        const slug = parsed.slice('post:'.length);
+        return posts.some((post) => post.slug === slug);
+      }
+      const slug = parsed.slice('project:'.length);
+      return profile.projects.some((project) => project.slug === slug);
+    },
+    [posts, profile.projects],
+  );
+
   // Scroll after the mode switch has rendered the content, then clear the
   // pending target so a later re-render does not scroll again.
   useEffect(() => {
@@ -92,7 +108,12 @@ export function AppShell({ profile, posts }: { profile: Profile; posts: Post[] }
             </div>
           ) : null}
         </SidebarInset>
-        <SiteNavBridge sections={SECTIONS} activeSection={activeSection} onNavigate={navigate} />
+        <SiteNavBridge
+          sections={SECTIONS}
+          activeSection={activeSection}
+          onNavigate={navigate}
+          detailExists={detailExists}
+        />
       </SidebarProvider>
     </AgentConsoleProvider>
   );

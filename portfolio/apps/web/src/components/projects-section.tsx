@@ -28,8 +28,15 @@ export function ProjectsSection({
     { value: ALL_TAGS, label: "Tất cả" },
     ...tags.map((tag) => ({ value: tag, label: tag })),
   ];
-  const visibleProjects =
+  const filteredProjects =
     value === ALL_TAGS ? projects : projects.filter((project) => project.tags.includes(value));
+  // Keep the filter intact, but never hide an expanded project behind it.
+  const expandedProject =
+    expandedSlug === null ? undefined : projects.find((project) => project.slug === expandedSlug);
+  const visibleProjects =
+    expandedProject && !filteredProjects.some((project) => project.slug === expandedProject.slug)
+      ? [...filteredProjects, expandedProject]
+      : filteredProjects;
 
   return (
     <section>
@@ -59,14 +66,16 @@ export function ProjectsSection({
                 description={project.description}
                 tags={project.tags}
               />
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => onExpand?.(isOpen ? null : project.slug)}
-                className="self-start text-sm font-medium text-primary hover:underline"
-              >
-                Xem chi tiết {project.title}
-              </button>
+              {onExpand ? (
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => onExpand(isOpen ? null : project.slug)}
+                  className="self-start text-sm font-medium text-primary hover:underline"
+                >
+                  Xem chi tiết {project.title}
+                </button>
+              ) : null}
               {isOpen ? (
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   {project.body}
