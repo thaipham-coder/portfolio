@@ -18,7 +18,13 @@ export type ChatPartLike = {
   input?: unknown;
   output?: unknown;
   errorText?: string;
-  approval?: { approved?: boolean; reason?: string };
+  approval?: {
+    id?: string;
+    approved?: boolean;
+    requestReason?: string;
+    reason?: string;
+    isAutomatic?: boolean;
+  };
 };
 
 /** One model message. */
@@ -41,6 +47,11 @@ export type ChatLike = {
       | { tool: string; toolCallId: string; output: unknown }
       | { tool: string; toolCallId: string; state: 'output-error'; errorText: string },
   ): void | PromiseLike<void>;
+  addToolApprovalResponse(options: {
+    id: string;
+    approved: boolean;
+    reason?: string;
+  }): void | PromiseLike<void>;
   setMessages(messages: ChatMessageLike[]): void;
   status: string;
   /** Cancels the in-flight reply. Optional so simple fakes stay valid. */

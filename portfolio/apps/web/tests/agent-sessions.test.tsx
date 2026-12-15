@@ -29,7 +29,16 @@ function renderInSidebar(node: ReactNode) {
 }
 
 function fakeChat(overrides: Partial<ChatLike> = {}): ChatLike {
-  return { messages: [], sendMessage: vi.fn(), addToolOutput: vi.fn(), setMessages: vi.fn(), status: 'ready', stop: vi.fn(), ...overrides };
+  return {
+    messages: [],
+    sendMessage: vi.fn(),
+    addToolOutput: vi.fn(),
+    addToolApprovalResponse: vi.fn(),
+    setMessages: vi.fn(),
+    status: 'ready',
+    stop: vi.fn(),
+    ...overrides,
+  };
 }
 
 function send(text: string) {

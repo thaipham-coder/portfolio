@@ -10,7 +10,7 @@ import { getModel } from '@/agent/model/provider';
 import { buildSystemPrompt } from '@/agent/model/system-prompt';
 import { agentTools } from '@/agent/model/tools';
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 interface AgentChatBody {
   messages?: unknown;
@@ -84,6 +84,9 @@ export async function POST(request: Request) {
     system: buildSystemPrompt(),
     messages,
     abortSignal: request.signal,
+    toolApproval: {
+      book_submit: { type: 'user-approval', reason: 'Gửi đặt lịch cần xác nhận' },
+    },
   });
 
   return createUIMessageStreamResponse({

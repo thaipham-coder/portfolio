@@ -23,6 +23,7 @@ function fakeChat(overrides: Partial<ChatLike> = {}): ChatLike {
     messages: [],
     sendMessage: vi.fn(),
     addToolOutput: vi.fn(),
+    addToolApprovalResponse: vi.fn(),
     setMessages: vi.fn(),
     status: 'ready',
     ...overrides,
