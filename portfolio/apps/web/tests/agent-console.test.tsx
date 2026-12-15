@@ -259,7 +259,7 @@ it('/go blog gửi bước navigate tới site-nav', async () => {
   submit('/go blog');
   expect(await screen.findByText(/"ok": true/)).toBeTruthy();
   expect(act).toHaveBeenCalledWith({
-    steps: [{ ref: 'Dieu huong trang', action: 'navigate', args: ['/blog'] }],
+    steps: [{ ref: 'Dieu huong trang', action: 'navigate', args: ['blog'] }],
   });
 });
 

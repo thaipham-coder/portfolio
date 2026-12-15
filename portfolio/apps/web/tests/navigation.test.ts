@@ -2,37 +2,24 @@ import { describe, expect, it } from 'vitest';
 import {
   externalUrl,
   isExternalName,
-  isRouteHref,
   NOTION_PUBLIC_URL,
   REPO_URL,
-  resolveDestination,
+  resolveSection,
 } from '@/lib/navigation';
 
-describe('resolveDestination', () => {
-  it('maps aliases to hrefs', () => {
-    expect(resolveDestination('blog')).toBe('/blog');
-    expect(resolveDestination('kinh-nghiem')).toBe('/experience');
-  });
-
-  it('returns null for unknown aliases', () => {
-    expect(resolveDestination('unknown')).toBeNull();
-  });
-});
-
-describe('isRouteHref', () => {
-  it.each(['/', '/blog', '/blog/hello-world', '/projects/my-app'])('accepts %s', (href) => {
-    expect(isRouteHref(href)).toBe(true);
-  });
-
+describe('resolveSection', () => {
   it.each([
-    '//evil.com',
-    'https://evil.com',
-    'javascript:alert(1)',
-    '/blog/../x',
-    '/blog/',
-    '/nope',
-  ])('rejects %s', (href) => {
-    expect(isRouteHref(href)).toBe(false);
+    ['home', 'about'], ['trang-chu', 'about'], ['about', 'about'], ['ve-toi', 'about'],
+    ['experience', 'experience'], ['kinh-nghiem', 'experience'],
+    ['projects', 'projects'], ['du-an', 'projects'],
+    ['blog', 'blog'], ['bai-viet', 'blog'],
+    ['book', 'book'], ['dat-lich', 'book'],
+    ['how-it-works', 'how-it-works'], ['huong-dan', 'how-it-works'],
+  ])('%s -> %s', (alias, id) => expect(resolveSection(alias)).toBe(id));
+
+  it('trả null cho tên không biết', () => {
+    expect(resolveSection('unknown')).toBeNull();
+    expect(resolveSection('constructor')).toBeNull();
   });
 });
 

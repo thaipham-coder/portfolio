@@ -2,18 +2,21 @@
 
 import { definePrimitive } from '@ui-sdk/core';
 import { createParts } from '@ui-sdk/react/primitive';
-import { SITE_NAV_REF, externalUrl, isRouteHref, type NavItem } from '@/lib/navigation';
+import { isSectionId, parseDetailKey, type SectionEntry } from '@/lib/sections';
+import { SITE_NAV_REF, externalUrl } from '@/lib/navigation';
 
 interface SiteNavOptions {
-  href?: string;
-  items?: readonly NavItem[];
+  activeSection?: string;
+  sections?: readonly SectionEntry[];
   meetingUrl?: string | null;
-  onNavigate?: (href: string) => void;
+  onNavigate?: (section: string, detail?: string) => void;
   onOpenExternal?: (url: string) => void;
+  /** Whether a parsed detail key names content the page actually has. */
+  detailExists?: (detail: string) => boolean;
 }
 
 /**
- * The navigation surface of the agent bridge: destinations and external links
+ * The navigation surface of the agent bridge: sections and external links
  * as data, driven only by the `navigate` and `openExternal` actions. The root
  * is a screen-reader-only landmark; nothing in it is operable by pointer.
  */
@@ -21,28 +24,39 @@ const siteNavPrimitive = definePrimitive({
   name: 'site-nav',
   label: SITE_NAV_REF,
   options: {
-    href: 'string',
-    items: 'value',
+    activeSection: 'string',
+    sections: 'value',
     meetingUrl: 'value',
     onNavigate: 'callback',
     onOpenExternal: 'callback',
+    detailExists: 'callback',
   },
   state: (options: SiteNavOptions) => ({
-    href: options.href ?? '/',
-    items: options.items ?? [],
+    activeSection: options.activeSection ?? '',
+    sections: options.sections ?? [],
     meetingUrl: options.meetingUrl ?? null,
   }),
   sync: (options: SiteNavOptions) => ({
-    ...(options.href === undefined ? {} : { href: options.href }),
-    ...(options.items === undefined ? {} : { items: options.items }),
+    ...(options.activeSection === undefined ? {} : { activeSection: options.activeSection }),
+    ...(options.sections === undefined ? {} : { sections: options.sections }),
     ...(options.meetingUrl === undefined ? {} : { meetingUrl: options.meetingUrl }),
   }),
   api: (context) => ({
-    navigate: (href: string) => {
-      if (!isRouteHref(href)) {
-        throw new Error(`Invalid route: ${href}`);
+    navigate: (section: string, detail?: string) => {
+      if (!isSectionId(section)) {
+        throw new Error(`Invalid section: ${section}`);
       }
-      context.options().onNavigate?.(href);
+      if (detail !== undefined) {
+        const parsed = parseDetailKey(detail);
+        if (parsed === null) {
+          throw new Error(`Invalid detail key: ${detail}`);
+        }
+        const detailExists = context.options().detailExists;
+        if (detailExists !== undefined && !detailExists(parsed)) {
+          throw new Error(`Unknown detail: ${detail}`);
+        }
+      }
+      context.options().onNavigate?.(section, detail);
     },
     openExternal: (name: string) => {
       // `meeting` has no static URL: it is whatever the last booking returned.
@@ -63,37 +77,41 @@ const siteNavPrimitive = definePrimitive({
 const parts = createParts(siteNavPrimitive, { root: 'nav' });
 
 export interface SiteNavControlProps {
-  href: string;
-  items: readonly NavItem[];
+  sections: readonly SectionEntry[];
+  activeSection?: string;
   /** Meeting link of the last booking; `/open meeting` opens it when set. */
   meetingUrl?: string | null;
-  onNavigate: (href: string) => void;
+  onNavigate: (section: string, detail?: string) => void;
   onOpenExternal: (url: string) => void;
+  /** Whether a parsed detail key names content the page actually has. */
+  detailExists?: (detail: string) => boolean;
 }
 
 /**
- * Wraps the site's destination catalog so the agent bridge can navigate it.
+ * Wraps the site's section catalog so the agent bridge can navigate it.
  * The root holds text only: no link and no button is reachable by mouse.
  */
 export function SiteNavControl({
-  href,
-  items,
+  sections,
+  activeSection,
   meetingUrl,
   onNavigate,
   onOpenExternal,
+  detailExists,
 }: SiteNavControlProps) {
   return (
     <parts.Root
       className="sr-only"
       aria-label={SITE_NAV_REF}
       data-agent-ref={SITE_NAV_REF}
-      href={href}
-      items={items}
+      activeSection={activeSection}
+      sections={sections}
       meetingUrl={meetingUrl}
       onNavigate={onNavigate}
       onOpenExternal={onOpenExternal}
+      detailExists={detailExists}
     >
-      <span>{items.map((item) => item.label).join(', ')}</span>
+      <span>{sections.map((section) => section.label).join(', ')}</span>
     </parts.Root>
   );
 }

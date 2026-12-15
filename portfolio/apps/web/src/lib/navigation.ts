@@ -1,28 +1,20 @@
-export interface NavItem {
-  href: string;
-  label: string;
-}
-
-export const NAV_ITEMS: readonly NavItem[] = [
-  { href: '/', label: 'Trang chu' },
-  { href: '/experience', label: 'Kinh nghiem' },
-  { href: '/blog', label: 'Blog' },
-  { href: '/book', label: 'Dat lich' },
-  { href: '/how-it-works', label: 'Cach hoat dong' },
-];
-
 export const SITE_NAV_REF = 'Dieu huong trang';
 
-export const NAV_ALIASES: Readonly<Record<string, string>> = {
-  home: '/',
-  'trang-chu': '/',
-  experience: '/experience',
-  'kinh-nghiem': '/experience',
-  blog: '/blog',
-  book: '/book',
-  'dat-lich': '/book',
-  'how-it-works': '/how-it-works',
-  'huong-dan': '/how-it-works',
+export const SECTION_ALIASES: Readonly<Record<string, string>> = {
+  home: 'about',
+  'trang-chu': 'about',
+  about: 'about',
+  've-toi': 'about',
+  experience: 'experience',
+  'kinh-nghiem': 'experience',
+  projects: 'projects',
+  'du-an': 'projects',
+  blog: 'blog',
+  'bai-viet': 'blog',
+  book: 'book',
+  'dat-lich': 'book',
+  'how-it-works': 'how-it-works',
+  'huong-dan': 'how-it-works',
 };
 
 export const REPO_URL = 'https://github.com/thaipham-coder/portfolio';
@@ -38,26 +30,12 @@ export const EXTERNAL_LINKS: Readonly<Record<string, string>> = {
 /** External names whose URL is only known at runtime, not in `EXTERNAL_LINKS`. */
 export const DYNAMIC_EXTERNAL_NAMES: readonly string[] = ['meeting'];
 
-const STATIC_HREFS: ReadonlySet<string> = new Set(NAV_ITEMS.map((item) => item.href));
-
-const SLUG = /^[a-z0-9-]+$/;
-
-const DETAIL_HREF = /^\/(?:blog|projects)\/([^/]+)$/;
-
 function lookup(map: Readonly<Record<string, string>>, key: string): string | null {
   return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : null;
 }
 
-export function resolveDestination(input: string): string | null {
-  return lookup(NAV_ALIASES, input);
-}
-
-export function isRouteHref(href: string): boolean {
-  if (STATIC_HREFS.has(href)) {
-    return true;
-  }
-  const match = DETAIL_HREF.exec(href);
-  return match !== null && SLUG.test(match[1]);
+export function resolveSection(input: string): string | null {
+  return lookup(SECTION_ALIASES, input);
 }
 
 export function externalUrl(name: string): string | null {

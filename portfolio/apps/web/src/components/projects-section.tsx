@@ -10,7 +10,17 @@ import {
 } from "@/agent/primitives/project-filter-control";
 import type { Project } from "@/data/profile";
 
-export function ProjectsSection({ projects }: { projects: Project[] }) {
+export interface ProjectsSectionProps {
+  projects: Project[];
+  expandedSlug?: string | null;
+  onExpand?: (slug: string | null) => void;
+}
+
+export function ProjectsSection({
+  projects,
+  expandedSlug = null,
+  onExpand,
+}: ProjectsSectionProps) {
   const [value, setValue] = useState<string>(ALL_TAGS);
 
   const tags = [...new Set(projects.flatMap((project) => project.tags))];
@@ -18,8 +28,15 @@ export function ProjectsSection({ projects }: { projects: Project[] }) {
     { value: ALL_TAGS, label: "Tất cả" },
     ...tags.map((tag) => ({ value: tag, label: tag })),
   ];
-  const visibleProjects =
+  const filteredProjects =
     value === ALL_TAGS ? projects : projects.filter((project) => project.tags.includes(value));
+  // Keep the filter intact, but never hide an expanded project behind it.
+  const expandedProject =
+    expandedSlug === null ? undefined : projects.find((project) => project.slug === expandedSlug);
+  const visibleProjects =
+    expandedProject && !filteredProjects.some((project) => project.slug === expandedProject.slug)
+      ? [...filteredProjects, expandedProject]
+      : filteredProjects;
 
   return (
     <section>
@@ -39,14 +56,34 @@ export function ProjectsSection({ projects }: { projects: Project[] }) {
         </ProjectFilterAgentControl>
       </div>
       <div className="mt-8 grid gap-6 sm:grid-cols-2">
-        {visibleProjects.map((project) => (
-          <ProjectCard
-            key={project.slug}
-            title={project.title}
-            description={project.description}
-            tags={project.tags}
-          />
-        ))}
+        {visibleProjects.map((project) => {
+          const isOpen = expandedSlug === project.slug;
+
+          return (
+            <div key={project.slug} className="flex flex-col gap-3">
+              <ProjectCard
+                title={project.title}
+                description={project.description}
+                tags={project.tags}
+              />
+              {onExpand ? (
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => onExpand(isOpen ? null : project.slug)}
+                  className="self-start text-sm font-medium text-primary hover:underline"
+                >
+                  Xem chi tiết {project.title}
+                </button>
+              ) : null}
+              {isOpen ? (
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {project.body}
+                </p>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
     </section>
   );

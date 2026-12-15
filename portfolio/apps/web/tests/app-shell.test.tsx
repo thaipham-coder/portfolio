@@ -1,20 +1,35 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { createAgent } from '@ui-sdk/react/agent';
+import type { Post } from '@thaipham-coder/blog';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from '@/components/app-shell';
+import { profile } from '@/data/profile';
+import { SITE_NAV_REF } from '@/lib/navigation';
+import { SECTIONS } from '@/lib/sections';
 
-const pathname = vi.hoisted(() => ({ value: '/' }));
-vi.mock('next/navigation', () => ({
-  usePathname: () => pathname.value,
-  useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
-}));
+const posts: Post[] = [
+  {
+    slug: 'hello-world',
+    title: 'Hello world',
+    status: 'Published',
+    tags: [],
+    publishedAt: '2026-11-01',
+    excerpt: 'Bài đầu',
+    coverR2Url: null,
+    blocks: [],
+  },
+];
+
 vi.mock('@ai-sdk/react', () => ({
   useChat: () => ({ messages: [], sendMessage: vi.fn(), addToolOutput: vi.fn(), setMessages: vi.fn(), status: 'ready', stop: vi.fn() }),
 }));
 
 beforeEach(() => {
-  pathname.value = '/';
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 });
   Element.prototype.scrollIntoView = vi.fn();
+  // BookingSection loads availability after mount: keep the request pending so
+  // the test never resolves it into a state update outside act().
+  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: false,
     media: query,
@@ -32,12 +47,7 @@ afterEach(() => {
 });
 
 function renderShell() {
-  return render(
-    <AppShell>
-      <section id="about">Nội dung về tôi</section>
-      <section id="projects">Nội dung dự án</section>
-    </AppShell>,
-  );
+  return render(<AppShell profile={profile} posts={posts} />);
 }
 
 function sidebar() {
@@ -45,9 +55,9 @@ function sidebar() {
 }
 
 describe('AppShell', () => {
-  it('mở ở chế độ Agent trên / và ẩn nội dung trang nhưng vẫn mount', () => {
+  it('mở ở chế độ Agent và ẩn nội dung trang nhưng vẫn mount', () => {
     renderShell();
-    const content = screen.getByText('Nội dung về tôi').closest('[data-page-content]') as HTMLElement;
+    const content = screen.getByText(profile.bio).closest('[data-page-content]') as HTMLElement;
     expect(content.hidden).toBe(true);
     expect(content.hasAttribute('inert')).toBe(true);
     expect(screen.getByLabelText('Lệnh')).toBeTruthy();
@@ -56,34 +66,9 @@ describe('AppShell', () => {
   it('chuyển sang Trang: hiện nội dung + footer', () => {
     renderShell();
     fireEvent.click(within(sidebar()).getByRole('button', { name: 'Trang' }));
-    const content = screen.getByText('Nội dung về tôi').closest('[data-page-content]') as HTMLElement;
+    const content = screen.getByText(profile.bio).closest('[data-page-content]') as HTMLElement;
     expect(content.hidden).toBe(false);
     expect(screen.getByRole('contentinfo')).toBeTruthy();
-  });
-
-  it('bật Agent trên route khác không đổi nội dung route', () => {
-    pathname.value = '/blog';
-    renderShell();
-    fireEvent.click(within(sidebar()).getByRole('button', { name: 'Agent' }));
-    expect(screen.getByLabelText('Lệnh')).toBeTruthy();
-    expect(screen.getByText('Nội dung về tôi')).toBeTruthy(); // vẫn mount, chỉ ẩn
-  });
-
-  it('mặc định Trang trên route khác và đổi mode khi pathname đổi', () => {
-    pathname.value = '/blog';
-    const { rerender } = renderShell();
-    expect(
-      within(screen.getByRole('banner')).getByRole('button', { name: 'Trang' }).getAttribute('aria-pressed'),
-    ).toBe('true');
-    pathname.value = '/';
-    rerender(
-      <AppShell>
-        <section id="about">Nội dung về tôi</section>
-      </AppShell>,
-    );
-    expect(
-      within(screen.getByRole('banner')).getByRole('button', { name: 'Agent' }).getAttribute('aria-pressed'),
-    ).toBe('true');
   });
 
   it('Ctrl+B thu gọn sidebar qua SidebarProvider', () => {
@@ -124,7 +109,6 @@ describe('AppShell', () => {
     fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
     expect(screen.getByRole('button', { name: 'GitHub' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Notion' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Kinh nghiem' })).toBeTruthy();
   });
 
   it('drawer mobile: một dialog, mở bằng trigger, đóng bằng nút Close', () => {
@@ -133,20 +117,6 @@ describe('AppShell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mở menu' }));
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('drawer mobile đóng sau khi chuyển route', () => {
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 500 });
-    const { rerender } = renderShell();
-    fireEvent.click(screen.getByRole('button', { name: 'Mở menu' }));
-    expect(screen.getAllByRole('dialog')).toHaveLength(1);
-    pathname.value = '/blog';
-    rerender(
-      <AppShell>
-        <section id="about">Nội dung về tôi</section>
-      </AppShell>,
-    );
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -167,10 +137,25 @@ describe('AppShell', () => {
     expect(screen.getByLabelText('Lệnh')).toBe(document.activeElement);
   });
 
-  it('“On this page” chỉ có ở / và cuộn tới section', () => {
+  it('On this page liệt kê 6 section và cuộn tới section', () => {
     renderShell();
     fireEvent.click(within(sidebar()).getByRole('button', { name: 'Trang' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Dự án' }));
+    for (const section of SECTIONS) {
+      expect(within(sidebar()).getByRole('button', { name: section.label })).toBeTruthy();
+    }
+    fireEvent.click(within(sidebar()).getByRole('button', { name: 'Đặt lịch' }));
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('/go blog từ chế độ Agent chuyển sang Trang rồi cuộn', async () => {
+    renderShell();
+    const agent = createAgent();
+    const result = await agent.act({
+      steps: [{ ref: SITE_NAV_REF, action: 'navigate', args: ['blog'] }],
+    });
+    expect(result.ok).toBe(true);
+    const content = screen.getByText('Ghi chép & bài viết').closest('[data-page-content]') as HTMLElement;
+    expect(content.hidden).toBe(false);
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
 

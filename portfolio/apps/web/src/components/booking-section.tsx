@@ -1,7 +1,6 @@
 "use client";
 
 import { startTransition, useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import type { Slot } from "@thaipham-coder/scheduling";
 import { BookingAgentControl } from "@/agent/primitives/booking-control";
 import { BookingSubmitControl } from "@/agent/primitives/booking-submit-control";
@@ -18,7 +17,6 @@ const EMPTY_DRAFT: BookingDraft = {
 };
 
 export function BookingSection() {
-  const router = useRouter();
   const [draft, setDraft] = useState<BookingDraft>(EMPTY_DRAFT);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(true);
@@ -43,11 +41,10 @@ export function BookingSection() {
   }, []);
 
   const openBooking = useCallback(() => {
-    router.push("/book");
     document
       .querySelector('[data-agent-anchor="booking"]')
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [router]);
+  }, []);
 
   // Clears the finished booking: the draft, the loaded slots and the meeting
   // link go back to empty, and the remounted form drops its confirmation.
@@ -102,27 +99,29 @@ export function BookingSection() {
   }, [draft.date, refreshKey]);
 
   return (
-    <BookingAgentControl
-      value={draft}
-      slots={slots}
-      onValueChange={updateDraft}
-      onOpen={openBooking}
-      onReset={resetBooking}
-    >
-      <BookingForm
-        key={formKey}
+    <div data-booking-root>
+      <BookingAgentControl
         value={draft}
-        onValueChange={updateDraft}
         slots={slots}
-        slotsLoading={slotsLoading}
-        slotsError={slotsError}
-        refresh={refresh}
-        renderSubmit={({ disabled }) => (
-          <span className="sr-only">
-            <BookingSubmitControl disabled={disabled} />
-          </span>
-        )}
-      />
-    </BookingAgentControl>
+        onValueChange={updateDraft}
+        onOpen={openBooking}
+        onReset={resetBooking}
+      >
+        <BookingForm
+          key={formKey}
+          value={draft}
+          onValueChange={updateDraft}
+          slots={slots}
+          slotsLoading={slotsLoading}
+          slotsError={slotsError}
+          refresh={refresh}
+          renderSubmit={({ disabled }) => (
+            <span className="sr-only">
+              <BookingSubmitControl disabled={disabled} />
+            </span>
+          )}
+        />
+      </BookingAgentControl>
+    </div>
   );
 }

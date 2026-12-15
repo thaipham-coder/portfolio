@@ -2,11 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ConfirmProvider } from "@/agent/confirm";
 import { WebMcpRegistrar } from "@/agent/register-webmcp";
-import { AppShell } from "@/components/app-shell";
-import { SiteNavBridge } from "@/components/site-nav-bridge";
 import { ThemeBridge } from "@/components/theme-bridge";
 import { ThemeProvider } from "@/components/theme-provider";
-import { NAV_ITEMS } from "@/lib/navigation";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -38,8 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <ThemeProvider>
           <ConfirmProvider>
-            <AppShell>{children}</AppShell>
-            <SiteNavBridge items={NAV_ITEMS} />
+            {children}
             <ThemeBridge />
             <WebMcpRegistrar />
           </ConfirmProvider>

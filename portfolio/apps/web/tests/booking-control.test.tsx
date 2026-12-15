@@ -3,16 +3,9 @@ import { createAgent } from '@ui-sdk/react/agent';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookingSection } from '@/components/booking-section';
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push }),
-}));
-
 const scrollIntoView = vi.fn();
 
 beforeEach(() => {
-  push.mockReset();
   scrollIntoView.mockReset();
 
   // jsdom has no scrolling, so install a spyable stub.
@@ -37,7 +30,7 @@ afterEach(() => {
 });
 
 describe('BookingAgentControl', () => {
-  it('open điều hướng tới /book và scroll đúng form vào view', async () => {
+  it('open scroll đúng form vào view', async () => {
     const agent = createAgent();
     const { container } = render(<BookingSection />);
 
@@ -51,7 +44,6 @@ describe('BookingAgentControl', () => {
 
     expect(result.error).toBeUndefined();
     expect(result.ok).toBe(true);
-    expect(push).toHaveBeenCalledWith('/book');
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
     expect(scrollIntoView.mock.contexts[0]).toBe(anchor);
   });

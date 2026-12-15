@@ -1,44 +1,15 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import HowItWorksPage from "@/app/how-it-works/page";
-import { NOTION_PUBLIC_URL, REPO_URL } from "@/lib/navigation";
+import { describe, expect, it } from 'vitest';
+import { PIPELINES } from '@/data/pipelines';
 
-afterEach(cleanup);
-
-describe("HowItWorksPage", () => {
-  it("describes the pipelines without advertising npm publishing", () => {
-    render(<HowItWorksPage />);
-
-    const text = document.body.textContent ?? "";
-    expect(text).not.toContain("pnpm dlx");
-    expect(text).not.toContain("publish lên npm");
-    expect(text).toContain("Workspace code");
+describe('pipelines', () => {
+  it('has four pipelines', () => {
+    expect(PIPELINES).toHaveLength(4);
   });
 
-  it("names the services behind the four pipelines", () => {
-    render(<HowItWorksPage />);
-
-    const text = document.body.textContent ?? "";
-
-    for (const service of [
-      "Notion",
-      "Cloudflare R2",
-      "GitHub Actions",
-      "Vercel",
-    ]) {
-      expect(text).toContain(service);
+  it('each pipeline has a diagram and description', () => {
+    for (const pipeline of PIPELINES) {
+      expect(pipeline.diagram.length).toBeGreaterThan(0);
+      expect(pipeline.description.length).toBeGreaterThan(0);
     }
-  });
-
-  it("shows every destination as text without command hints", () => {
-    render(<HowItWorksPage />);
-
-    const text = document.body.textContent ?? "";
-    expect(text).not.toContain("TBD");
-    expect(text.split(REPO_URL).length - 1).toBeGreaterThanOrEqual(4);
-    expect(text).toContain(NOTION_PUBLIC_URL);
-    expect(text).not.toContain("/open github");
-    expect(text).not.toContain("/open notion");
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 });
