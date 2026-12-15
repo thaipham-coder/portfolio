@@ -8,10 +8,8 @@ import {
   Briefcase,
   CalendarDays,
   CircleHelp,
-  Code2,
   House,
   LayoutGrid,
-  Notebook,
   NotebookPen,
   PanelLeft,
   PanelLeftOpen,
@@ -20,7 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@thaipham-coder/ui/components/avatar';
-import { Button } from '@thaipham-coder/ui/components/button';
+import { Button, buttonVariants } from '@thaipham-coder/ui/components/button';
 import { Separator } from '@thaipham-coder/ui/components/separator';
 import {
   Sidebar as SidebarRoot,
@@ -40,6 +38,7 @@ import { EXTERNAL_LINKS, NAV_ITEMS } from '@/lib/navigation';
 import { SECTIONS } from '@/lib/sections';
 import { Mark } from './agent/mark';
 import { useAgentConsole } from './agent/use-agent-console';
+import { GithubIcon, NotionIcon } from './brand-icons';
 import { ModeSwitch, type ShellMode } from './mode-switch';
 import { ThemeSwitch } from './theme-switch';
 import { ThemeToggle } from './theme-toggle';
@@ -138,7 +137,7 @@ export function Sidebar({
                 aria-label="GitHub"
                 onClick={() => window.open(EXTERNAL_LINKS.github, '_blank', 'noopener,noreferrer')}
               >
-                <Code2 />
+                <GithubIcon />
               </Button>
               <Button
                 type="button"
@@ -147,12 +146,32 @@ export function Sidebar({
                 aria-label="Notion"
                 onClick={() => window.open(EXTERNAL_LINKS.notion, '_blank', 'noopener,noreferrer')}
               >
-                <Notebook />
+                <NotionIcon />
               </Button>
             </div>
             <div className="group-data-[collapsible=icon]:hidden">
               <ThemeSwitch />
             </div>
+            <p className="px-2 pt-1 text-[11px] leading-relaxed text-subtle">
+              Giao diện xây dựng bởi{' '}
+              <a
+                href="https://ui.shadcn.com"
+                target="_blank"
+                rel="noreferrer"
+                className="underline-offset-2 hover:text-foreground hover:underline"
+              >
+                shadcn/ui
+              </a>{' '}
+              và{' '}
+              <a
+                href="https://vercel.com"
+                target="_blank"
+                rel="noreferrer"
+                className="underline-offset-2 hover:text-foreground hover:underline"
+              >
+                Vercel
+              </a>
+            </p>
           </SidebarFooter>
         </>
       )}
@@ -249,9 +268,9 @@ export function SidebarRailContent({
         </Button>
       )}
       <div className="flex-1" />
-      <Button variant="ghost" size="icon" aria-label="Blog" render={<Link href="/blog" />}>
+      <Link href="/blog" aria-label="Blog" className={buttonVariants({ variant: 'ghost', size: 'icon' })}>
         <NotebookPen />
-      </Button>
+      </Link>
       <ThemeToggle />
       <Avatar className="mt-1">
         <AvatarFallback>PT</AvatarFallback>

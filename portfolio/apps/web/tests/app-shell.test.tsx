@@ -173,4 +173,15 @@ describe('AppShell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dự án' }));
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
+
+  it('chỉ còn một nút đổi giao diện (header mobile), đã bỏ nút nổi ở nội dung', () => {
+    renderShell();
+    expect(screen.getAllByRole('button', { name: 'Đổi giao diện' })).toHaveLength(1);
+  });
+
+  it('sidebar footer credit shadcn/ui và Vercel có link trang chủ', () => {
+    renderShell();
+    expect(screen.getByRole('link', { name: 'shadcn/ui' }).getAttribute('href')).toBe('https://ui.shadcn.com');
+    expect(screen.getByRole('link', { name: 'Vercel' }).getAttribute('href')).toBe('https://vercel.com');
+  });
 });

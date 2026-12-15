@@ -35,7 +35,7 @@ export function ModeSwitch({
         // Bấm lại item đang chọn trả về []: giữ nguyên mode, đừng để pill biến mất.
         if (picked === 'agent' || picked === 'page') onChange(picked);
       }}
-      className="relative grid grid-cols-2 rounded-xl bg-muted p-1 text-[13px]"
+      className="relative grid w-full grid-cols-2 rounded-xl bg-muted p-1 text-[13px]"
     >
       {OPTIONS.map((option) => {
         const active = mode === option.id;
