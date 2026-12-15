@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { AgentConsole, type AgentLike, type ChatLike } from '@/components/agent-console';
+import { AgentConsole, type AgentLike, type ChatLike, type ChatMessageLike } from '@/components/agent-console';
 import { STARTER_PROMPTS } from '@/components/agent/starter-prompts';
 import { AgentConsoleProvider } from '@/components/agent/use-agent-console';
 
@@ -43,6 +43,7 @@ function lastUseChatOptions() {
     onToolCall: (arg: {
       toolCall: { toolName: string; toolCallId: string; input: unknown };
     }) => void;
+    sendAutomaticallyWhen: (arg: { messages: ChatMessageLike[] }) => boolean;
   };
 }
 
@@ -414,4 +415,130 @@ it('không đọc id của useChat khi dựng adapter chat', () => {
   });
 
   renderConsole(<AgentConsole />);
+});
+
+/** A chat whose last assistant message holds one tool part in `state`. */
+function chatWithToolPart(
+  state: string,
+  approval: { id?: string; approved?: boolean } | undefined,
+  overrides: Partial<ChatLike> = {},
+): ChatLike {
+  return fakeChat({
+    messages: [
+      {
+        id: 'm1',
+        role: 'assistant',
+        parts: [{ type: 'tool-book_submit', toolCallId: 'call-1', state, approval }],
+      },
+    ],
+    ...overrides,
+  });
+}
+
+it('onToolCall chờ native approval rồi mới chạy tool', async () => {
+  const agentAct = vi.fn(async () => ({ ok: true }));
+  const agent = { snapshot: () => [], query: vi.fn(), act: agentAct };
+  const addToolOutput = vi.fn();
+  useChatMock.mockReturnValue(fakeChat());
+
+  const chat = (state: string, approval: { id?: string; approved?: boolean }, status: string) =>
+    chatWithToolPart(state, approval, { addToolOutput, status });
+  const tree = (next: ChatLike) => (
+    <AgentConsoleProvider agent={agent} chat={next}>
+      <AgentConsole />
+    </AgentConsoleProvider>
+  );
+  const { rerender } = render(tree(chat('approval-requested', { id: 'appr-1' }, 'streaming')));
+
+  act(() => {
+    lastUseChatOptions().onToolCall({
+      toolCall: { toolName: 'book_submit', toolCallId: 'call-1', input: {} },
+    });
+  });
+  // An approval request for this call can still arrive: nothing runs yet.
+  expect(agentAct).not.toHaveBeenCalled();
+
+  await act(async () => {
+    rerender(tree(chat('approval-responded', { id: 'appr-1', approved: true }, 'ready')));
+  });
+
+  expect(agentAct).toHaveBeenCalledTimes(1);
+  await waitFor(() =>
+    expect(addToolOutput).toHaveBeenCalledWith({
+      tool: 'book_submit',
+      toolCallId: 'call-1',
+      output: expect.any(String),
+    }),
+  );
+});
+
+it('onToolCall bỏ tool khi native approval bị từ chối', async () => {
+  const agentAct = vi.fn(async () => ({ ok: true }));
+  const agent = { snapshot: () => [], query: vi.fn(), act: agentAct };
+  useChatMock.mockReturnValue(fakeChat());
+
+  const tree = (chat: ChatLike) => (
+    <AgentConsoleProvider agent={agent} chat={chat}>
+      <AgentConsole />
+    </AgentConsoleProvider>
+  );
+  const { rerender } = render(tree(chatWithToolPart('approval-requested', { id: 'appr-1' }, { status: 'streaming' })));
+
+  act(() => {
+    lastUseChatOptions().onToolCall({
+      toolCall: { toolName: 'book_submit', toolCallId: 'call-1', input: {} },
+    });
+  });
+
+  await act(async () => {
+    rerender(tree(chatWithToolPart('approval-responded', { id: 'appr-1', approved: false })));
+  });
+
+  expect(agentAct).not.toHaveBeenCalled();
+});
+
+it('onToolCall chạy tool khi stream kết thúc mà không có approval', async () => {
+  const agentAct = vi.fn(async () => ({ ok: true }));
+  const agent = { snapshot: () => [], query: vi.fn(), act: agentAct };
+  useChatMock.mockReturnValue(fakeChat());
+
+  const tree = (chat: ChatLike) => (
+    <AgentConsoleProvider agent={agent} chat={chat}>
+      <AgentConsole />
+    </AgentConsoleProvider>
+  );
+  const { rerender } = render(tree(chatWithToolPart('input-available', undefined, { status: 'streaming' })));
+
+  act(() => {
+    lastUseChatOptions().onToolCall({
+      toolCall: { toolName: 'book_submit', toolCallId: 'call-1', input: {} },
+    });
+  });
+  expect(agentAct).not.toHaveBeenCalled();
+
+  await act(async () => {
+    rerender(tree(chatWithToolPart('input-available', undefined, { status: 'ready' })));
+  });
+
+  expect(agentAct).toHaveBeenCalledTimes(1);
+});
+
+it('sendAutomaticallyWhen chờ tool output sau approval đã duyệt, gửi ngay khi bị từ chối', () => {
+  renderConsole(<AgentConsole />);
+  const options = lastUseChatOptions();
+  const messages = (state: string, approved: boolean): ChatMessageLike[] => [
+    {
+      id: 'm1',
+      role: 'assistant',
+      parts: [{ type: 'tool-book_submit', toolCallId: 'call-1', state, approval: { id: 'a1', approved } }],
+    },
+  ];
+
+  // Approved but not run yet: sending now would ask the model about a call
+  // with no result.
+  expect(options.sendAutomaticallyWhen({ messages: messages('approval-responded', true) })).toBe(false);
+  // A denial is final.
+  expect(options.sendAutomaticallyWhen({ messages: messages('approval-responded', false) })).toBe(true);
+  // The tool output is in: the normal completion rule sends.
+  expect(options.sendAutomaticallyWhen({ messages: messages('output-available', true) })).toBe(true);
 });
