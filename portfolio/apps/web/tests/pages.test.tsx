@@ -1,79 +1,75 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import HomePage from "@/app/page";
-import ExperiencePage from "@/app/experience/page";
-import ProjectPage, { generateStaticParams } from "@/app/projects/[slug]/page";
-import { profile } from "@/data/profile";
+import { afterEach, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import type { Post } from '@thaipham-coder/blog';
+import { ContentView } from '@/components/content-view';
+import { profile } from '@/data/profile';
 
-afterEach(cleanup);
+const posts: Post[] = [
+  {
+    slug: 'hello-world',
+    title: 'Hello world',
+    status: 'Published',
+    tags: [],
+    publishedAt: '2026-11-01',
+    excerpt: 'Bài đầu',
+    coverR2Url: null,
+    blocks: [],
+  },
+];
 
-describe("HomePage", () => {
-  it("renders the hero from profile", () => {
-    render(<HomePage />);
-
-    expect(
-      screen.getByRole("heading", { level: 1, name: profile.name }),
-    ).toBeTruthy();
-    expect(screen.getByText(profile.bio)).toBeTruthy();
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
-  });
-
-  it("renders every project", () => {
-    render(<HomePage />);
-
-    for (const project of profile.projects) {
-      expect(screen.getByText(project.title)).toBeTruthy();
-    }
-  });
-
-  it("does not advertise unpublished npm packages", () => {
-    render(<HomePage />);
-
-    expect(document.body.textContent ?? "").not.toContain("pnpm dlx");
-  });
-
-  it("không hiển thị gợi ý lệnh", () => {
-    render(<HomePage />);
-
-    expect(document.body.textContent ?? "").not.toContain("/go ");
-  });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
 });
 
-describe("ExperiencePage", () => {
-  it("renders every experience", () => {
-    render(<ExperiencePage />);
+function renderContent() {
+  // BookingSection loads availability after mount: keep the request pending so
+  // the test never resolves it into a state update outside act().
+  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+  return render(
+    <ContentView profile={profile} posts={posts} detailKey={null} onSectionChange={vi.fn()} />,
+  );
+}
 
-    for (const experience of profile.experiences) {
-      expect(screen.getByText(experience.company)).toBeTruthy();
-      expect(screen.getAllByText(experience.role).length).toBeGreaterThan(0);
-    }
-  });
+it('renders the hero from profile', () => {
+  renderContent();
+
+  expect(screen.getByRole('heading', { level: 1, name: profile.name })).toBeTruthy();
+  expect(screen.getByText(profile.bio)).toBeTruthy();
 });
 
-describe("ProjectPage", () => {
-  it("returns 404 for an unknown slug", async () => {
-    await expect(
-      ProjectPage({ params: Promise.resolve({ slug: "khong-ton-tai" }) }),
-    ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
-  });
+it('renders every experience', () => {
+  renderContent();
 
-  it("renders a known project", async () => {
-    const project = profile.projects[0];
+  for (const experience of profile.experiences) {
+    expect(screen.getByText(experience.company)).toBeTruthy();
+  }
+});
 
-    render(
-      await ProjectPage({ params: Promise.resolve({ slug: project.slug }) }),
-    );
+it('renders every project', () => {
+  renderContent();
 
-    expect(
-      screen.getByRole("heading", { level: 1, name: project.title }),
-    ).toBeTruthy();
-    expect(screen.getByText(project.body)).toBeTruthy();
-    expect(document.body.textContent ?? "").not.toMatch(/\/go |\/open /);
-  });
+  for (const project of profile.projects) {
+    expect(screen.getByText(project.title)).toBeTruthy();
+  }
+});
 
-  it("statically generates every project slug", () => {
-    expect(generateStaticParams()).toEqual(
-      profile.projects.map((project) => ({ slug: project.slug })),
-    );
-  });
+it('renders every post', () => {
+  renderContent();
+
+  for (const post of posts) {
+    expect(screen.getByText(post.title)).toBeTruthy();
+  }
+});
+
+it('does not advertise unpublished npm packages', () => {
+  renderContent();
+
+  expect(document.body.textContent ?? '').not.toContain('pnpm dlx');
+});
+
+it('không hiển thị gợi ý lệnh', () => {
+  renderContent();
+
+  expect(document.body.textContent ?? '').not.toContain('/go ');
 });

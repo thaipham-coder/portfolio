@@ -1,10 +1,8 @@
-import { cleanup, fireEvent, render, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SidebarProvider } from '@thaipham-coder/ui/components/sidebar';
 import { AgentConsoleProvider } from '@/components/agent/use-agent-console';
 import { Sidebar } from '@/components/sidebar';
-
-vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }) }));
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -21,7 +19,7 @@ function renderRail(mode: 'agent' | 'page' = 'agent') {
   render(
     <AgentConsoleProvider>
       <SidebarProvider>
-        <Sidebar mode={mode} onModeChange={onModeChange} />
+        <Sidebar mode={mode} onModeChange={onModeChange} activeSection="about" onNavigate={vi.fn()} />
       </SidebarProvider>
     </AgentConsoleProvider>,
   );
@@ -30,7 +28,7 @@ function renderRail(mode: 'agent' | 'page' = 'agent') {
   return { rail, onModeChange };
 }
 
-it('rail thu gọn vẫn có mode, theme, avatar, New chat và link Blog', () => {
+it('rail thu gọn vẫn có mode, theme, avatar và New chat', () => {
   const { rail } = renderRail('agent');
   expect(rail).toBeTruthy();
   expect(within(rail).getByRole('button', { name: 'Agent' })).toBeTruthy();
@@ -38,7 +36,6 @@ it('rail thu gọn vẫn có mode, theme, avatar, New chat và link Blog', () =>
   expect(within(rail).getByRole('button', { name: 'Đổi giao diện' })).toBeTruthy();
   expect(within(rail).getByText('PT')).toBeTruthy();
   expect(within(rail).getByRole('button', { name: 'New chat' })).toBeTruthy();
-  expect(within(rail).getByRole('link', { name: 'Blog' })).toBeTruthy();
 });
 
 it('rail phản ánh mode đang active và báo mode mới khi bấm', () => {
@@ -57,11 +54,22 @@ it('rail ở page mode không có New chat', () => {
   expect(within(rail).queryByRole('button', { name: 'New chat' })).toBeNull();
 });
 
+it('sidebar mở rộng ở page mode hiện "On this page"', () => {
+  render(
+    <AgentConsoleProvider>
+      <SidebarProvider>
+        <Sidebar mode="page" onModeChange={vi.fn()} activeSection="about" onNavigate={vi.fn()} />
+      </SidebarProvider>
+    </AgentConsoleProvider>,
+  );
+  expect(screen.getByText('On this page')).toBeTruthy();
+});
+
 it('inset content là card surface, sidebar frame không trắng', () => {
   render(
     <AgentConsoleProvider>
       <SidebarProvider>
-        <Sidebar mode="page" onModeChange={vi.fn()} />
+        <Sidebar mode="page" onModeChange={vi.fn()} activeSection="about" onNavigate={vi.fn()} />
       </SidebarProvider>
     </AgentConsoleProvider>,
   );

@@ -1,24 +1,10 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import {
-  Briefcase,
-  CalendarDays,
-  CircleHelp,
-  House,
-  LayoutGrid,
-  NotebookPen,
-  PanelLeft,
-  PanelLeftOpen,
-  Plus,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
+import { LayoutGrid, PanelLeft, PanelLeftOpen, Plus, X } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@thaipham-coder/ui/components/avatar';
-import { Button, buttonVariants } from '@thaipham-coder/ui/components/button';
+import { Button } from '@thaipham-coder/ui/components/button';
 import { Separator } from '@thaipham-coder/ui/components/separator';
 import {
   Sidebar as SidebarRoot,
@@ -34,8 +20,8 @@ import {
   useSidebar,
 } from '@thaipham-coder/ui/components/sidebar';
 import { profile } from '@/data/profile';
-import { EXTERNAL_LINKS, NAV_ITEMS } from '@/lib/navigation';
-import { SECTIONS } from '@/lib/sections';
+import { EXTERNAL_LINKS } from '@/lib/navigation';
+import { SECTIONS, type SectionId } from '@/lib/sections';
 import { Mark } from './agent/mark';
 import { useAgentConsole } from './agent/use-agent-console';
 import { GithubIcon, NotionIcon } from './brand-icons';
@@ -43,37 +29,25 @@ import { ModeSwitch, type ShellMode } from './mode-switch';
 import { ThemeSwitch } from './theme-switch';
 import { ThemeToggle } from './theme-toggle';
 
-/** Icons for the route nav; kept here so `navigation.ts` stays plain data. */
-const NAV_ICONS: Record<string, LucideIcon> = {
-  '/': House,
-  '/experience': Briefcase,
-  '/blog': NotebookPen,
-  '/book': CalendarDays,
-  '/how-it-works': CircleHelp,
-};
-
 const RAIL_SPRING = { type: 'spring', bounce: 0.18, duration: 0.5 } as const;
 
 /**
  * The shell's navigation surface: identity, mode switch, the contextual list
- * (agent sessions or page sections), route nav, social links and theme.
+ * (agent sessions or page sections), social links and theme.
  * The shadcn Sidebar owns the mobile sheet and the icon collapse.
  */
 export function Sidebar({
   mode,
   onModeChange,
+  activeSection,
+  onNavigate,
 }: {
   mode: ShellMode;
   onModeChange: (mode: ShellMode) => void;
+  activeSection: SectionId;
+  onNavigate: (section: string, detail?: string) => void;
 }) {
-  const pathname = usePathname();
-  const { isMobile, setOpenMobile, state, toggleSidebar } = useSidebar();
-
-  // The mobile drawer is modal: close it when the route changes so the
-  // destination page isn't left covered (and inert) behind it.
-  useEffect(() => {
-    setOpenMobile(false);
-  }, [pathname, setOpenMobile]);
+  const { isMobile, state, toggleSidebar } = useSidebar();
 
   return (
     <SidebarRoot variant="inset" collapsible="icon">
@@ -110,25 +84,15 @@ export function Sidebar({
             </div>
           </SidebarHeader>
 
-          <SidebarContent>{mode === 'agent' ? <SessionsList /> : <SectionList />}</SidebarContent>
+          <SidebarContent>
+            {mode === 'agent' ? (
+              <SessionsList />
+            ) : (
+              <SectionList activeSection={activeSection} onNavigate={onNavigate} />
+            )}
+          </SidebarContent>
 
           <SidebarFooter>
-            <SidebarMenu>
-              {NAV_ITEMS.map((item) => {
-                const Icon = NAV_ICONS[item.href] ?? CircleHelp;
-                const active =
-                  item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-                return (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton render={<Link href={item.href} />} isActive={active}>
-                      <Icon aria-hidden />
-                      <span>{item.label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-            <Separator />
             <div className="flex items-center gap-1">
               <Button
                 type="button"
@@ -221,7 +185,7 @@ function RailModeButton({
 
 /**
  * The 64px rail shown instead of the panel when the sidebar is collapsed:
- * the controls the panel would otherwise hide (mode, new chat, links, theme,
+ * the controls the panel would otherwise hide (mode, new chat, theme,
  * avatar), stacked icon-only.
  */
 export function SidebarRailContent({
@@ -268,9 +232,6 @@ export function SidebarRailContent({
         </Button>
       )}
       <div className="flex-1" />
-      <Link href="/blog" aria-label="Blog" className={buttonVariants({ variant: 'ghost', size: 'icon' })}>
-        <NotebookPen />
-      </Link>
       <ThemeToggle />
       <Avatar className="mt-1">
         <AvatarFallback>PT</AvatarFallback>
@@ -279,25 +240,23 @@ export function SidebarRailContent({
   );
 }
 
-/** Sections of the current page: scrolls to the matching anchor. */
-export function SectionList() {
-  const pathname = usePathname();
-  const sections = SECTIONS[pathname];
-
-  if (!sections) return null;
-
+/** Sections of the current page: reports the active one and navigates on click. */
+export function SectionList({
+  activeSection,
+  onNavigate,
+}: {
+  activeSection: SectionId;
+  onNavigate: (id: SectionId) => void;
+}) {
   return (
     <SidebarGroup>
       <SidebarGroupLabel>On this page</SidebarGroupLabel>
       <SidebarMenu>
-        {sections.map((section) => (
+        {SECTIONS.map((section) => (
           <SidebarMenuItem key={section.id}>
             <SidebarMenuButton
-              onClick={() =>
-                document
-                  .getElementById(section.id)
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              }
+              isActive={activeSection === section.id}
+              onClick={() => onNavigate(section.id)}
             >
               <span>{section.label}</span>
             </SidebarMenuButton>
