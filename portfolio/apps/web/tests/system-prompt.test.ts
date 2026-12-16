@@ -3,15 +3,12 @@ import { agentTools } from "@/agent/model/tools";
 import { buildSystemPrompt } from "@/agent/model/system-prompt";
 import { availability } from "@/config/availability";
 import { profile } from "@/data/profile";
-import { SECTIONS } from "@/lib/sections";
 
 describe("buildSystemPrompt", () => {
   const prompt = buildSystemPrompt();
 
-  it("mentions every section id", () => {
-    for (const id of SECTIONS.map((section) => section.id)) {
-      expect(prompt).toContain(id);
-    }
+  it("does not list navigable sections", () => {
+    expect(prompt).not.toContain("Các section có thể điều hướng");
   });
 
   it("mentions every agent tool name", () => {

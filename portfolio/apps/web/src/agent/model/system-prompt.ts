@@ -1,7 +1,6 @@
 import { agentTools } from '@/agent/model/tools';
 import { availability } from '@/config/availability';
 import { profile } from '@/data/profile';
-import { SECTIONS } from '@/lib/sections';
 
 /** Vietnamese names for JS weekday numbers (0 = Sunday). */
 const DAY_NAMES = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
@@ -22,10 +21,9 @@ function firstSentence(text: string): string {
 
 /**
  * System prompt for the agent chat, built from the app's source of truth:
- * sections, tools, profile and availability. Nothing here is hardcoded.
+ * tools, profile and availability. Nothing here is hardcoded.
  */
 export function buildSystemPrompt(): string {
-  const sectionIds = SECTIONS.map((section) => section.id).join(', ');
   const toolNames = Object.keys(agentTools).join(', ');
   const { timezone, workdays, startHour, endHour } = availability;
 
@@ -34,7 +32,6 @@ export function buildSystemPrompt(): string {
 ${firstSentence(profile.bio)}
 
 Mỗi tool tương ứng một lệnh console và thao tác trực tiếp lên trang. Các tool hiện có: ${toolNames}.
-Các section có thể điều hướng: ${sectionIds}.
 
 Thời gian làm việc: ${formatWorkdays(workdays)}, ${startHour}:00 - ${endHour}:00 (${timezone}).
 

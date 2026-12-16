@@ -16,8 +16,8 @@ describe('classify', () => {
     [{ component: 'booking', action: 'setNotes' }, 'allow'],
     [{ component: 'booking', action: 'reset' }, 'allow'],
     [{ component: 'booking-submit', action: 'submit' }, 'confirm'],
-    [{ component: 'site-nav', action: 'navigate' }, 'allow'],
-    [{ component: 'site-nav', action: 'openExternal' }, 'allow'],
+    [{ component: 'site-nav', action: 'navigate' }, 'deny'],
+    [{ component: 'site-nav', action: 'openExternal' }, 'deny'],
     [{ component: 'site-nav', action: 'press' }, 'deny'],
     [{ component: 'theme', action: 'setValue', confirm: 'Chắc chưa?' }, 'confirm'],
     [{ component: 'theme', action: 'setValue', confirm: '' }, 'confirm'],
@@ -33,6 +33,7 @@ describe('classify', () => {
 describe('webmcpAllow', () => {
   it('từ chối bước cần confirm, cho phép bước allow', () => {
     expect(webmcpAllow({ component: 'theme', action: 'setValue' })).toBe(true);
+    expect(webmcpAllow({ component: 'site-nav', action: 'openExternal' })).toBe(false);
     expect(webmcpAllow({ component: 'booking-submit', action: 'submit' })).toBe(false);
     expect(webmcpAllow({ component: 'booking-submit', action: 'submit', confirm: 'Xác nhận' })).toBe(false);
   });

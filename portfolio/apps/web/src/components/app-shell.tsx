@@ -5,14 +5,13 @@ import { Container } from '@thaipham-coder/ui/components/Container';
 import { SidebarInset, SidebarProvider } from '@thaipham-coder/ui/components/sidebar';
 import type { Post } from '@thaipham-coder/blog';
 import type { Profile } from '@/data/profile';
-import { SECTIONS, isSectionId, parseDetailKey, type SectionId } from '@/lib/sections';
+import { isSectionId, parseDetailKey, type SectionId } from '@/lib/sections';
 import { AgentConsole } from './agent-console';
 import { AgentConsoleProvider, useAgentConsole } from './agent/use-agent-console';
 import { ContentView } from './content-view';
 import { Sidebar } from './sidebar';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
-import { SiteNavBridge } from './site-nav-bridge';
 import type { ShellMode } from './mode-switch';
 
 /** Footer wired to the console: show the agent surface, then focus its prompt. */
@@ -47,22 +46,6 @@ export function AppShell({ profile, posts }: { profile: Profile; posts: Post[] }
     setDetailKey(detail ?? null);
     setFocusTick((tick) => tick + 1);
   }, []);
-
-  // A detail key only navigates when the post or project it names is on the
-  // page; otherwise the agent would report success while opening nothing.
-  const detailExists = useCallback(
-    (detail: string) => {
-      const parsed = parseDetailKey(detail);
-      if (parsed === null) return false;
-      if (parsed.startsWith('post:')) {
-        const slug = parsed.slice('post:'.length);
-        return posts.some((post) => post.slug === slug);
-      }
-      const slug = parsed.slice('project:'.length);
-      return profile.projects.some((project) => project.slug === slug);
-    },
-    [posts, profile.projects],
-  );
 
   // Scroll after the mode switch has rendered the content, then clear the
   // pending target so a later re-render does not scroll again.
@@ -108,12 +91,6 @@ export function AppShell({ profile, posts }: { profile: Profile; posts: Post[] }
             </div>
           ) : null}
         </SidebarInset>
-        <SiteNavBridge
-          sections={SECTIONS}
-          activeSection={activeSection}
-          onNavigate={navigate}
-          detailExists={detailExists}
-        />
       </SidebarProvider>
     </AgentConsoleProvider>
   );

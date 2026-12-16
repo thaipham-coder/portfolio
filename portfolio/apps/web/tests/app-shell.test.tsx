@@ -1,10 +1,8 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { createAgent } from '@ui-sdk/react/agent';
 import type { Post } from '@thaipham-coder/blog';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from '@/components/app-shell';
 import { profile } from '@/data/profile';
-import { SITE_NAV_REF } from '@/lib/navigation';
 import { SECTIONS } from '@/lib/sections';
 
 const posts: Post[] = [
@@ -144,18 +142,6 @@ describe('AppShell', () => {
       expect(within(sidebar()).getByRole('button', { name: section.label })).toBeTruthy();
     }
     fireEvent.click(within(sidebar()).getByRole('button', { name: 'Đặt lịch' }));
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
-  });
-
-  it('/go blog từ chế độ Agent chuyển sang Trang rồi cuộn', async () => {
-    renderShell();
-    const agent = createAgent();
-    const result = await agent.act({
-      steps: [{ ref: SITE_NAV_REF, action: 'navigate', args: ['blog'] }],
-    });
-    expect(result.ok).toBe(true);
-    const content = screen.getByText('Ghi chép & bài viết').closest('[data-page-content]') as HTMLElement;
-    expect(content.hidden).toBe(false);
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
 
