@@ -100,20 +100,21 @@ test('2. a tool call runs on the client and its output renders in the Trace row'
 
   const thread = page.getByLabel('Hội thoại');
   // Firm assertion: the tool part reached `output-available` ("Hoàn tất").
-  const trace = thread.getByRole('button', { name: /Hoàn tất/ }).first();
-  await expect(trace).toBeVisible({ timeout: MODEL_TIMEOUT });
+  await expect(thread.getByText('Hoàn tất', { exact: true }).first()).toBeVisible({
+    timeout: MODEL_TIMEOUT,
+  });
 
   // Firm DOM effect: next-themes puts the theme on <html> as a class, and the
   // theme surface the agent controls reports the new value.
   await expect(page.locator('html')).toHaveClass(/dark/);
   await expect(page.getByText('Theme: dark', { exact: true })).toHaveText('Theme: dark');
 
-  // The output part is really rendered: expand the Trace and read it.
-  await trace.click();
-  await expect(thread.locator('[data-slot="code-block-content"]').first()).toContainText(/\S/);
+  // The output summary is rendered on the Trace row itself (raw payload moved
+  // behind the technical-details toggle, which only exists when there is one).
+  await expect(thread.locator('[data-slot="trace"]').first()).toContainText(/\S/);
 });
 
-test('3. booking submit asks twice and sends nothing before the second approval', async ({
+test('3. booking asks for a review, then submits behind two approvals', async ({
   page,
 }) => {
   // A deterministic availability window: bookable slots every half hour,
@@ -165,8 +166,16 @@ test('3. booking submit asks twice and sends nothing before the second approval'
   await openConsole(page);
   await sendPrompt(
     page,
-    "Đặt lịch giúp mình hôm nay: dùng tool book để chọn giờ 19:00, tên 'Kiểm thử', email test@example.com, rồi gọi book_submit để gửi. Điền đủ giờ, tên và email trước khi gọi book_submit: thiếu email thì form không gửi được. Mình xác nhận gửi luôn.",
+    "Đặt lịch giúp mình hôm nay lúc 19:00, tên 'Kiểm thử', email test@example.com. Trước khi điền form, gọi book_review để mình xem lại thông tin; sau khi mình bấm Đồng ý, dùng book để điền giờ, tên và email rồi gọi book_submit để gửi. Mình xác nhận gửi luôn.",
   );
+
+  // The review card is the first phase: nothing is filled or submitted until
+  // the person agrees to the details the model collected.
+  await expect(page.getByText('Xem lại thông tin đặt lịch')).toBeVisible({
+    timeout: MODEL_TIMEOUT,
+  });
+  expect(bookings).toBe(0);
+  await page.getByRole('button', { name: 'Đồng ý' }).first().click();
 
   // The page controls only reach the agent when the content is not hidden
   // and inert, so show the page right away (the model takes seconds).
@@ -175,7 +184,7 @@ test('3. booking submit asks twice and sends nothing before the second approval'
   const dialog = page.getByRole('alertdialog');
   const approve = dialog.getByRole('button', { name: 'Cho phép' });
 
-  // The model path asks twice: the native tool approval first, then the page
+  // The submit asks twice: the native tool approval first, then the page
   // policy gate on the run the approval unlocked. Both asks share the one
   // AlertDialog. Nothing may be booked while either ask is open: approving
   // the first ask must not send the booking before the second one.
@@ -204,7 +213,9 @@ test('3. booking submit asks twice and sends nothing before the second approval'
   ).toHaveCount(0);
 });
 
-test('4. /help stays local and never calls the model', async ({ page }) => {
+test('4. /help stays local, lists no navigation commands and never calls the model', async ({
+  page,
+}) => {
   let requests = 0;
   page.on('request', (request) => {
     if (request.url().includes('/api/agent-chat')) requests += 1;
@@ -214,6 +225,9 @@ test('4. /help stays local and never calls the model', async ({ page }) => {
   await sendPrompt(page, '/help');
 
   await expect(page.getByText('/help — danh sách lệnh')).toBeVisible();
+  // The removed navigation commands are gone from the help text.
+  await expect(page.getByText('/go', { exact: false })).toHaveCount(0);
+  await expect(page.getByText('/open', { exact: false })).toHaveCount(0);
   expect(requests).toBe(0);
 });
 

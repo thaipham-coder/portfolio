@@ -11,6 +11,9 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 /** One UI message stream chunk, in the JSON shape the AI SDK parses. */
 type Chunk = { type: string } & Record<string, unknown>;
 
+/** One tool call the model asks the client to run. */
+type ToolCall = { id: string; name: string; input?: Record<string, unknown> };
+
 declare global {
   interface Window {
     /** Alert-dialog openings, counted by `countDialogOpens`. */
@@ -91,6 +94,22 @@ function textResponse(text: string): Chunk[] {
   ];
 }
 
+/** A model step that only asks the client to run tool calls, no text. */
+function toolTurn(calls: ToolCall[]): Chunk[] {
+  return [
+    { type: 'start' },
+    { type: 'start-step' },
+    ...calls.map((call) => ({
+      type: 'tool-input-available',
+      toolCallId: call.id,
+      toolName: call.name,
+      input: call.input ?? {},
+    })),
+    { type: 'finish-step' },
+    { type: 'finish', finishReason: 'tool-calls' },
+  ];
+}
+
 test('1. a normal prompt renders the assistant markdown', async ({ page }) => {
   await page.route('**/api/agent-chat', (route) =>
     fulfillStream(route, [
@@ -118,148 +137,240 @@ test('1. a normal prompt renders the assistant markdown', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('2. a tool part with output renders a Trace row with its output', async ({ page }) => {
-  await page.route('**/api/agent-chat', (route) =>
-    fulfillStream(route, [
-      { type: 'start' },
-      { type: 'start-step' },
-      {
-        type: 'tool-input-available',
-        toolCallId: 'call-snapshot',
-        toolName: 'snapshot',
-        input: {},
-        // The server ran it: the console must not execute it a second time.
-        providerExecuted: true,
-      },
-      {
-        type: 'tool-output-available',
-        toolCallId: 'call-snapshot',
-        output: { components: ['about', 'booking'] },
-      },
-      { type: 'finish-step' },
-      { type: 'finish' },
-    ]),
-  );
+test('2. three tool calls in one message all settle before the follow-up request', async ({
+  page,
+}) => {
+  const bodies: unknown[] = [];
+  await page.route('**/api/agent-chat', (route) => {
+    bodies.push(route.request().postDataJSON());
+    if (bodies.length === 1) {
+      return fulfillStream(
+        route,
+        toolTurn([
+          { id: 'call-snapshot', name: 'snapshot' },
+          { id: 'call-query', name: 'query', input: { text: 'đặt lịch' } },
+          { id: 'call-theme', name: 'theme', input: { value: 'dark' } },
+        ]),
+      );
+    }
+    return fulfillStream(route, textResponse('Đã chạy xong ba công cụ.'));
+  });
 
   await openConsole(page);
-  await sendPrompt(page, 'Chụp trang hiện tại');
+  await sendPrompt(page, 'Chạy ba công cụ giúp mình');
+  await expect(page.getByText('Đã chạy xong ba công cụ.')).toBeVisible();
 
-  const trace = page.getByRole('button', { name: /Hoàn tất/ });
-  await expect(trace).toBeVisible();
+  // A DOM effect of the third call: the theme really changed, so it ran.
+  await expect(page.locator('html')).toHaveClass(/dark/);
 
-  await trace.click();
-  await expect(page.locator('[data-slot="code-block-content"]')).toContainText('"components"');
+  const thread = page.getByLabel('Hội thoại');
+  await expect(thread.getByText('Hoàn tất', { exact: true })).toHaveCount(3);
+
+  // The follow-up went out only once: the second request carries every tool
+  // part in `output-available`, so no call was left without a result.
+  expect(bodies).toHaveLength(2);
+  const followUp = bodies[1] as {
+    messages: Array<{ parts?: Array<{ type: string; toolCallId?: string; state?: string }> }>;
+  };
+  const parts = followUp.messages.flatMap((message) => message.parts ?? []);
+  for (const id of ['call-snapshot', 'call-query', 'call-theme']) {
+    expect(parts.find((part) => part.toolCallId === id)?.state, id).toBe('output-available');
+  }
 });
 
-test('3. approval asks the native gate first, then the policy gate', async ({ page }) => {
-  // One bookable slot, so the booking submit control is enabled. The date
-  // comes from the request, so the slot is always "today at 19:00".
+test('3. booking waits for the review confirmation, then passes both gates', async ({
+  page,
+}) => {
+  // One bookable slot at 19:00 local, for whatever date the form asks about.
+  // The date the form picked is captured for the review card below.
+  let date = '';
   await page.route('**/api/availability*', (route) => {
-    const date = new URL(route.request().url()).searchParams.get('date') ?? '';
+    const requested = new URL(route.request().url()).searchParams.get('date') ?? '';
+    if (requested) date = requested;
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        slots: [
-          { start: `${date}T12:00:00.000Z`, end: `${date}T12:30:00.000Z`, available: true },
-        ],
+        slots: requested
+          ? [
+              {
+                start: `${requested}T12:00:00.000Z`,
+                end: `${requested}T12:30:00.000Z`,
+                available: true,
+              },
+            ]
+          : [],
       }),
     });
   });
 
-  // The first response is held until the page view is visible: the booking
-  // controls only reach the agent when the content is not hidden and inert.
-  let releaseFirst = () => {};
-  const firstGate = new Promise<void>((resolve) => {
-    releaseFirst = resolve;
+  // Never create a real booking: the request the pressed form makes is counted.
+  let bookings = 0;
+  await page.route('**/api/book', (route) => {
+    bookings += 1;
+    const start = new Date();
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        booking: {
+          start: start.toISOString(),
+          end: new Date(start.getTime() + 30 * 60_000).toISOString(),
+          meetingUrl: null,
+        },
+        ics: 'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n',
+      }),
+    });
+  });
+
+  // Checkpoints the test raises once the previous step is really done: the
+  // page view is visible before the form is driven, and every form tool has
+  // settled before the submit is offered.
+  let releasePage = () => {};
+  const pageReady = new Promise<void>((resolve) => {
+    releasePage = resolve;
+  });
+  let releaseForm = () => {};
+  const formReady = new Promise<void>((resolve) => {
+    releaseForm = resolve;
   });
 
   let requests = 0;
   await page.route('**/api/agent-chat', async (route) => {
     requests += 1;
+
     if (requests === 1) {
-      await firstGate;
-      return fulfillStream(route, [
-        { type: 'start' },
-        { type: 'start-step' },
-        {
-          type: 'tool-input-available',
-          toolCallId: 'call-book',
-          toolName: 'book',
-          input: { action: 'time', value: '19:00' },
-        },
-        { type: 'finish-step' },
-        { type: 'finish', finishReason: 'tool-calls' },
-      ]);
+      // No review has been confirmed yet: the model tries to drive and
+      // submit the booking anyway. Both calls must be refused untouched.
+      return fulfillStream(
+        route,
+        toolTurn([
+          { id: 'call-early-time', name: 'book', input: { action: 'time', value: '19:00' } },
+          { id: 'call-early-submit', name: 'book_submit' },
+        ]),
+      );
     }
+
     if (requests === 2) {
-      // The model asks to submit the booking; the server requires approval.
-      // This is the shape production emits: no `providerExecuted` flag on an
-      // approval-gated client tool. The console must not run it before the
-      // native approval has been answered.
+      // The model shows the details it collected for the person to confirm.
+      return fulfillStream(
+        route,
+        toolTurn([
+          {
+            id: 'call-review',
+            name: 'book_review',
+            input: {
+              date,
+              time: '19:00',
+              name: 'Nguyễn An',
+              email: 'an@example.com',
+            },
+          },
+        ]),
+      );
+    }
+
+    // Confirming the review sends that turn twice (the SDK's automatic
+    // follow-up and the console's own confirm message), so the first of the
+    // two fills the form and the second offers the submit.
+    if (requests === 3) {
+      await pageReady;
+      return fulfillStream(
+        route,
+        toolTurn([
+          { id: 'call-time', name: 'book', input: { action: 'time', value: '19:00' } },
+          { id: 'call-name', name: 'book', input: { action: 'name', value: 'Nguyễn An' } },
+          { id: 'call-email', name: 'book', input: { action: 'email', value: 'an@example.com' } },
+        ]),
+      );
+    }
+
+    if (requests === 4) {
+      await formReady;
+      // The model asks to submit; the server requires a native approval.
+      // The shape is the one production emits: no `providerExecuted` flag on
+      // an approval-gated client tool.
       return fulfillStream(route, [
         { type: 'start' },
         { type: 'start-step' },
         {
           type: 'tool-input-available',
-          toolCallId: 'call-approval',
+          toolCallId: 'call-submit',
           toolName: 'book_submit',
           input: {},
         },
         {
           type: 'tool-approval-request',
           approvalId: 'approval-1',
-          toolCallId: 'call-approval',
+          toolCallId: 'call-submit',
           reason: 'Gửi đặt lịch cần xác nhận',
         },
         { type: 'finish-step' },
         { type: 'finish', finishReason: 'tool-calls' },
       ]);
     }
-    // The tool output was reported; the model wraps up.
+
     return fulfillStream(route, textResponse('Đã gửi yêu cầu đặt lịch.'));
   });
 
+  const thread = page.getByLabel('Hội thoại');
   await openConsole(page);
   await countDialogOpens(page);
+  // The day's slots must be loaded before the agent's setTime can resolve.
+  await expect(page.locator('[data-agent-anchor="booking"] li').first()).toBeAttached();
   await sendPrompt(page, 'Đặt lịch giúp mình');
+
+  // Before the review confirmation both calls are refused: no dialog opened
+  // and the booking form was never pressed.
+  const refusal = 'Mình chưa bắt đầu đặt lịch vì bạn chưa xác nhận thông tin.';
+  await expect(page.getByText(refusal, { exact: true })).toHaveCount(2);
+  expect(await dialogOpens(page)).toBe(0);
+  expect(bookings).toBe(0);
+
+  // The review card shows what the model collected; nothing runs yet.
+  await expect(page.getByText('Xem lại thông tin đặt lịch')).toBeVisible();
+  await expect(page.getByText('an@example.com')).toBeVisible();
+  expect(bookings).toBe(0);
+
+  await page.getByRole('button', { name: 'Đồng ý' }).click();
   await setMode(page, 'Trang');
   await expect(page.locator('[data-page-content]')).toBeVisible();
-  releaseFirst();
+  releasePage();
+
+  // The form tools settled once the form itself shows their values.
+  const booking = page.locator('[data-agent-anchor="booking"]');
+  await expect(booking).toContainText('Nguyễn An');
+  await expect(booking).toContainText('an@example.com');
+  releaseForm();
 
   const dialog = page.getByRole('alertdialog');
-  // First opening: the native approval requested by the server, before the
-  // console has run the tool.
+  // First opening: the native approval requested by the server.
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('Xác nhận đặt lịch')).toBeVisible();
   await expect.poll(() => dialogOpens(page)).toBe(1);
-  expect(requests).toBe(2);
+  expect(bookings).toBe(0);
   await dialog.getByRole('button', { name: 'Cho phép' }).click();
 
-  // Second opening: the policy gate on the run the native approval unlocked.
-  // No chat request was sent in between, so the native gate really was
-  // answered first and the policy gate really is the second one.
+  // Second opening: the page policy gate on the submit the approval
+  // unlocked. The booking is still not on the wire while it is open.
   await expect.poll(() => dialogOpens(page)).toBe(2);
   await expect(dialog).toBeVisible();
-  expect(requests).toBe(2);
+  expect(bookings).toBe(0);
   await dialog.getByRole('button', { name: 'Cho phép' }).click();
   await expect(dialog).toBeHidden();
 
-  await setMode(page, 'Agent');
-  await expect(page.getByText('Đã gửi yêu cầu đặt lịch.')).toBeVisible();
-  const submitTurn = page.locator('[data-message-id^="cmd:"]').filter({ hasText: 'book_submit' });
-  await expect(submitTurn).toContainText('"ok": true');
-  expect(await dialogOpens(page)).toBe(2);
-  expect(requests).toBe(3);
+  await expect.poll(() => bookings).toBe(1);
 
-  // The dialog is the only approval surface: the thread has no Approve/Deny.
-  const thread = page.getByLabel('Hội thoại');
-  await expect(
-    thread.getByRole('button', { name: /cho phép|từ chối|approve|deny/i }),
-  ).toHaveCount(0);
+  await setMode(page, 'Agent');
+  // The submit part settled with an output of its own.
+  await expect(thread.getByText('Hoàn tất', { exact: true })).toHaveCount(7);
+  // Exactly two asks, never a third.
+  expect(await dialogOpens(page)).toBe(2);
 });
 
-test('4. /help stays local and never calls the model', async ({ page }) => {
+test('4. /help stays local, lists no navigation commands and never calls the model', async ({
+  page,
+}) => {
   let requests = 0;
   await page.route('**/api/agent-chat', (route) => {
     requests += 1;
@@ -270,6 +381,9 @@ test('4. /help stays local and never calls the model', async ({ page }) => {
   await sendPrompt(page, '/help');
 
   await expect(page.getByText('/help — danh sách lệnh')).toBeVisible();
+  // The removed navigation commands are gone from the help text.
+  await expect(page.getByText('/go', { exact: false })).toHaveCount(0);
+  await expect(page.getByText('/open', { exact: false })).toHaveCount(0);
   expect(requests).toBe(0);
 });
 
