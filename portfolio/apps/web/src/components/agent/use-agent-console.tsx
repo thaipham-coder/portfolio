@@ -20,7 +20,7 @@ import { getAgent } from '@/agent/agent';
 import { requestConfirmation } from '@/agent/confirm';
 import { parseConsoleCommand, type ConsoleCommand } from '@/agent/console-parser';
 import { highlightAgentTarget } from '@/agent/highlight';
-import { toConsoleCommand } from '@/agent/model/tools';
+import { matchingProjects, toConsoleCommand } from '@/agent/model/tools';
 import { CONFIRM } from '@/agent/primitives/booking-submit-control';
 import type {
   AgentLike,
@@ -243,7 +243,13 @@ export async function handleToolCall({
   );
 
   if (outcome.status === 'ok') {
-    const output: ToolOutput = { summary: outcome.detail, ...outcome.payload };
+    // `filter` narrows the page for the person, but the model needs the
+    // matching projects themselves to answer the question it was asked.
+    const payload =
+      toolCall.toolName === 'filter'
+        ? { projects: matchingProjects(toolCall.input) }
+        : outcome.payload;
+    const output: ToolOutput = { summary: outcome.detail, ...payload };
     addToolOutput({
       tool: toolCall.toolName,
       toolCallId: toolCall.toolCallId,

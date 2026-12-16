@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AgentConsole, type AgentLike, type ChatLike, type ChatMessageLike } from '@/components/agent-console';
 import { STARTER_PROMPTS } from '@/components/agent/starter-prompts';
 import { AgentConsoleProvider, handleToolCall } from '@/components/agent/use-agent-console';
+import { profile } from '@/data/profile';
 
 const useChatMock = vi.hoisted(() => vi.fn());
 
@@ -406,6 +407,27 @@ it('handleToolCall trả output dạng summary kèm payload', async () => {
     tool: 'theme',
     toolCallId: 'call-3',
     output: { summary: 'Xong', projects: ['a'] },
+  });
+});
+
+it('handleToolCall gắn các dự án khớp tag vào output của filter', async () => {
+  const addToolOutput = vi.fn();
+
+  await handleToolCall({
+    toolCall: { toolName: 'filter', toolCallId: 'call-4', input: { tag: 'SEO' } },
+    run: async () => ({ status: 'ok', detail: 'Đã lọc' }),
+    addToolOutput,
+  });
+
+  expect(addToolOutput).toHaveBeenCalledWith({
+    tool: 'filter',
+    toolCallId: 'call-4',
+    output: {
+      summary: 'Đã lọc',
+      projects: profile.projects
+        .filter((project) => project.tags.includes('SEO'))
+        .map(({ title, tags, slug }) => ({ title, tags, slug })),
+    },
   });
 });
 

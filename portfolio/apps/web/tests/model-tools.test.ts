@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseConsoleCommand } from "@/agent/console-parser";
-import { agentTools, toConsoleCommand } from "@/agent/model/tools";
+import { agentTools, matchingProjects, toConsoleCommand } from "@/agent/model/tools";
 
 describe("toConsoleCommand", () => {
   it("returns an error command for the removed go tool", () => {
@@ -40,5 +40,41 @@ describe("agentTools", () => {
         (tool) => (tool as { execute?: unknown }).execute === undefined,
       ),
     ).toBe(true);
+  });
+
+  it("mô tả filter là công cụ tìm câu trả lời, không phải điều hướng", () => {
+    expect(agentTools.filter.description).toContain("câu trả lời");
+    expect(agentTools.filter.description).toContain("điều hướng");
+  });
+});
+
+describe("matchingProjects", () => {
+  // A fixed catalog shaped like `profile.projects`, so the test never depends
+  // on the live profile content.
+  const projects = [
+    {
+      slug: "llm-hinh-anh",
+      title: "LLM Hình ảnh",
+      description: "Mô tả LLM",
+      tags: ["AI", "LLM", "BI"],
+      body: "Thân bài LLM",
+    },
+    {
+      slug: "frontend-performance-seo",
+      title: "Front-end Performance & SEO",
+      description: "Mô tả SEO",
+      tags: ["Front-end", "SEO"],
+      body: "Thân bài SEO",
+    },
+  ];
+
+  it("chỉ giữ dự án khớp tag, gọn còn title, tags và slug", () => {
+    expect(matchingProjects({ tag: "AI" }, projects)).toEqual([
+      { title: "LLM Hình ảnh", tags: ["AI", "LLM", "BI"], slug: "llm-hinh-anh" },
+    ]);
+  });
+
+  it("trả mảng rỗng khi không có dự án nào khớp", () => {
+    expect(matchingProjects({ tag: "không-có" }, projects)).toEqual([]);
   });
 });

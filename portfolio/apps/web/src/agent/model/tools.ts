@@ -1,6 +1,7 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 import { parseConsoleCommand, type ConsoleCommand } from '@/agent/console-parser';
+import { profile, type Project } from '@/data/profile';
 
 /** Booking draft actions `book` may drive; `book_submit` owns the submit step. */
 const BOOK_ACTIONS = ['date', 'time', 'open', 'close', 'reset', 'name', 'email', 'notes'] as const;
@@ -40,6 +41,24 @@ export function toConsoleCommand(name: string, input: unknown): ConsoleCommand {
   }
 }
 
+/** One project as the model reads it back from a `filter` run. */
+export type ProjectSummary = { title: string; tags: string[]; slug: string };
+
+/**
+ * Projects matching a `filter` call, computed from the profile catalog when
+ * the tool runs. The model reads these to answer content questions; the
+ * filter itself only narrows what the page shows.
+ */
+export function matchingProjects(
+  input: unknown,
+  projects: readonly Project[] = profile.projects,
+): ProjectSummary[] {
+  const tag = field(input, 'tag');
+  return projects
+    .filter((project) => project.tags.includes(tag))
+    .map(({ title, tags, slug }) => ({ title, tags, slug }));
+}
+
 /**
  * Tools the model may call. They carry no `execute`: the server only relays
  * the call, and the console runs it on the client through `onToolCall`, so
@@ -63,7 +82,8 @@ export const agentTools = {
     }),
   }),
   filter: tool({
-    description: 'Lọc danh sách dự án theo tag.',
+    description:
+      'Lọc dự án theo tag để tìm câu trả lời cho câu hỏi về nội dung portfolio; không phải công cụ điều hướng. Kết quả kèm danh sách dự án khớp (title, tags, slug).',
     inputSchema: z.object({
       tag: z.string().describe('Tag dự án cần lọc'),
     }),
