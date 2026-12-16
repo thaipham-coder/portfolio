@@ -50,8 +50,8 @@ function loadEnvFile(file: string): void {
 loadEnvFile(resolve(__dirname, '..', '.env.local'));
 
 test.skip(
-  !process.env.OPENROUTER_API_KEY || !process.env.AGENT_MODEL_PROVIDER,
-  'Live suite needs OPENROUTER_API_KEY and AGENT_MODEL_PROVIDER (apps/web/.env.local)',
+  !process.env.SANDBASE_API_KEY || !process.env.AGENT_MODEL_PROVIDER,
+  'Live suite needs SANDBASE_API_KEY and AGENT_MODEL_PROVIDER (apps/web/.env.local)',
 );
 
 /** The free model is slow; stay under the config's 90 s test timeout. */

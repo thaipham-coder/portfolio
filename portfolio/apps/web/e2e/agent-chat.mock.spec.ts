@@ -4,7 +4,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
  * Deterministic browser suite for the agent chat.
  *
  * Every model response is a hand-written AI SDK UI message stream served by
- * `page.route`, so the suite never needs OPENROUTER_API_KEY and never depends
+ * `page.route`, so the suite never needs SANDBASE_API_KEY and never depends
  * on what a model would say.
  */
 

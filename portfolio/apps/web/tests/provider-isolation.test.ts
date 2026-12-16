@@ -32,12 +32,12 @@ describe("provider isolation", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("gives the OpenRouter provider no API key of its own", () => {
+  it("gives the Sandbase provider no API key of its own", () => {
     const provider = read(join(SRC, PROVIDER_MODULE));
 
-    expect(provider).toContain("@openrouter/ai-sdk-provider");
+    expect(provider).toContain("@ai-sdk/openai-compatible");
     // The key is read from the server environment, never written in source.
-    expect(provider).toContain("process.env.OPENROUTER_API_KEY");
+    expect(provider).toContain("process.env.SANDBASE_API_KEY");
     expect(provider).not.toMatch(/apiKey:\s*["'`]/);
     expect(provider).not.toMatch(/sk-[A-Za-z0-9_-]{8,}/);
     expect(provider).not.toContain("AGENT_API_KEY");
