@@ -20,8 +20,6 @@
     "@thaipham-coder/blog": "workspace:*",
     "@thaipham-coder/scheduling": "workspace:*",
     "@thaipham-coder/ui": "workspace:*",
-    "@ui-sdk/core": "0.1.0-beta.25",
-    "@ui-sdk/react": "0.1.0-beta.25",
     "ai": "7.1.5",
     "lucide-react": "^1.91.0",
     "motion": "^15.0.2",

@@ -2,11 +2,9 @@
 
 import { startTransition, useCallback, useEffect, useState } from "react";
 import type { Slot } from "@thaipham-coder/scheduling";
-import { BookingAgentControl } from "@/agent/primitives/booking-control";
-import { BookingSubmitControl } from "@/agent/primitives/booking-submit-control";
+import { Button } from "@thaipham-coder/ui/components/button";
 import { BookingForm, todayInTimeZone } from "@/components/BookingForm";
 import type { BookingDraft } from "@/components/BookingForm";
-import { setMeetingUrl } from "@/lib/meeting-url";
 
 const EMPTY_DRAFT: BookingDraft = {
   date: "",
@@ -22,7 +20,6 @@ export function BookingSection() {
   const [slotsLoading, setSlotsLoading] = useState(true);
   const [slotsError, setSlotsError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [formKey, setFormKey] = useState(0);
 
   const refresh = useCallback(() => {
     setDraft((current) => ({ ...current, slotStart: null }));
@@ -38,21 +35,6 @@ export function BookingSection() {
       setSlotsLoading(false);
     }
     setDraft(next);
-  }, []);
-
-  const openBooking = useCallback(() => {
-    document
-      .querySelector('[data-agent-anchor="booking"]')
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, []);
-
-  // Clears the finished booking: the draft, the loaded slots and the meeting
-  // link go back to empty, and the remounted form drops its confirmation.
-  const resetBooking = useCallback(() => {
-    setDraft(EMPTY_DRAFT);
-    setSlots([]);
-    setMeetingUrl(null);
-    setFormKey((key) => key + 1);
   }, []);
 
   // The current date is read after mount: Next.js cannot prerender `new Date()`.
@@ -100,28 +82,19 @@ export function BookingSection() {
 
   return (
     <div data-booking-root>
-      <BookingAgentControl
+      <BookingForm
         value={draft}
-        slots={slots}
         onValueChange={updateDraft}
-        onOpen={openBooking}
-        onReset={resetBooking}
-      >
-        <BookingForm
-          key={formKey}
-          value={draft}
-          onValueChange={updateDraft}
-          slots={slots}
-          slotsLoading={slotsLoading}
-          slotsError={slotsError}
-          refresh={refresh}
-          renderSubmit={({ disabled }) => (
-            <span className="sr-only">
-              <BookingSubmitControl disabled={disabled} />
-            </span>
-          )}
-        />
-      </BookingAgentControl>
+        slots={slots}
+        slotsLoading={slotsLoading}
+        slotsError={slotsError}
+        refresh={refresh}
+        renderSubmit={({ disabled }) => (
+          <Button type="submit" disabled={disabled}>
+            Xác nhận đặt lịch
+          </Button>
+        )}
+      />
     </div>
   );
 }

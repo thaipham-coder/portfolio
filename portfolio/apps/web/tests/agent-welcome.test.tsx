@@ -18,3 +18,11 @@ it('render children (ô nhập) trong cụm giữa và hint bàn phím', () => {
   expect(screen.getByText('ô nhập')).toBeTruthy();
   expect(screen.getByText(/⌘B/)).toBeTruthy();
 });
+
+it('mời hỏi về nội dung portfolio, không nhắc điều hướng trang', () => {
+  render(<AgentWelcome onSubmit={vi.fn()} />);
+  expect(
+    screen.getByText('Hỏi mình về kinh nghiệm, dự án hay bài viết của Hồng Thái.'),
+  ).toBeTruthy();
+  expect(screen.queryByText(/điều hướng/)).toBeNull();
+});

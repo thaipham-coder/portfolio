@@ -67,4 +67,15 @@ describe('design tokens', () => {
       expect(contrast(token(tokens, '--subtle'), token(tokens, '--background'))).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it('has no agent highlight selector', () => {
+    const css = readFileSync(join(__dirname, '..', 'src', 'app', 'globals.css'), 'utf8');
+    expect(css).not.toContain('[data-agent-active]');
+  });
+
+  it('has no @ui-sdk dependencies', () => {
+    const pkg = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8'));
+    expect(pkg.dependencies?.['@ui-sdk/core']).toBeUndefined();
+    expect(pkg.dependencies?.['@ui-sdk/react']).toBeUndefined();
+  });
 });

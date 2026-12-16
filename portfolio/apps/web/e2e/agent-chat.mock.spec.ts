@@ -11,13 +11,6 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 /** One UI message stream chunk, in the JSON shape the AI SDK parses. */
 type Chunk = { type: string } & Record<string, unknown>;
 
-declare global {
-  interface Window {
-    /** Alert-dialog openings, counted by `countDialogOpens`. */
-    __alertOpens?: number;
-  }
-}
-
 /** Encodes chunks as the SSE body `DefaultChatTransport` reads. */
 function sse(chunks: Chunk[]): string {
   return chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join('') + 'data: [DONE]\n\n';
@@ -43,39 +36,6 @@ async function sendPrompt(page: Page, text: string): Promise<void> {
   const input = page.getByRole('textbox', { name: 'Lệnh' });
   await input.fill(text);
   await input.press('Enter');
-}
-
-/** Switches the shell between the agent console and the page view. */
-async function setMode(page: Page, mode: 'Agent' | 'Trang'): Promise<void> {
-  await page.getByRole('group', { name: 'Chế độ xem' }).getByRole('button', { name: mode }).click();
-}
-
-const OPEN_DIALOG = '[data-slot="alert-dialog-content"][data-open]';
-
-/**
- * Counts alert-dialog openings from now on. The dialog is the only approval
- * surface, so counting openings is how a test proves how many times it asked.
- */
-async function countDialogOpens(page: Page): Promise<void> {
-  await page.evaluate((selector) => {
-    window.__alertOpens = 0;
-    let wasOpen = false;
-    const observer = new MutationObserver(() => {
-      const isOpen = document.querySelector(selector) !== null;
-      if (isOpen && !wasOpen) window.__alertOpens = (window.__alertOpens ?? 0) + 1;
-      wasOpen = isOpen;
-    });
-    observer.observe(document.documentElement, {
-      attributes: true,
-      childList: true,
-      subtree: true,
-    });
-  }, OPEN_DIALOG);
-}
-
-/** How many alert dialogs have opened since `countDialogOpens` ran. */
-async function dialogOpens(page: Page): Promise<number> {
-  return page.evaluate(() => window.__alertOpens ?? 0);
 }
 
 /** A final assistant text response, closing the current step. */
@@ -125,16 +85,16 @@ test('2. a tool part with output renders a Trace row with its output', async ({ 
       { type: 'start-step' },
       {
         type: 'tool-input-available',
-        toolCallId: 'call-snapshot',
-        toolName: 'snapshot',
+        toolCallId: 'call-profile',
+        toolName: 'get_profile',
         input: {},
         // The server ran it: the console must not execute it a second time.
         providerExecuted: true,
       },
       {
         type: 'tool-output-available',
-        toolCallId: 'call-snapshot',
-        output: { components: ['about', 'booking'] },
+        toolCallId: 'call-profile',
+        output: { kind: 'profile', name: 'Phạm Hồng Thái' },
       },
       { type: 'finish-step' },
       { type: 'finish' },
@@ -142,121 +102,67 @@ test('2. a tool part with output renders a Trace row with its output', async ({ 
   );
 
   await openConsole(page);
-  await sendPrompt(page, 'Chụp trang hiện tại');
+  await sendPrompt(page, 'Giới thiệu về bạn');
 
   const trace = page.getByRole('button', { name: /Hoàn tất/ });
   await expect(trace).toBeVisible();
 
   await trace.click();
-  await expect(page.locator('[data-slot="code-block-content"]')).toContainText('"components"');
+  await expect(page.locator('[data-slot="code-block-content"]')).toContainText('"kind"');
 });
 
-test('3. approval asks the native gate first, then the policy gate', async ({ page }) => {
-  // One bookable slot, so the booking submit control is enabled. The date
-  // comes from the request, so the slot is always "today at 19:00".
-  await page.route('**/api/availability*', (route) => {
-    const date = new URL(route.request().url()).searchParams.get('date') ?? '';
-    return route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        slots: [
-          { start: `${date}T12:00:00.000Z`, end: `${date}T12:30:00.000Z`, available: true },
-        ],
-      }),
-    });
-  });
+test('3. asking about projects renders a project card and three follow-up chips', async ({
+  page,
+}) => {
+  const project = {
+    slug: 'alpha',
+    title: 'Alpha',
+    description: 'Một dự án thử của Hồng Thái.',
+    tags: ['web'],
+    body: 'Chi tiết dự án Alpha.',
+  };
 
-  // The first response is held until the page view is visible: the booking
-  // controls only reach the agent when the content is not hidden and inert.
-  let releaseFirst = () => {};
-  const firstGate = new Promise<void>((resolve) => {
-    releaseFirst = resolve;
-  });
-
-  let requests = 0;
-  await page.route('**/api/agent-chat', async (route) => {
-    requests += 1;
-    if (requests === 1) {
-      await firstGate;
-      return fulfillStream(route, [
-        { type: 'start' },
-        { type: 'start-step' },
-        {
-          type: 'tool-input-available',
-          toolCallId: 'call-book',
-          toolName: 'book',
-          input: { action: 'time', value: '19:00' },
-        },
-        { type: 'finish-step' },
-        { type: 'finish', finishReason: 'tool-calls' },
-      ]);
-    }
-    if (requests === 2) {
-      // The model asks to submit the booking; the server requires approval.
-      // This is the shape production emits: no `providerExecuted` flag on an
-      // approval-gated client tool. The console must not run it before the
-      // native approval has been answered.
-      return fulfillStream(route, [
-        { type: 'start' },
-        { type: 'start-step' },
-        {
-          type: 'tool-input-available',
-          toolCallId: 'call-approval',
-          toolName: 'book_submit',
-          input: {},
-        },
-        {
-          type: 'tool-approval-request',
-          approvalId: 'approval-1',
-          toolCallId: 'call-approval',
-          reason: 'Gửi đặt lịch cần xác nhận',
-        },
-        { type: 'finish-step' },
-        { type: 'finish', finishReason: 'tool-calls' },
-      ]);
-    }
-    // The tool output was reported; the model wraps up.
-    return fulfillStream(route, textResponse('Đã gửi yêu cầu đặt lịch.'));
-  });
+  await page.route('**/api/agent-chat', (route) =>
+    fulfillStream(route, [
+      { type: 'start' },
+      { type: 'start-step' },
+      {
+        type: 'tool-input-available',
+        toolCallId: 'call-projects',
+        toolName: 'get_projects',
+        input: {},
+        // The server ran it: the console must not execute it a second time.
+        providerExecuted: true,
+      },
+      {
+        type: 'tool-output-available',
+        toolCallId: 'call-projects',
+        output: { kind: 'projects', items: [project] },
+      },
+      { type: 'text-start', id: 'text-projects' },
+      {
+        type: 'text-delta',
+        id: 'text-projects',
+        delta: 'Đây là dự án nổi bật của Hồng Thái.',
+      },
+      { type: 'text-end', id: 'text-projects' },
+      { type: 'finish-step' },
+      { type: 'finish' },
+    ]),
+  );
 
   await openConsole(page);
-  await countDialogOpens(page);
-  await sendPrompt(page, 'Đặt lịch giúp mình');
-  await setMode(page, 'Trang');
-  await expect(page.locator('[data-page-content]')).toBeVisible();
-  releaseFirst();
+  await sendPrompt(page, 'Dự án nổi bật nhất?');
 
-  const dialog = page.getByRole('alertdialog');
-  // First opening: the native approval requested by the server, before the
-  // console has run the tool.
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByText('Xác nhận đặt lịch')).toBeVisible();
-  await expect.poll(() => dialogOpens(page)).toBe(1);
-  expect(requests).toBe(2);
-  await dialog.getByRole('button', { name: 'Cho phép' }).click();
-
-  // Second opening: the policy gate on the run the native approval unlocked.
-  // No chat request was sent in between, so the native gate really was
-  // answered first and the policy gate really is the second one.
-  await expect.poll(() => dialogOpens(page)).toBe(2);
-  await expect(dialog).toBeVisible();
-  expect(requests).toBe(2);
-  await dialog.getByRole('button', { name: 'Cho phép' }).click();
-  await expect(dialog).toBeHidden();
-
-  await setMode(page, 'Agent');
-  await expect(page.getByText('Đã gửi yêu cầu đặt lịch.')).toBeVisible();
-  const submitTurn = page.locator('[data-message-id^="cmd:"]').filter({ hasText: 'book_submit' });
-  await expect(submitTurn).toContainText('"ok": true');
-  expect(await dialogOpens(page)).toBe(2);
-  expect(requests).toBe(3);
-
-  // The dialog is the only approval surface: the thread has no Approve/Deny.
   const thread = page.getByLabel('Hội thoại');
-  await expect(
-    thread.getByRole('button', { name: /cho phép|từ chối|approve|deny/i }),
-  ).toHaveCount(0);
+  // The card comes from the tool output, after the answer text.
+  await expect(thread.getByRole('article')).toHaveCount(1);
+  await expect(thread.getByText(project.title)).toBeVisible();
+
+  // Three chips, derived from the last tool that ran (`get_projects`).
+  for (const chip of ['Kinh nghiệm của bạn?', 'Có bài blog nào mới?', 'Cách đặt lịch?']) {
+    await expect(thread.getByRole('button', { name: chip })).toBeVisible();
+  }
 });
 
 test('4. /help stays local and never calls the model', async ({ page }) => {

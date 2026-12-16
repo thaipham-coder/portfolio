@@ -29,7 +29,7 @@ function PageFooter({ onShowAgent }: { onShowAgent: () => void }) {
 
 /**
  * Dual-mode shell: agent-first, with the single content view behind it. The
- * page content stays mounted in agent mode (hidden + inert) so primitives and
+ * page content stays mounted in agent mode (hidden + inert) so page state and
  * scroll position survive a mode switch.
  */
 export function AppShell({ profile, posts }: { profile: Profile; posts: Post[] }) {

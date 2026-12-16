@@ -9,12 +9,6 @@ body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
-/* Transient marker set by highlightAgentTarget on the primitive the agent acted on. */
-[data-agent-active] {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
-}
-
 /* Compact agent mark: idle blink. */
 .mark-blink {
   transform-box: fill-box;
