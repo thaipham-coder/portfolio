@@ -15,8 +15,8 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.106",
     "@ai-sdk/react": "4.0.201",
-    "@openrouter/ai-sdk-provider": "3.1.0",
     "@thaipham-coder/blog": "workspace:*",
     "@thaipham-coder/scheduling": "workspace:*",
     "@thaipham-coder/ui": "workspace:*",

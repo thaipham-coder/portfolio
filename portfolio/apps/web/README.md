@@ -28,7 +28,7 @@ pnpm test:e2e       # deterministic browser E2E: Playwright with a mocked model
 pnpm test:e2e:live  # live browser E2E against the real free model
 ```
 
-`test:e2e` needs no model key: the model responses are served by `page.route` (the Stop test patches `window.fetch` instead, because a route body cannot stay open). `test:e2e:live` needs `OPENROUTER_API_KEY` and `AGENT_MODEL_PROVIDER` in `apps/web/.env.local` (the Playwright process loads that file itself); without them the live suite is skipped. The live suite calls OpenRouter over the network, so it is not run in CI.
+`test:e2e` needs no model key: the model responses are served by `page.route` (the Stop test patches `window.fetch` instead, because a route body cannot stay open). `test:e2e:live` needs `SANDBASE_API_KEY` and `AGENT_MODEL_PROVIDER` in `apps/web/.env.local` (the Playwright process loads that file itself); without them the live suite is skipped. The live suite calls the Sandbase OpenAI-compatible API over the network, so it is not run in CI.
 
 ## Learn More
 

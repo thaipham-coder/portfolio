@@ -79,7 +79,7 @@ Thứ tự áp dụng trong `classify`:
 
 ## Model bridge
 
-Provider: **OpenRouter** (`@openrouter/ai-sdk-provider`). Khi chưa set `OPENROUTER_API_KEY` + `AGENT_MODEL_PROVIDER`, console vẫn dùng được ở chế độ gõ lệnh tay và `/api/agent-chat` trả 503.
+Provider: **Sandbase** (`@ai-sdk/openai-compatible`, endpoint `https://api.sandbase.ai/v1`). Khi chưa set `SANDBASE_API_KEY` + `AGENT_MODEL_PROVIDER`, console vẫn dùng được ở chế độ gõ lệnh tay và `/api/agent-chat` trả 503.
 
 - `model/tools.ts` khai báo 8 tool AI SDK: `snapshot`, `query`, `go`, `open`, `theme`, `filter`, `book`, `book_submit`. Tool không có `execute`: server chỉ chuyển tool call về client, console chạy bằng `onToolCall` rồi báo kết quả qua `addToolOutput`.
 - `toConsoleCommand(name, input)` đổi tool call thành đúng dòng lệnh console, rồi đi qua cùng `runCommand` như gõ tay:
@@ -97,8 +97,8 @@ Provider: **OpenRouter** (`@openrouter/ai-sdk-provider`). Khi chưa set `OPENROU
 
   `/help` và `/clear` chỉ là lệnh console, không có tool.
 - `POST /api/agent-chat` (`app/api/agent-chat/route.ts`) là nửa server: giữ key ở server và stream tool call về console qua `streamText` + `buildSystemPrompt()` (system prompt dựng từ `src/agent/model/system-prompt.ts`, không còn hằng `SYSTEM_PROMPT` trong `model/tools.ts`). `maxDuration` của route là 60 giây (trước là 30): một lần submit có thể cần hai lượt model, approval native rồi policy.
-- Route chỉ chặn cross-origin bằng header `Origin` (request không có `Origin` vẫn được phép cho client không phải browser); endpoint **không có auth hay rate limit**. Trước khi bật provider (`OPENROUTER_API_KEY`), phải gate `/api/agent-chat` ở tầng deployment (WAF/proxy/edge auth) — nếu không, đây là proxy mở dùng key của chủ site.
-- Env (chỉ đọc server-side trong `model/provider.ts`): `AGENT_MODEL_PROVIDER` là model id của OpenRouter (ví dụ `openai/gpt-5-mini`), `OPENROUTER_API_KEY` là key trả tiền cho model. Thiếu một trong hai (`AGENT_MODEL_PROVIDER` hoặc `OPENROUTER_API_KEY`) → `getModel()` throw `Agent model chưa được cấu hình` và route trả 503.
+- Route chỉ chặn cross-origin bằng header `Origin` (request không có `Origin` vẫn được phép cho client không phải browser); endpoint **không có auth hay rate limit**. Trước khi bật provider (`SANDBASE_API_KEY`), phải gate `/api/agent-chat` ở tầng deployment (WAF/proxy/edge auth) — nếu không, đây là proxy mở dùng key của chủ site.
+- Env (chỉ đọc server-side trong `model/provider.ts`): `AGENT_MODEL_PROVIDER` là model id do Sandbase phục vụ, `SANDBASE_API_KEY` là key trả tiền cho model. Thiếu một trong hai → `getModel()` throw `Agent model chưa được cấu hình` và route trả 503.
 
 ## Thêm một surface
 
