@@ -48,6 +48,16 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("tiếng Việt");
   });
 
+  it("asks the model to reason in Vietnamese", () => {
+    expect(prompt).toContain("Suy nghĩ bằng tiếng Việt");
+  });
+
+  it("forbids booking before the review is confirmed", () => {
+    expect(prompt).toContain(
+      "Không gọi book/book_submit trước khi book_review được khách đồng ý",
+    );
+  });
+
   it("does not include the full bio or the quote", () => {
     expect(prompt).not.toContain(profile.bio);
     expect(prompt).not.toContain(profile.quote);

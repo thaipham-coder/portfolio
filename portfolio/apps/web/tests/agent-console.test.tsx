@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AgentConsole, type AgentLike, type ChatLike, type ChatMessageLike } from '@/components/agent-console';
 import { STARTER_PROMPTS } from '@/components/agent/starter-prompts';
-import { AgentConsoleProvider, AUTO_SEND_CAP, BOOKING_CONFIRM_MESSAGE, autoSendCapKey, handleToolCall, tallyAutoSend } from '@/components/agent/use-agent-console';
+import { AgentConsoleProvider, handleToolCall } from '@/components/agent/use-agent-console';
 import { profile } from '@/data/profile';
 
 const useChatMock = vi.hoisted(() => vi.fn());
@@ -164,6 +164,53 @@ it('/clear xóa cả tin model và log lệnh', async () => {
   expect(chat.setMessages).toHaveBeenCalledWith([]);
 });
 
+it('/clear xóa tool call đang chờ để auto-send không bị chặn mãi', async () => {
+  const agent = { snapshot: () => [], query: vi.fn(), act: vi.fn(async () => ({ ok: true })) };
+  const chat = fakeChat();
+  const tree = (next: ChatLike) => (
+    <AgentConsoleProvider agent={agent} chat={next}>
+      <AgentConsole />
+    </AgentConsoleProvider>
+  );
+  const { rerender } = render(tree(chat));
+  submit('Đặt lịch giúp mình');
+
+  const reviewMessage: ChatMessageLike = {
+    id: 'a1',
+    role: 'assistant',
+    parts: [
+      {
+        type: 'tool-book_review',
+        toolCallId: 'review-1',
+        state: 'input-available',
+        input: REVIEW_FIELDS,
+      },
+    ],
+  };
+  rerender(tree({ ...chat, messages: [reviewMessage] }));
+  act(() => {
+    lastUseChatOptions().onToolCall({
+      toolCall: { toolName: 'book_review', toolCallId: 'review-1', input: REVIEW_FIELDS },
+    });
+  });
+  // The card is open, so its call stays pending.
+  expect(await screen.findByRole('button', { name: 'Đồng ý' })).toBeTruthy();
+
+  const completeTurn: ChatMessageLike[] = [
+    {
+      id: 'a2',
+      role: 'assistant',
+      parts: [{ type: 'tool-theme', toolCallId: 'theme-1', state: 'output-available' }],
+    },
+  ];
+  expect(lastUseChatOptions().sendAutomaticallyWhen({ messages: completeTurn })).toBe(false);
+
+  submit('/clear');
+
+  // The pending call is gone with its messages: the next turn may auto-send.
+  expect(lastUseChatOptions().sendAutomaticallyWhen({ messages: completeTurn })).toBe(true);
+});
+
 it('lệnh gõ tay đứng sau tin model trong cùng thread', async () => {
   const chat = fakeChat({ messages: [{ id: 'm1', role: 'assistant', parts: [{ type: 'text', text: 'Trước' }] }] });
   renderConsole(<AgentConsole />, {
@@ -274,11 +321,11 @@ it('tool đã chạy hiện đúng một dòng trace với summary và chip foll
         role: 'assistant',
         parts: [
           {
-            type: 'tool-go',
-            toolName: 'go',
+            type: 'tool-filter',
+            toolName: 'filter',
             state: 'output-available',
-            input: { destination: 'blog' },
-            output: { summary: 'Đã mở blog' },
+            input: { tag: 'AI' },
+            output: { summary: 'Đã lọc dự án' },
           },
         ],
       },
@@ -287,13 +334,13 @@ it('tool đã chạy hiện đúng một dòng trace với summary và chip foll
   const { container } = renderConsole(<AgentConsole />, { chat });
 
   // ToolLine is the only row for a tool: its summary shows, no card does.
-  expect(screen.getByText('Đã mở blog')).toBeTruthy();
+  expect(screen.getByText('Đã lọc dự án')).toBeTruthy();
   expect(container.querySelectorAll('[data-slot="trace"]')).toHaveLength(1);
   expect(container.querySelector('[data-slot="card"]')).toBeNull();
 
   // The chip is the suggested next message.
-  fireEvent.click(screen.getByRole('button', { name: 'Xem blog của bạn' }));
-  expect(sendMessage).toHaveBeenCalledWith({ text: 'Xem blog của bạn' });
+  fireEvent.click(screen.getByRole('button', { name: 'Bỏ lọc dự án' }));
+  expect(sendMessage).toHaveBeenCalledWith({ text: 'Bỏ lọc dự án' });
 });
 
 it('onToolCall không tạo turn lệnh cmd trong thread', async () => {
@@ -738,6 +785,7 @@ it('thẻ xem lại: Đồng ý xác nhận session, trả output và mở khóa
   expect(addToolOutput).not.toHaveBeenCalled();
   expect(agentAct).not.toHaveBeenCalled();
 
+  sendMessage.mockClear();
   fireEvent.click(screen.getByRole('button', { name: 'Đồng ý' }));
 
   expect(addToolOutput).toHaveBeenCalledWith({
@@ -745,7 +793,9 @@ it('thẻ xem lại: Đồng ý xác nhận session, trả output và mở khóa
     toolCallId: 'review-1',
     output: expect.objectContaining({ confirmed: true }),
   });
-  expect(sendMessage).toHaveBeenCalledWith({ text: BOOKING_CONFIRM_MESSAGE });
+  // The SDK's automatic follow-up carries the confirmed output to the model:
+  // the console sends no message of its own.
+  expect(sendMessage).not.toHaveBeenCalled();
 
   // The confirmed session lets the submit call reach the bridge.
   act(() => {
@@ -758,23 +808,4 @@ it('thẻ xem lại: Đồng ý xác nhận session, trả output và mở khóa
       steps: [{ ref: 'booking-submit', action: 'submit' }],
     }),
   );
-});
-
-it('lượt xác nhận đặt lịch không tính vào cap auto-send', () => {
-  const messages: ChatMessageLike[] = [
-    { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Đặt lịch' }] },
-    {
-      id: 'a1',
-      role: 'assistant',
-      parts: [{ type: 'tool-book_review', toolCallId: 'r1', state: 'output-available' }],
-    },
-    { id: 'u2', role: 'user', parts: [{ type: 'text', text: BOOKING_CONFIRM_MESSAGE }] },
-  ];
-
-  expect(autoSendCapKey(messages)).toBeUndefined();
-  // Even a full tally for the same key cannot stop the confirmation turn.
-  expect(tallyAutoSend({ key: 'u2', count: AUTO_SEND_CAP }, messages)).toEqual({
-    tally: { key: 'u2', count: AUTO_SEND_CAP },
-    send: true,
-  });
 });

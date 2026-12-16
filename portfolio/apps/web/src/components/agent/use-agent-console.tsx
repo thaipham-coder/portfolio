@@ -90,9 +90,6 @@ export const AUTO_SEND_CAP = 3;
 export const AUTO_SEND_CLOSING =
   'Mình dừng ở đây để tránh lặp thao tác. Bạn muốn tiếp tục không?';
 
-/** The message sent after the person agrees to a booking review. */
-export const BOOKING_CONFIRM_MESSAGE = 'Đã xác nhận thông tin đặt lịch, tiếp tục nhé.';
-
 /** The summary reported when booking is attempted before a confirmation. */
 export const BOOKING_UNCONFIRMED_SUMMARY =
   'Mình chưa bắt đầu đặt lịch vì bạn chưa xác nhận thông tin.';
@@ -102,24 +99,14 @@ export type AutoSendTally = { key: string | undefined; count: number };
 
 /**
  * The user message an automatic follow-up belongs to, or undefined when the
- * turn is exempt from the cap.
+ * thread has no user message yet.
  *
- * Counts are per user message, so a fresh prompt starts a fresh run. The turn
- * after a booking-review confirmation is answered directly by the person, not
- * a model loop, so it is exempt.
+ * Counts are per user message, so a fresh prompt starts a fresh run.
  */
 export function autoSendCapKey(messages: readonly ChatMessageLike[]): string | undefined {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index];
-    if (message.role !== 'user') continue;
-    if (
-      message.parts.some(
-        (part) => part.type === 'text' && part.text === BOOKING_CONFIRM_MESSAGE,
-      )
-    ) {
-      return undefined;
-    }
-    return message.id;
+    if (message.role === 'user') return message.id;
   }
   return undefined;
 }
@@ -385,6 +372,12 @@ export function AgentConsoleProvider({
   const executeCommand = useCallback(
     async (command: ConsoleCommand): Promise<CommandOutcome> => {
       if (command.kind === 'clear') {
+        // A call left pending (an open review, a running tool) belonged to
+        // the messages being thrown away; keeping it would block the next
+        // automatic send forever.
+        pendingToolCalls.current.clear();
+        settlingToolCalls.current.clear();
+        setPendingToolCallsVersion((version) => version + 1);
         setThread([]);
         setChatMessages.current([]);
         // The session itself (and its title) survives; its contents go, and
@@ -687,8 +680,9 @@ export function AgentConsoleProvider({
 
   /**
    * Answers the open booking review. "Đồng ý" also marks the active session
-   * as confirmed and sends the model on to fill the form; "Chỉnh sửa" only
-   * reports the answer so the model asks for the right fields again.
+   * as confirmed so the model may book; the automatic follow-up carries the
+   * `{ confirmed: true }` output back to it. "Chỉnh sửa" only reports the
+   * answer so the model asks for the right fields again.
    */
   function confirmBooking(confirmed: boolean) {
     const review = [...pendingToolCalls.current.values()].find(
@@ -710,7 +704,6 @@ export function AgentConsoleProvider({
         session.id === activeId ? { ...session, bookingConfirmed: true } : session,
       ),
     );
-    void submit(BOOKING_CONFIRM_MESSAGE);
   }
 
   // Model messages join the same thread as typed commands, in arrival order;

@@ -41,8 +41,7 @@ export function AgentWelcome({
             Xin chào, mình là agent của Hồng Thái.
           </h1>
           <p className="max-w-md text-[15px] leading-6 text-balance text-muted-foreground">
-            Hỏi mình về kinh nghiệm, dự án hay bài viết của Hồng Thái, hoặc nhờ mình điều hướng
-            trang.
+            Hỏi mình về kinh nghiệm, dự án hay bài viết của Hồng Thái, hoặc hỏi về đặt lịch.
           </p>
         </div>
         <div className="grid w-full max-w-2xl gap-2 sm:grid-cols-2">

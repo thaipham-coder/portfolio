@@ -22,26 +22,22 @@ AgentConsole (components/agent-console.tsx)
   → primitive đã đăng ký (primitives/*)
   → api action → createChange(...)              # @ui-sdk/core
   → onValueChange / onNavigate / onOpenExternal của primitive
-  → React state ở component cha (ThemeBridge, SiteNavBridge, ProjectsSection, BookingSection)
+  → React state ở component cha (ThemeBridge, ProjectsSection, BookingSection)
   → value/checked/open truyền lại cho primitive
 ```
 
-- `console-parser.ts` thuần (không DOM, không React): lệnh sai trả `{ kind: "error" }` thay vì throw. Lệnh hỗ trợ: `/snapshot`, `/query <text>`, `/go ...`, `/open ...`, `/act theme|filter|book ...`, `/help`, `/clear`. Bảng lệnh đầy đủ in ra bằng `/help`.
+- `console-parser.ts` thuần (không DOM, không React): lệnh sai trả `{ kind: "error" }` thay vì throw. Lệnh hỗ trợ: `/snapshot`, `/query <text>`, `/act theme|filter|book ...`, `/help`, `/clear`. Bảng lệnh đầy đủ in ra bằng `/help`.
 - `/llms.txt` là nguồn nội dung dạng text cho agent.
 - `agent.ts` tạo `createAgent` một lần trong browser. Không chạm module scope: `createAgent` phải chạy sau khi mount, không chạy lúc import hay server render.
 - `policy.ts` là guardrail trung tâm. `agent.ts` dùng `classify`; WebMCP dùng `webmcpAllow` (chỉ allow).
 - Bước `confirm` mở `AlertDialog` qua `requestConfirmation` (`confirm.tsx`). Không có `ConfirmProvider` mount thì mặc định từ chối (`false`). `AlertDialog` vẫn là gate duy nhất: `Item` "Chờ xác nhận" trong thread chỉ hiển thị trạng thái, **không có nút Approve/Deny** (hai bề mặt duyệt song song là anti-goal).
 - Approval native của AI SDK: `streamText` khai báo `toolApproval: { book_submit: { type: 'user-approval', reason: 'Gửi đặt lịch cần xác nhận' } }` (`app/api/agent-chat/route.ts`). Part `approval-requested` được `AgentConsoleProvider` theo dõi trong `messages` và mở **cùng** `AlertDialog`; câu trả lời đi lại bằng `addToolApprovalResponse({ id, approved, reason })` (`id` lấy từ `part.approval.id`, không phải `toolCallId`). Console **không chạy tool ở `onToolCall`**: call được giữ lại cho tới khi hết stream (không có approval) hoặc approval native được trả lời, nên approval native là gate **thứ nhất** và policy `confirm` là gate **thứ hai** — từ chối gate thứ hai vẫn chặn được hành động. `sendAutomaticallyWhen` gồm `lastAssistantMessageIsCompleteWithToolCalls` và `lastAssistantMessageIsCompleteWithApprovalResponses` (giữ lại sau approval đã duyệt cho tới khi tool báo output). Vì thế một lượt `book_submit` của model tốn **hai lượt model và hai lần xác nhận liên tiếp** (approval native + policy `confirm`), cùng một `AlertDialog`, không có bề mặt duyệt thứ hai.
-- Primitive chỉ đăng ký state + action, không tự dựng bề mặt thao tác bằng chuột: phần tử hiển thị là text/sr-only để giữ a11y (bề mặt chuột thật nằm ở UI của trang: nav, `ModeSwitch`, `ThemeSwitch`, footer). `SiteNavBridge` lo `onNavigate` (cuộn tới section / mở chi tiết tại chỗ) và mở link ngoài cho agent, không dùng router.
+- Primitive chỉ đăng ký state + action, không tự dựng bề mặt thao tác bằng chuột: phần tử hiển thị là text/sr-only để giữ a11y (bề mặt chuột thật nằm ở UI của trang: nav, `ModeSwitch`, `ThemeSwitch`, footer). Không còn bridge điều hướng: agent không cuộn section, mở chi tiết hay mở link ngoài.
 
 ### Bảng lệnh
 
 | Lệnh | Tác dụng |
 |---|---|
-| `/go about\|experience\|projects\|blog\|book\|how-it-works` | cuộn tới section (alias tiếng Việt: `trang-chu`, `kinh-nghiem`, `du-an`, `bai-viet`, `dat-lich`, `huong-dan`) |
-| `/go post <slug>` | mở chi tiết bài viết (`blog` + `post:<slug>`) |
-| `/go project <slug>` | mở chi tiết dự án (`projects` + `project:<slug>`) |
-| `/open github\|notion\|meeting` | mở liên kết ngoài ở tab mới; `meeting` là link cuộc họp của lần đặt lịch gần nhất (chỉ khi đã đặt) |
 | `/act theme light\|dark\|system` | đổi giao diện |
 | `/act filter <tag>` | lọc dự án |
 | `/act book date\|time\|name\|email\|notes ...` | điền bản nháp đặt lịch |
@@ -56,7 +52,7 @@ AgentConsole (components/agent-console.tsx)
 Không còn state machine hoạt động: nhãn trong thread suy trực tiếp từ state của AI SDK part.
 
 - `describeToolPart` (`model/tool-parts.ts`) là hàm thuần map state gốc của tool part sang `{ label, tone, detail? }`: `input-streaming`/`input-available` → "Đang chạy ...", `output-available` → "Hoàn tất", `output-error` → "Có lỗi xảy ra" kèm `errorText`, các trạng thái approval → "Chờ xác nhận" / "Đã xác nhận" / "Đã từ chối", state lạ → "Đang xử lý".
-- `ToolLine` (`components/agent/tool-line.tsx`) render từng tool part thành `Trace` theo `describeToolPart`: `tone` quyết định màu dot (`running`/`success` → primary, `error` → destructive, `muted` → muted-foreground). `input-streaming`/`input-available` là `TraceLine` đang chạy; `output-available` là `TraceCollapsible` + `CodeBlock` chứa output; `output-error` là lỗi kèm detail. `approval-requested` là `Item` nằm **ngoài** `Trace` (không nút duyệt).
+- `ToolLine` (`components/agent/tool-line.tsx`) render từng tool part thành `Trace` theo `describeToolPart`: `tone` quyết định màu dot (`running`/`success` → primary, `error` → destructive, `muted` → muted-foreground). `input-streaming`/`input-available` là `TraceLine` đang chạy; `output-available` hiện `summary` ngay trên dòng, phần payload còn lại nằm sau toggle "Chi tiết kỹ thuật" (`TraceCollapsible` + `CodeBlock`, `defaultOpen={false}` kể cả khi streaming); `output-error` là lỗi kèm detail. `approval-requested` là `Item` nằm **ngoài** `Trace` (không nút duyệt).
 - `ReasoningLine` (`components/agent/reasoning-line.tsx`) render part `reasoning` thành `TraceCollapsible`: mở khi đang stream, người dùng thu/mở lại được.
 
 ## Policy table
@@ -81,15 +77,13 @@ Thứ tự áp dụng trong `classify`:
 
 Provider: **Sandbase** (`@ai-sdk/openai-compatible`, endpoint `https://api.sandbase.ai/v1`). Khi chưa set `SANDBASE_API_KEY` + `AGENT_MODEL_PROVIDER`, console vẫn dùng được ở chế độ gõ lệnh tay và `/api/agent-chat` trả 503.
 
-- `model/tools.ts` khai báo 8 tool AI SDK: `snapshot`, `query`, `go`, `open`, `theme`, `filter`, `book`, `book_submit`. Tool không có `execute`: server chỉ chuyển tool call về client, console chạy bằng `onToolCall` rồi báo kết quả qua `addToolOutput`.
+- `model/tools.ts` khai báo 7 tool AI SDK: `snapshot`, `query`, `theme`, `filter`, `book`, `book_review`, `book_submit`. Tool không có `execute`: server chỉ chuyển tool call về client, console chạy bằng `onToolCall` rồi báo kết quả qua `addToolOutput`.
 - `toConsoleCommand(name, input)` đổi tool call thành đúng dòng lệnh console, rồi đi qua cùng `runCommand` như gõ tay:
 
 | tool | lệnh console |
 |---|---|
 | `snapshot` | `/snapshot` |
 | `query { text }` | `/query <text>` |
-| `go { destination }` | `/go <section>` hoặc `/go post\|project <slug>` |
-| `open { name }` | `/open <name>` |
 | `theme { value }` | `/act theme <value>` |
 | `filter { tag }` | `/act filter <tag>` |
 | `book { action, value? }` | `/act book <action> [value]` |

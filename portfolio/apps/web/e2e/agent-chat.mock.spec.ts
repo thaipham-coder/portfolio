@@ -270,9 +270,8 @@ test('3. booking waits for the review confirmation, then passes both gates', asy
       );
     }
 
-    // Confirming the review sends that turn twice (the SDK's automatic
-    // follow-up and the console's own confirm message), so the first of the
-    // two fills the form and the second offers the submit.
+    // The automatic follow-up after the review confirmation fills the form;
+    // once its tools settle, the next request offers the submit.
     if (requests === 3) {
       await pageReady;
       return fulfillStream(

@@ -138,7 +138,7 @@ function ChatTurn({
                 );
               }
             }
-            return <ToolLine key={index} part={part} streaming={isStreaming(part)} />;
+            return <ToolLine key={index} part={part} />;
           }
           return null;
         })}

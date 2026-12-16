@@ -1,9 +1,7 @@
 /**
- * The meeting link of the last successful booking, shared between the form
- * that receives it and the navigation bridge that opens it.
- *
- * Module scope (like `agent/confirm.tsx`) so non-React code can read it
- * without a hook; `SiteNavBridge` subscribes through `useSyncExternalStore`.
+ * The meeting link of the last successful booking, kept at module scope
+ * (like `agent/confirm.tsx`) so non-React code can read or write it without
+ * a hook.
  */
 let meetingUrl: string | null = null;
 const listeners = new Set<() => void>();

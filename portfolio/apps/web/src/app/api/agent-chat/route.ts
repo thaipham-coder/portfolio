@@ -133,7 +133,11 @@ export async function POST(request: Request) {
     system: buildSystemPrompt(),
     messages: sanitizeMessages(messages),
     abortSignal: request.signal,
-    onError: ({ error }) => friendlyErrorMessage(error),
+    onError: ({ error }) => {
+      // The SDK ignores this return value; the UI stream below maps what the
+      // client shows, so only log the error here.
+      console.error('[agent-chat] stream error:', error);
+    },
     toolApproval: {
       book_submit: { type: 'user-approval', reason: 'Gửi đặt lịch cần xác nhận' },
     },

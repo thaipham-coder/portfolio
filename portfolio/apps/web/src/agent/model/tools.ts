@@ -56,9 +56,8 @@ export function matchingProjects(
   projects: readonly Project[] = profile.projects,
 ): ProjectSummary[] {
   const tag = field(input, 'tag');
-  return projects
-    .filter((project) => project.tags.includes(tag))
-    .map(({ title, tags, slug }) => ({ title, tags, slug }));
+  const matched = tag === 'all' ? projects : projects.filter((project) => project.tags.includes(tag));
+  return matched.map(({ title, tags, slug }) => ({ title, tags, slug }));
 }
 
 /**

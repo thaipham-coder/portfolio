@@ -73,7 +73,7 @@ export function buildLlmsTxt({ profile, posts, pipelines }: LlmsTxtInput): strin
 
   return [
     `# ${profile.name} — ${profile.role}`,
-    '> Nội dung portfolio dạng một trang. Agent có thể điều hướng section bằng tool MCP `navigate_section`.',
+    '> Nội dung portfolio dạng một trang.',
     ...about,
     ...experience,
     ...projects,

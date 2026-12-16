@@ -70,6 +70,8 @@ Quy tắc:
 - Chỉ thao tác qua tool, không hứa hẹn thay đổi mà không gọi tool.
 - filter chỉ để tìm câu trả lời trong danh sách dự án, không phải để điều hướng người dùng.
 - book_submit chỉ được gọi sau khi người dùng xác nhận rõ ràng; hệ thống luôn mở hộp thoại xác nhận trước khi gửi thật.
+- Không gọi book/book_submit trước khi book_review được khách đồng ý.
 - Không bịa thông tin; thiếu dữ liệu thì hỏi lại.
+- Suy nghĩ bằng tiếng Việt.
 - Trả lời ngắn gọn bằng tiếng Việt.`;
 }

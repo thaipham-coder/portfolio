@@ -130,19 +130,21 @@ describe('POST /api/agent-chat', () => {
     });
   });
 
-  it('map lỗi provider sang thông báo tiếng Việt thân thiện', async () => {
-    await captureRun(() => POST(request()));
+  it('log lỗi provider ở streamText, không giả vờ trả message cho SDK', async () => {
+    const error = new Error('provider exploded');
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await captureRun(() => POST(request()));
 
-    const onError = captured.streamTextOptions?.onError as
-      | ((event: { error: unknown }) => unknown)
-      | undefined;
+      const onError = captured.streamTextOptions?.onError as
+        | ((event: { error: unknown }) => unknown)
+        | undefined;
 
-    expect(onError?.({ error: new Error('429 free-models-per-day') })).toBe(
-      'Đã hết lượt gọi miễn phí, thử lại sau.',
-    );
-    expect(onError?.({ error: new Error('provider exploded') })).toBe(
-      'Agent tạm thời không phản hồi, thử lại sau.',
-    );
+      expect(onError?.({ error })).toBeUndefined();
+      expect(spy).toHaveBeenCalledWith('[agent-chat] stream error:', error);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('hiển thị thông báo tiếng Việt thay cho "An error occurred." trong UI stream', async () => {

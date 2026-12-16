@@ -56,7 +56,7 @@ const TONE_DOT = {
  * Approval requests stay outside `Trace` as an `Item` without Approve/Deny
  * buttons: the AlertDialog is the only gate.
  */
-export function ToolLine({ part }: { part: ChatPartLike; streaming: boolean }) {
+export function ToolLine({ part }: { part: ChatPartLike }) {
   if (part.state === 'approval-requested') {
     return (
       <Item variant="muted" size="sm">

@@ -118,4 +118,15 @@ describe("matchingProjects", () => {
   it("trả mảng rỗng khi không có dự án nào khớp", () => {
     expect(matchingProjects({ tag: "không-có" }, projects)).toEqual([]);
   });
+
+  it("tag 'all' khớp mọi dự án như bộ lọc của trang", () => {
+    expect(matchingProjects({ tag: "all" }, projects)).toEqual([
+      { title: "LLM Hình ảnh", tags: ["AI", "LLM", "BI"], slug: "llm-hinh-anh" },
+      {
+        title: "Front-end Performance & SEO",
+        tags: ["Front-end", "SEO"],
+        slug: "frontend-performance-seo",
+      },
+    ]);
+  });
 });

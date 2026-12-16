@@ -13,7 +13,7 @@ const executed = {
 };
 
 it('chỉ hiện summary, payload nằm sau toggle Chi tiết kỹ thuật', () => {
-  render(<ToolLine part={executed} streaming={false} />);
+  render(<ToolLine part={executed} />);
 
   expect(screen.getByText('Đã đổi giao diện')).toBeTruthy();
   expect(screen.queryByText(/dark/)).toBeNull();
@@ -23,18 +23,10 @@ it('chỉ hiện summary, payload nằm sau toggle Chi tiết kỹ thuật', () 
   expect(screen.getByText(/dark/)).toBeTruthy();
 });
 
-it('Chi tiết kỹ thuật vẫn đóng khi đang streaming', () => {
-  render(<ToolLine part={executed} streaming />);
-
-  expect(screen.getByText('Đã đổi giao diện')).toBeTruthy();
-  expect(screen.queryByText(/dark/)).toBeNull();
-});
-
 it('output cũ không có summary vẫn nằm sau toggle', () => {
   render(
     <ToolLine
       part={{ type: 'tool-snapshot', toolName: 'snapshot', state: 'output-available', output: [{ ref: 'c1' }] }}
-      streaming={false}
     />,
   );
 
