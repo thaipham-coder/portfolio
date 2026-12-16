@@ -177,6 +177,7 @@ export function BookingForm({
         timezone={availability.timezone}
         slotsLoading={slotsLoading}
         error={slotsError ?? undefined}
+        selectedStart={value.slotStart ?? undefined}
       />
 
       <dl className="grid gap-4 text-sm sm:grid-cols-2">

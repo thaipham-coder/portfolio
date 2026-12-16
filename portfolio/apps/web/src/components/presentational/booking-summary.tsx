@@ -6,6 +6,8 @@ export interface BookingSummaryProps {
   timezone: string;
   error?: string;
   slotsLoading?: boolean;
+  /** Start of the slot currently chosen in the draft, if any. */
+  selectedStart?: string;
   onOpenBooking?: () => void;
 }
 
@@ -37,6 +39,7 @@ export function BookingSummary({
   timezone,
   error,
   slotsLoading = false,
+  selectedStart,
   onOpenBooking,
 }: BookingSummaryProps) {
   return (
@@ -66,19 +69,24 @@ export function BookingSummary({
 
         {!slotsLoading && !error && slots.length > 0 ? (
           <ul className="flex flex-wrap gap-2">
-            {slots.map((slot) => (
-              <li
-                key={slot.start}
-                className={[
-                  "rounded-full border px-4 py-2 text-sm",
-                  slot.available
-                    ? "border-input text-foreground"
-                    : "border-border text-muted-foreground line-through",
-                ].join(" ")}
-              >
-                {formatTime(slot.start, timezone)}
-              </li>
-            ))}
+            {slots.map((slot) => {
+              const isSelected = selectedStart === slot.start;
+
+              return (
+                <li
+                  key={slot.start}
+                  className={[
+                    "rounded-full border px-4 py-2 text-sm",
+                    isSelected
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-input text-foreground",
+                    slot.available ? "" : "border-border text-muted-foreground line-through",
+                  ].join(" ")}
+                >
+                  {formatTime(slot.start, timezone)}
+                </li>
+              );
+            })}
           </ul>
         ) : null}
 

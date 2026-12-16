@@ -77,6 +77,27 @@ describe("BookingSummary", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("đánh dấu khung giờ đang chọn bằng style của chip gốc", () => {
+    const other = {
+      ...SLOT,
+      start: "2026-12-14T12:30:00.000Z",
+      end: "2026-12-14T13:00:00.000Z",
+    };
+    render(
+      <BookingSummary
+        date="2026-12-17"
+        slots={[SLOT, other]}
+        timezone="Asia/Ho_Chi_Minh"
+        selectedStart={SLOT.start}
+      />,
+    );
+
+    const selected = screen.getByText("19:00");
+    expect(selected.className).toContain("bg-primary");
+    expect(selected.className).toContain("text-primary-foreground");
+    expect(screen.getByText("19:30").className).not.toContain("bg-primary");
+  });
+
   it("hiện dòng đang tải và dòng lỗi giống BookingForm", () => {
     const { rerender } = render(
       <BookingSummary date="2026-12-17" slots={[]} timezone="Asia/Ho_Chi_Minh" slotsLoading />,
