@@ -46,7 +46,9 @@ Agent hiện có 8 tool (`snapshot|query|go|open|theme|filter|book|book_submit`)
 
 ### 7.1 Tool đọc dữ liệu
 
-`apps/web/src/agent/model/tools.ts`: thay 8 tool bằng `get_profile`, `get_experience`, `get_projects(slugs?)`, `search_blog(query)`, `get_availability(date?)`. Vẫn khai báo không `execute` (server chuyển tool call về client). `handleToolCall` (`components/agent/use-agent-console.tsx:168`) bỏ path `toConsoleCommand` → `runCommand` → `agent.act`, trả object có cấu trúc thẳng qua `addToolOutput({ tool, toolCallId, output })`. Xóa `toolApproval` của `book_submit` trong `app/api/agent-chat/route.ts`; giữ `maxDuration = 60` (không đụng).
+`apps/web/src/agent/model/tools.ts`: thay 8 tool bằng `get_profile`, `get_experience`, `get_projects(slugs?)`, `search_blog(query)`, `get_availability(date)`. Vẫn khai báo không `execute` (server chuyển tool call về client). `handleToolCall` (`components/agent/use-agent-console.tsx:168`) bỏ path `toConsoleCommand` → `runCommand` → `agent.act`, trả object có cấu trúc thẳng qua `addToolOutput({ tool, toolCallId, output })`. Xóa `toolApproval` của `book_submit` trong `app/api/agent-chat/route.ts`; giữ `maxDuration = 60` (không đụng).
+
+**Call của mình — contract output → thẻ:** tool output mang **toàn bộ object đã chọn** để vừa làm sự thật cho model ở lượt sau, vừa làm props cho thẻ; widget render từ `part.output`, không cần luồn `profile`/`posts` vào `ChatView`. Cụ thể: `get_profile` → text (không có thẻ); `get_experience` → `{ experiences, education }`; `get_projects(slugs?)` → `{ items: Project[] }` lọc theo slug (không slug = tất cả); `search_blog(query)` → `{ items: Post[] }` khớp substring trên title/excerpt/tags; `get_availability(date)` → `{ date, slots, timezone }`. Component presentational nhận đúng các object đó làm props. Ngoại lệ: chỉ luồn một callback `onOpenBooking` từ `AppShell` xuống `ToolWidget` cho nút "Mở form đặt lịch" (do người dùng bấm).
 
 ### 7.2 Thẻ trong câu trả lời
 
@@ -59,13 +61,17 @@ Tách phần presentational (nhận props, không fetch/effect/bridge) từ ph�
 | `projects-section.tsx:13` | `ProjectCards({ projects, expandedSlug?, onExpand? })` | `id="projects"`, `openKey`, filter UI |
 | `booking-form.tsx:171–200` + `:147–169` | `BookingSummary({ value, slots, ... })` | fetch slots, draft, submit, `formKey`, meetingUrl |
 
-Đặt ở `apps/web/src/components/presentational/` (không đẩy vào `packages/ui`). `components/agent/tool-widget.tsx` (thay `tool-card.tsx`) ánh xạ tên tool → component, đọc `profile`/`posts` được luồn từ `AppShell → AgentConsole → ChatView`. Trong `chat-view.tsx`, gom widget spec từ các tool part và render **sau** vòng `map` parts (trước follow-up), giữ `<ToolLine>` làm nhật ký tool — không render trong loop tool part (nếu không thẻ sẽ đứng trước text).
+Đặt ở `apps/web/src/components/presentational/` (không đẩy vào `packages/ui`). `components/agent/tool-widget.tsx` (thay `tool-card.tsx`) ánh xạ tên tool → component và nhận props từ `part.output` theo contract ở §7.1 (không luồn dữ liệu). Trong `chat-view.tsx`, gom widget từ các tool part và render **sau** vòng `map` parts (trước follow-up), giữ `<ToolLine>` làm nhật ký tool — không render trong loop tool part (nếu không thẻ sẽ đứng trước text).
 
-Thẻ đặt lịch là read-only: `get_availability` trả slot, `BookingSummary` hiện giờ trống + nút "Mở form đặt lịch" gọi `navigate('book')` do **người dùng bấm** (callback từ `AppShell`). Không gửi lịch từ chat.
+**Call của mình — ngày tháng:** `date` là tham số **bắt buộc** của `get_availability` theo đúng validate của `GET /api/availability`; `buildSystemPrompt()` chèn ngày hôm nay (`new Date().toISOString().slice(0, 10)`) để model có giá trị hợp lệ. `handleToolCall` fetch `/api/availability?date=...` mỗi lần tool chạy, lỗi trả `{ date, slots: [], error: 'Không tải được khung giờ trống. Vui lòng thử lại.' }` (đúng chuỗi hiện có ở `booking-section.tsx:90`). Thẻ hiển thị chính `date` do tool trả. Không cache, không fallback mầm ngày ở client.
+
+Thẻ đặt lịch là read-only: `get_availability` trả slot, `BookingSummary` hiện giờ trống + nút "Mở form đặt lịch" gọi `navigate('book')` do **người dùng bấm** (callback `onOpenBooking` luồn từ `AppShell`). Không gửi lịch từ chat.
 
 ### 7.3 Follow-up, prompt, lời mở đầu
 
 `components/agent/follow-ups.ts`: map theo tên tool đọc, chọn tool cuối chạy, tối đa 3 câu tiếng Việt; giữ cách chip chỉ hiện ở assistant message cuối (`chat-view.tsx:86`). `buildSystemPrompt()` (`agent/model/system-prompt.ts:27`) viết lại: agent trả lời về Thái từ tool, gọi tool trước khi nói fact, 1–2 câu, in đậm tên riêng, không heading/list/emoji, **không nhắc thẻ**, thiếu dữ liệu thì nói không biết. `agent-welcome.tsx:44–45` bỏ cụm "điều hướng trang"; `HELP` (`use-agent-console.tsx:119–135`) chỉ còn `/help`, `/clear`. `starter-prompts.ts` giữ nguyên.
+
+**Call của mình — yêu cầu điều khiển UI:** khi được yêu cầu đổi theme, lọc dự án, cuộn/mở trang, mở link hay đặt lịch, agent trả lời ngắn gọn rằng mình chỉ trả lời về nội dung portfolio và người dùng tự thao tác với điều khiển có sẵn trên trang; không gọi tool điều khiển, không hứa "đã làm". Follow-up không gợi ý các tác vụ điều khiển đó. Prompt có 1 test cho nhánh này.
 
 ### 7.4 Gỡ bỏ
 
