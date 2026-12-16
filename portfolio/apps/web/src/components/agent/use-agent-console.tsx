@@ -22,7 +22,14 @@ import { parseConsoleCommand, type ConsoleCommand } from '@/agent/console-parser
 import { highlightAgentTarget } from '@/agent/highlight';
 import { toConsoleCommand } from '@/agent/model/tools';
 import { CONFIRM } from '@/agent/primitives/booking-submit-control';
-import type { AgentLike, ChatLike, ChatMessageLike, ChatPartLike, ThreadItem } from './types';
+import type {
+  AgentLike,
+  ChatLike,
+  ChatMessageLike,
+  ChatPartLike,
+  ThreadItem,
+  ToolOutput,
+} from './types';
 
 /** One tool call the model asked the client to run. */
 type ToolCallLike = {
@@ -78,7 +85,7 @@ export function holdsForApprovedToolRun(parts: readonly ChatPartLike[]): boolean
 
 /** Result of running one console command, for callers that need it. */
 export type CommandOutcome =
-  | { status: 'ok'; detail: string }
+  | { status: 'ok'; detail: string; payload?: Record<string, unknown> }
   | { status: 'error'; detail: string };
 
 /**
@@ -161,7 +168,7 @@ function actRefused(result: unknown): boolean {
  * fire-and-forget inside `onToolCall`, but it must only be called once the
  * command (including a booking confirmation) has resolved.
  */
-async function handleToolCall({
+export async function handleToolCall({
   toolCall,
   run,
   addToolOutput,
@@ -176,10 +183,11 @@ async function handleToolCall({
   );
 
   if (outcome.status === 'ok') {
+    const output: ToolOutput = { summary: outcome.detail, ...outcome.payload };
     addToolOutput({
       tool: toolCall.toolName,
       toolCallId: toolCall.toolCallId,
-      output: outcome.detail,
+      output,
     });
   } else {
     addToolOutput({

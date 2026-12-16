@@ -35,6 +35,12 @@ export type ChatMessageLike = {
 };
 
 /**
+ * What a tool reports back to the model: a human-readable summary plus any
+ * structured data the command produced.
+ */
+export type ToolOutput = { summary: string } & Record<string, unknown>;
+
+/**
  * The slice of `useChat` the console uses. Tests pass a fake; the real hook
  * result satisfies it in the browser. The `addToolOutput` union mirrors what
  * the console reports back: a successful output or an error.

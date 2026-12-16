@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AgentConsole, type AgentLike, type ChatLike, type ChatMessageLike } from '@/components/agent-console';
 import { STARTER_PROMPTS } from '@/components/agent/starter-prompts';
-import { AgentConsoleProvider } from '@/components/agent/use-agent-console';
+import { AgentConsoleProvider, handleToolCall } from '@/components/agent/use-agent-console';
 
 const useChatMock = vi.hoisted(() => vi.fn());
 
@@ -344,7 +344,7 @@ it('onToolCall chạy book_submit qua agent rồi mới trả output cho chat', 
   expect(addToolOutput).toHaveBeenCalledWith({
     tool: 'book_submit',
     toolCallId: 'call-1',
-    output: expect.any(String),
+    output: { summary: expect.any(String) },
   });
 });
 
@@ -367,6 +367,22 @@ it('onToolCall trả output-error khi agent từ chối', async () => {
     toolCallId: 'call-2',
     state: 'output-error',
     errorText: expect.stringContaining('Refused'),
+  });
+});
+
+it('handleToolCall trả output dạng summary kèm payload', async () => {
+  const addToolOutput = vi.fn();
+
+  await handleToolCall({
+    toolCall: { toolName: 'theme', toolCallId: 'call-3', input: { value: 'dark' } },
+    run: async () => ({ status: 'ok', detail: 'Xong', payload: { projects: ['a'] } }),
+    addToolOutput,
+  });
+
+  expect(addToolOutput).toHaveBeenCalledWith({
+    tool: 'theme',
+    toolCallId: 'call-3',
+    output: { summary: 'Xong', projects: ['a'] },
   });
 });
 
@@ -434,7 +450,7 @@ it('onToolCall chờ native approval rồi mới chạy tool', async () => {
     expect(addToolOutput).toHaveBeenCalledWith({
       tool: 'book_submit',
       toolCallId: 'call-1',
-      output: expect.any(String),
+      output: { summary: expect.any(String) },
     }),
   );
 });
