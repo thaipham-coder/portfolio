@@ -1,6 +1,4 @@
 import type { AgentStep } from '@ui-sdk/core/agent';
-import { SITE_NAV_REF, isExternalName, resolveSection } from '@/lib/navigation';
-import { isSectionId, makeDetailKey } from '@/lib/sections';
 
 /**
  * A line typed into the agent console, parsed but not run.
@@ -73,10 +71,6 @@ export function parseConsoleCommand(input: string): ConsoleCommand {
       return { kind: 'query', text: tail(trimmed, 1) };
     case '/act':
       return parseAct(trimmed, words);
-    case '/go':
-      return parseGo(words);
-    case '/open':
-      return parseOpen(words);
     default:
       return fail(`Lệnh không hợp lệ: ${head}. Gõ /help để xem các lệnh.`);
   }
@@ -104,43 +98,6 @@ function parseAct(input: string, words: string[]): ConsoleCommand {
     default:
       return fail(target ? `Đối tượng không hợp lệ: ${target}` : 'Thiếu đối tượng sau /act');
   }
-}
-
-function parseGo(words: string[]): ConsoleCommand {
-  const [first, second, ...rest] = words;
-  if (!first) {
-    return fail('Thiếu đích. Cú pháp: /go about|experience|projects|blog|book|how-it-works|post <slug>|project <slug>');
-  }
-  if (rest.length > 0) return fail(`/go ${first} không nhận thêm tham số`);
-
-  if (first === 'post' || first === 'project') {
-    if (!second) return fail(`Thiếu slug. Cú pháp: /go ${first} <slug>`);
-    const detail = makeDetailKey(first, second);
-    if (detail === null) return fail(`Slug không hợp lệ: ${second}`);
-    return act({
-      ref: SITE_NAV_REF,
-      action: 'navigate',
-      args: [first === 'post' ? 'blog' : 'projects', detail],
-    });
-  }
-
-  if (second !== undefined) return fail(`/go ${first} không nhận thêm tham số`);
-  const section = resolveSection(first);
-  if (section === null || !isSectionId(section)) return fail(`Đích không hợp lệ: ${first}`);
-  return act({ ref: SITE_NAV_REF, action: 'navigate', args: [section] });
-}
-
-function parseOpen(words: string[]): ConsoleCommand {
-  const [name, ...rest] = words;
-  if (!name || rest.length > 0) {
-    return fail('Cú pháp: /open github|notion|meeting');
-  }
-  // `meeting` parses even before a booking exists: the primitive decides
-  // whether there is a URL to open.
-  if (!isExternalName(name)) {
-    return fail(`Liên kết ngoài không hợp lệ: ${name}`);
-  }
-  return act({ ref: SITE_NAV_REF, action: 'openExternal', args: [name] });
 }
 
 function parseBook(input: string, action: string | undefined): ConsoleCommand {

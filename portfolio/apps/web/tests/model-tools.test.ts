@@ -3,10 +3,8 @@ import { parseConsoleCommand } from "@/agent/console-parser";
 import { agentTools, toConsoleCommand } from "@/agent/model/tools";
 
 describe("toConsoleCommand", () => {
-  it("maps go to the same command as typing /go", () => {
-    expect(toConsoleCommand("go", { destination: "blog" })).toEqual(
-      parseConsoleCommand("/go blog"),
-    );
+  it("returns an error command for the removed go tool", () => {
+    expect(toConsoleCommand("go", {})).toMatchObject({ kind: "error" });
   });
 
   it("maps theme to the theme step", () => {
@@ -32,8 +30,6 @@ describe("agentTools", () => {
       "book",
       "book_submit",
       "filter",
-      "go",
-      "open",
       "query",
       "snapshot",
       "theme",

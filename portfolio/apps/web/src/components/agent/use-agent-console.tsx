@@ -119,10 +119,6 @@ const AgentConsoleContext = createContext<AgentConsoleStore | null>(null);
 const HELP = [
   '/snapshot — liệt kê component trên trang',
   '/query <text> — tìm component theo tên',
-  '/go home|experience|blog|book|how-it-works - open page',
-  '/go post <slug> - open blog post',
-  '/go project <slug> - open project',
-  '/open github|notion|meeting - open external link',
   '/act theme light|dark|system',
   '/act filter <tag>',
   '/act book date YYYY-MM-DD',

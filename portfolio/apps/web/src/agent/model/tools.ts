@@ -24,10 +24,6 @@ export function toConsoleCommand(name: string, input: unknown): ConsoleCommand {
       return parseConsoleCommand('/snapshot');
     case 'query':
       return parseConsoleCommand(`/query ${field(input, 'text')}`);
-    case 'go':
-      return parseConsoleCommand(`/go ${field(input, 'destination')}`);
-    case 'open':
-      return parseConsoleCommand(`/open ${field(input, 'name')}`);
     case 'theme':
       return parseConsoleCommand(`/act theme ${field(input, 'value')}`);
     case 'filter':
@@ -58,19 +54,6 @@ export const agentTools = {
     description: 'Tìm component trên trang theo từ khóa.',
     inputSchema: z.object({
       text: z.string().describe('Từ khóa cần tìm'),
-    }),
-  }),
-  go: tool({
-    description:
-      'Cuộn view Trang tới một section: about, experience, projects, blog, book, how-it-works; hoặc "post <slug>" / "project <slug>" để mở chi tiết.',
-    inputSchema: z.object({
-      destination: z.string().describe('Section hoặc "post <slug>" / "project <slug>"'),
-    }),
-  }),
-  open: tool({
-    description: 'Mở một liên kết ngoài ở tab mới.',
-    inputSchema: z.object({
-      name: z.enum(['github', 'notion', 'meeting']),
     }),
   }),
   theme: tool({

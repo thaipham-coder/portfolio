@@ -110,17 +110,17 @@ it('chuyển session khôi phục cả thread: log cũ biến mất, log đã l�
 
   fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
   act(() => send('Câu hai'));
-  act(() => send('/go blog'));
+  act(() => send('/act theme dark'));
   expect(await screen.findByText(/"ok": true/)).toBeTruthy();
-  expect(screen.getByText('/go blog')).toBeTruthy();
+  expect(screen.getByText('/act theme dark')).toBeTruthy();
 
   fireEvent.click(screen.getByRole('button', { name: 'Câu một' }));
-  expect(screen.queryByText('/go blog')).toBeNull();
+  expect(screen.queryByText('/act theme dark')).toBeNull();
   expect(screen.getByText('/snapshot')).toBeTruthy();
 
   fireEvent.click(screen.getByRole('button', { name: 'Câu hai' }));
   expect(screen.queryByText('/snapshot')).toBeNull();
-  expect(screen.getByText('/go blog')).toBeTruthy();
+  expect(screen.getByText('/act theme dark')).toBeTruthy();
 });
 
 it('/clear giữ session nhưng xóa messages của nó', () => {
