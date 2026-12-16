@@ -1,104 +1,42 @@
 import { tool } from 'ai';
 import { z } from 'zod';
-import { parseConsoleCommand, type ConsoleCommand } from '@/agent/console-parser';
-
-/** Booking draft actions `book` may drive; `book_submit` owns the submit step. */
-const BOOK_ACTIONS = ['date', 'time', 'open', 'close', 'reset', 'name', 'email', 'notes'] as const;
-
-function field(input: unknown, key: string): string {
-  if (typeof input !== 'object' || input === null) return '';
-  const value = (input as Record<string, unknown>)[key];
-  return typeof value === 'string' ? value : '';
-}
-
-/**
- * Maps one model tool call to the console command a person would have typed.
- *
- * The console parser is the single source of truth for validation, so a
- * well-formed tool call and a typed command produce the exact same command
- * (and the same errors); an unknown tool is the only case handled here.
- */
-export function toConsoleCommand(name: string, input: unknown): ConsoleCommand {
-  switch (name) {
-    case 'snapshot':
-      return parseConsoleCommand('/snapshot');
-    case 'query':
-      return parseConsoleCommand(`/query ${field(input, 'text')}`);
-    case 'go':
-      return parseConsoleCommand(`/go ${field(input, 'destination')}`);
-    case 'open':
-      return parseConsoleCommand(`/open ${field(input, 'name')}`);
-    case 'theme':
-      return parseConsoleCommand(`/act theme ${field(input, 'value')}`);
-    case 'filter':
-      return parseConsoleCommand(`/act filter ${field(input, 'tag')}`);
-    case 'book': {
-      const action = field(input, 'action');
-      const value = field(input, 'value');
-      return parseConsoleCommand(`/act book ${action}${value ? ` ${value}` : ''}`);
-    }
-    case 'book_submit':
-      return parseConsoleCommand('/act book submit');
-    default:
-      return { kind: 'error', message: `Công cụ không hợp lệ: ${name}` };
-  }
-}
 
 /**
  * Tools the model may call. They carry no `execute`: the server only relays
- * the call, and the console runs it on the client through `onToolCall`, so
- * `book_submit` still goes through the page's confirmation dialog.
+ * the call, and the console runs it on the client through `onToolCall`, then
+ * reports the structured output back with `addToolOutput`.
  */
 export const agentTools = {
-  snapshot: tool({
-    description: 'Xem các component đang có trên trang và trạng thái hiện tại của chúng.',
+  get_profile: tool({
+    description: 'Lấy thông tin cá nhân của Thái: tên, vai trò, giới thiệu, nơi ở, học vấn, câu trích.',
     inputSchema: z.object({}),
   }),
-  query: tool({
-    description: 'Tìm component trên trang theo từ khóa.',
-    inputSchema: z.object({
-      text: z.string().describe('Từ khóa cần tìm'),
-    }),
+  get_experience: tool({
+    description: 'Lấy kinh nghiệm làm việc và học vấn của Thái.',
+    inputSchema: z.object({}),
   }),
-  go: tool({
-    description:
-      'Cuộn view Trang tới một section: about, experience, projects, blog, book, how-it-works; hoặc "post <slug>" / "project <slug>" để mở chi tiết.',
+  get_projects: tool({
+    description: 'Lấy các dự án Thái đã làm; có thể lọc theo slug.',
     inputSchema: z.object({
-      destination: z.string().describe('Section hoặc "post <slug>" / "project <slug>"'),
-    }),
-  }),
-  open: tool({
-    description: 'Mở một liên kết ngoài ở tab mới.',
-    inputSchema: z.object({
-      name: z.enum(['github', 'notion', 'meeting']),
-    }),
-  }),
-  theme: tool({
-    description: 'Đổi giao diện của trang.',
-    inputSchema: z.object({
-      value: z.enum(['light', 'dark', 'system']),
-    }),
-  }),
-  filter: tool({
-    description: 'Lọc danh sách dự án theo tag.',
-    inputSchema: z.object({
-      tag: z.string().describe('Tag dự án cần lọc'),
-    }),
-  }),
-  book: tool({
-    description:
-      'Điền hoặc điều khiển bản nháp đặt lịch: date (YYYY-MM-DD), time (HH:mm), name, email, notes, open, close, reset.',
-    inputSchema: z.object({
-      action: z.enum(BOOK_ACTIONS),
-      value: z
-        .string()
+      slugs: z
+        .array(z.string())
         .optional()
-        .describe('Giá trị cho date, time, name, email hoặc notes; bỏ trống cho open, close, reset'),
+        .describe('Slug dự án cần lấy; bỏ trống hoặc để mảng rỗng [] là lấy tất cả'),
     }),
   }),
-  book_submit: tool({
-    description:
-      'Gửi đặt lịch. Chỉ gọi sau khi người dùng đã xác nhận thông tin đặt lịch; hệ thống sẽ hỏi xác nhận lần nữa trước khi gửi.',
-    inputSchema: z.object({}),
+  search_blog: tool({
+    description: 'Tìm bài viết trong blog của Thái theo từ khóa.',
+    inputSchema: z.object({
+      query: z.string().describe('Từ khóa cần tìm trong tiêu đề, mô tả ngắn hoặc tag'),
+    }),
+  }),
+  get_availability: tool({
+    description: 'Xem khung giờ trống để đặt lịch vào một ngày.',
+    inputSchema: z.object({
+      date: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .describe('Ngày cần xem, dạng YYYY-MM-DD'),
+    }),
   }),
 };

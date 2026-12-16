@@ -70,11 +70,6 @@ async function sendPrompt(page: Page, text: string): Promise<void> {
   await input.press('Enter');
 }
 
-/** Switches the shell between the agent console and the page view. */
-async function setMode(page: Page, mode: 'Agent' | 'Trang'): Promise<void> {
-  await page.getByRole('group', { name: 'Chế độ xem' }).getByRole('button', { name: mode }).click();
-}
-
 test('1. a normal prompt streams an assistant reply rendered as markdown', async ({ page }) => {
   await openConsole(page);
   await sendPrompt(
@@ -92,116 +87,29 @@ test('1. a normal prompt streams an assistant reply rendered as markdown', async
   await expect(markdown).toContainText(/\S/);
 });
 
-test('2. a tool call runs on the client and its output renders in the Trace row', async ({
-  page,
-}) => {
+test('2. a tool call runs on the client and its card renders in the answer', async ({ page }) => {
   await openConsole(page);
-  await sendPrompt(page, 'Đổi giao diện sang chế độ tối (dark) giúp mình.');
+  await sendPrompt(page, 'Kinh nghiệm làm việc của bạn?');
 
   const thread = page.getByLabel('Hội thoại');
   // Firm assertion: the tool part reached `output-available` ("Hoàn tất").
   const trace = thread.getByRole('button', { name: /Hoàn tất/ }).first();
   await expect(trace).toBeVisible({ timeout: MODEL_TIMEOUT });
 
-  // Firm DOM effect: next-themes puts the theme on <html> as a class, and the
-  // theme surface the agent controls reports the new value.
-  await expect(page.locator('html')).toHaveClass(/dark/);
-  await expect(page.getByText('Theme: dark', { exact: true })).toHaveText('Theme: dark');
-
-  // The output part is really rendered: expand the Trace and read it.
-  await trace.click();
-  await expect(thread.locator('[data-slot="code-block-content"]').first()).toContainText(/\S/);
+  // The experience card renders the education block from the tool output.
+  await expect(thread.getByRole('heading', { name: 'Học vấn' })).toBeVisible();
 });
 
-test('3. booking submit asks twice and sends nothing before the second approval', async ({
-  page,
-}) => {
-  // A deterministic availability window: bookable slots every half hour,
-  // 19:00-22:30 local, for whatever date the form asks about.
-  await page.route('**/api/availability*', (route) => {
-    const date = new URL(route.request().url()).searchParams.get('date') ?? '';
-    if (!date) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ slots: [] }),
-      });
-    }
-    const first = new Date(`${date}T12:00:00.000Z`).getTime();
-    const slots = Array.from({ length: 8 }, (_, index) => {
-      const start = first + index * 30 * 60_000;
-      return {
-        start: new Date(start).toISOString(),
-        end: new Date(start + 30 * 60_000).toISOString(),
-        available: true,
-      };
-    });
-    return route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ slots }),
-    });
-  });
-
-  // Never create a real booking: the approved submit presses the form, and
-  // the request it makes is counted instead.
-  let bookings = 0;
-  await page.route('**/api/book', (route) => {
-    bookings += 1;
-    return route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        booking: {
-          start: new Date().toISOString(),
-          end: new Date(Date.now() + 30 * 60_000).toISOString(),
-          meetingUrl: null,
-        },
-        ics: 'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n',
-      }),
-    });
-  });
-
+test('3. asking about projects renders a project card', async ({ page }) => {
   await openConsole(page);
-  await sendPrompt(
-    page,
-    "Đặt lịch giúp mình hôm nay: dùng tool book để chọn giờ 19:00, tên 'Kiểm thử', email test@example.com, rồi gọi book_submit để gửi. Điền đủ giờ, tên và email trước khi gọi book_submit: thiếu email thì form không gửi được. Mình xác nhận gửi luôn.",
-  );
+  await sendPrompt(page, 'Dự án nổi bật nhất?');
 
-  // The page controls only reach the agent when the content is not hidden
-  // and inert, so show the page right away (the model takes seconds).
-  await setMode(page, 'Trang');
-
-  const dialog = page.getByRole('alertdialog');
-  const approve = dialog.getByRole('button', { name: 'Cho phép' });
-
-  // The model path asks twice: the native tool approval first, then the page
-  // policy gate on the run the approval unlocked. Both asks share the one
-  // AlertDialog. Nothing may be booked while either ask is open: approving
-  // the first ask must not send the booking before the second one.
-  await expect(dialog).toBeVisible({ timeout: MODEL_TIMEOUT });
-  expect(bookings).toBe(0);
-  await approve.click();
-
-  await expect(dialog).toBeVisible({ timeout: MODEL_TIMEOUT });
-  // The gate-distinguishing assertion: in the inverted order the booking is
-  // already on the wire while this second dialog is open.
-  expect(bookings).toBe(0);
-  await approve.click();
-  await expect(dialog).toBeHidden();
-  await expect.poll(() => bookings, { timeout: MODEL_TIMEOUT }).toBeGreaterThan(0);
-
-  // Back to the console: after the model wraps up the dialog is still closed,
-  // so the flow asked exactly twice, never a third time.
-  await setMode(page, 'Agent');
-  await expect(page.getByRole('button', { name: 'Dừng' })).toBeHidden({ timeout: MODEL_TIMEOUT });
-  await expect(dialog).toBeHidden();
-
-  // The dialog is the only approval surface: the thread has no Approve/Deny.
   const thread = page.getByLabel('Hội thoại');
-  await expect(
-    thread.getByRole('button', { name: /cho phép|từ chối|approve|deny/i }),
-  ).toHaveCount(0);
+  // Firm assertion: `get_projects` ran and its output reached the widget.
+  await expect(thread.getByRole('button', { name: /Hoàn tất/ }).first()).toBeVisible({
+    timeout: MODEL_TIMEOUT,
+  });
+  await expect(thread.getByRole('article').first()).toBeVisible({ timeout: MODEL_TIMEOUT });
 });
 
 test('4. /help stays local and never calls the model', async ({ page }) => {

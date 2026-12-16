@@ -1,21 +1,30 @@
 import type { ReactElement } from 'react';
+import type { Post } from '@thaipham-coder/blog';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { AgentConsole, type AgentLike, type ChatLike, type ChatMessageLike } from '@/components/agent-console';
+import { AgentConsole, type ChatLike, type ChatMessageLike } from '@/components/agent-console';
 import { STARTER_PROMPTS } from '@/components/agent/starter-prompts';
 import { AgentConsoleProvider } from '@/components/agent/use-agent-console';
+import { availability } from '@/config/availability';
+import { profile } from '@/data/profile';
 
 const useChatMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@ai-sdk/react', () => ({ useChat: useChatMock }));
 
-afterEach(cleanup);
+const posts: Post[] = [];
 
-function renderConsole(
-  ui: ReactElement,
-  props: { agent?: AgentLike; chat?: ChatLike } = {},
-) {
-  return render(<AgentConsoleProvider {...props}>{ui}</AgentConsoleProvider>);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function renderConsole(ui: ReactElement, props: { chat?: ChatLike } = {}) {
+  return render(
+    <AgentConsoleProvider profile={profile} posts={posts} onOpenBooking={vi.fn()} {...props}>
+      {ui}
+    </AgentConsoleProvider>,
+  );
 }
 
 function fakeChat(overrides: Partial<ChatLike> = {}): ChatLike {
@@ -23,7 +32,6 @@ function fakeChat(overrides: Partial<ChatLike> = {}): ChatLike {
     messages: [],
     sendMessage: vi.fn(),
     addToolOutput: vi.fn(),
-    addToolApprovalResponse: vi.fn(),
     setMessages: vi.fn(),
     status: 'ready',
     ...overrides,
@@ -54,78 +62,50 @@ function submit(value: string) {
   fireEvent.submit(screen.getByRole('form', { name: 'Console lệnh' }));
 }
 
-it('/snapshot hiển thị JSON từ agent', async () => {
-  const agent = { snapshot: () => [{ ref: 'c1', component: 'theme' }], query: vi.fn(), act: vi.fn() };
-  renderConsole(<AgentConsole />, { agent });
-  submit('/snapshot');
-  expect(await screen.findByText(/c1/)).toBeTruthy();
-});
-
-it('/act book submit hiển thị lỗi khi bị từ chối, không treo', async () => {
-  const agent = { snapshot: () => [], query: vi.fn(), act: vi.fn(async () => ({ ok: false, error: { step: 0, message: 'Refused' } })) };
-  renderConsole(<AgentConsole />, { agent });
-  submit('/act book submit');
-  expect(await screen.findByText(/Refused/)).toBeTruthy();
-});
-
-it('/query gọi agent.query với nội dung sau lệnh', async () => {
-  const query = vi.fn(async () => [{ ref: 'q1', component: 'select' }]);
-  const agent = { snapshot: () => [], query, act: vi.fn() };
-  renderConsole(<AgentConsole />, { agent });
-  submit('/query giao diện');
-  expect(await screen.findByText(/q1/)).toBeTruthy();
-  expect(query).toHaveBeenCalledWith({ text: 'giao diện' });
-});
-
-it('/help in danh sách lệnh và /clear xóa log', async () => {
-  const agent = { snapshot: () => [{ ref: 'c1' }], query: vi.fn(), act: vi.fn() };
-  renderConsole(<AgentConsole />, { agent });
+it('/help chỉ hiện các lệnh còn lại và /clear xóa log', async () => {
+  renderConsole(<AgentConsole />);
   submit('/help');
-  expect(await screen.findByText(/\/snapshot/)).toBeTruthy();
-  expect(screen.getByText(/\/go home/)).toBeTruthy();
-  expect(screen.getByText(/\/open github/)).toBeTruthy();
-  submit('/snapshot');
-  expect(await screen.findByText(/c1/)).toBeTruthy();
+  expect(await screen.findByText(/\/clear/)).toBeTruthy();
+  expect(screen.queryByText(/\/snapshot/)).toBeNull();
+  expect(screen.queryByText(/\/go home/)).toBeNull();
+  expect(screen.queryByText(/\/open github/)).toBeNull();
   submit('/clear');
-  expect(screen.queryByText(/c1/)).toBeNull();
+  expect(screen.queryByText(/\/clear/)).toBeNull();
 });
 
 it('/help hiện nội dung trợ giúp đúng một lần, không còn nhãn stage', async () => {
-  const agent = { snapshot: () => [], query: vi.fn(), act: vi.fn() };
-  renderConsole(<AgentConsole />, { agent });
+  renderConsole(<AgentConsole />);
 
   submit('/help');
-  expect(await screen.findByText(/\/snapshot/)).toBeTruthy();
+  expect(await screen.findByText(/\/clear/)).toBeTruthy();
 
-  expect(screen.getAllByText(/\/snapshot/)).toHaveLength(1);
+  expect(screen.getAllByText(/\/help — danh sách lệnh/)).toHaveLength(1);
   expect(screen.queryByText('Đang chuẩn bị nội dung')).toBeNull();
   expect(screen.queryByText('Đang dựng giao diện')).toBeNull();
-  // The old TaskLine rendered a 'Hoàn tất' stage row for /help; the command
-  // turn now shows only the help detail.
   expect(screen.queryByText('Hoàn tất')).toBeNull();
 });
 
 it('/clear xóa cả tin model và log lệnh', async () => {
-  const chat = fakeChat({ messages: [{ id: 'm1', role: 'assistant', parts: [{ type: 'text', text: 'Cũ từ model' }] }] });
-  const agent = { snapshot: () => [{ ref: 'c1' }], query: vi.fn(), act: vi.fn() };
-  renderConsole(<AgentConsole />, { agent, chat });
-  submit('/snapshot');
-  expect(await screen.findByText(/c1/)).toBeTruthy();
+  const chat = fakeChat({
+    messages: [{ id: 'm1', role: 'assistant', parts: [{ type: 'text', text: 'Cũ từ model' }] }],
+  });
+  renderConsole(<AgentConsole />, { chat });
+  submit('/help');
+  expect(await screen.findByText(/\/clear/)).toBeTruthy();
   submit('/clear');
-  expect(screen.queryByText(/c1/)).toBeNull();
+  expect(screen.queryByText(/\/clear/)).toBeNull();
   expect(screen.queryByText('Cũ từ model')).toBeNull();
   expect(chat.setMessages).toHaveBeenCalledWith([]);
 });
 
 it('lệnh gõ tay đứng sau tin model trong cùng thread', async () => {
-  const chat = fakeChat({ messages: [{ id: 'm1', role: 'assistant', parts: [{ type: 'text', text: 'Trước' }] }] });
-  renderConsole(<AgentConsole />, {
-    agent: { snapshot: () => [{ ref: 'c1' }], query: vi.fn(), act: vi.fn() },
-    chat,
+  const chat = fakeChat({
+    messages: [{ id: 'm1', role: 'assistant', parts: [{ type: 'text', text: 'Trước' }] }],
   });
-  submit('/snapshot');
+  renderConsole(<AgentConsole />, { chat });
+  submit('/help');
   const before = await screen.findByText('Trước');
-  const command = await screen.findByText('/snapshot');
+  const command = await screen.findByText('/help');
   expect(before.compareDocumentPosition(command) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
@@ -162,12 +142,10 @@ it('empty state chỉ có một ô nhập', () => {
 });
 
 it('sau lần gửi đầu tiên, ô nhập Lệnh được focus lại', async () => {
-  renderConsole(<AgentConsole />, {
-    agent: { snapshot: () => [], query: vi.fn(), act: vi.fn() },
-  });
+  renderConsole(<AgentConsole />);
   expect(document.activeElement).not.toBe(screen.getByLabelText('Lệnh'));
 
-  submit('/snapshot');
+  submit('/help');
 
   await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Lệnh')));
 });
@@ -177,9 +155,7 @@ it('phím / focus ô nhập khi focus đang ở ngoài vùng soạn thảo', asy
 
   fireEvent.keyDown(document.body, { key: '/' });
 
-  await waitFor(() =>
-    expect(document.activeElement).toBe(screen.getByLabelText('Lệnh')),
-  );
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Lệnh')));
 });
 
 it('phím / trong ô nhập không bị chặn', () => {
@@ -217,34 +193,6 @@ it('bấm starter prompt gửi luôn câu đó cho model', () => {
   expect(sendMessage).toHaveBeenCalledWith({ text: STARTER_PROMPTS[0].label });
 });
 
-it('tool đã chạy hiện card tóm tắt và chip follow-up gửi câu gợi ý cho model', () => {
-  const sendMessage = vi.fn();
-  const chat = fakeChat({
-    sendMessage,
-    messages: [
-      {
-        id: 'm1',
-        role: 'assistant',
-        parts: [
-          {
-            type: 'tool-go',
-            toolName: 'go',
-            state: 'output-available',
-            input: { destination: 'blog' },
-            output: 'ok',
-          },
-        ],
-      },
-    ],
-  });
-  renderConsole(<AgentConsole />, { chat });
-
-  // The card summarises the input; the chip is the suggested next message.
-  expect(screen.getByText('blog')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Xem blog của bạn' }));
-  expect(sendMessage).toHaveBeenCalledWith({ text: 'Xem blog của bạn' });
-});
-
 it('text assistant đang streaming chỉ hiện sau nhịp thinking', async () => {
   const chat = fakeChat({
     messages: [
@@ -262,41 +210,9 @@ it('text assistant đang streaming chỉ hiện sau nhịp thinking', async () =
 });
 
 it('lệnh sai cú pháp hiển thị lỗi parse', async () => {
-  const agent = { snapshot: () => [], query: vi.fn(), act: vi.fn() };
-  renderConsole(<AgentConsole />, { agent });
+  renderConsole(<AgentConsole />);
   submit('/không phải lệnh');
   expect(await screen.findByText(/Lệnh không hợp lệ/)).toBeTruthy();
-});
-
-it('/go blog gửi bước navigate tới site-nav', async () => {
-  const act = vi.fn(async () => ({ ok: true }));
-  const agent = { snapshot: () => [], query: vi.fn(), act };
-  renderConsole(<AgentConsole />, { agent });
-  submit('/go blog');
-  expect(await screen.findByText(/"ok": true/)).toBeTruthy();
-  expect(act).toHaveBeenCalledWith({
-    steps: [{ ref: 'Dieu huong trang', action: 'navigate', args: ['blog'] }],
-  });
-});
-
-it('/open github gửi bước openExternal tới site-nav', async () => {
-  const act = vi.fn(async () => ({ ok: true }));
-  const agent = { snapshot: () => [], query: vi.fn(), act };
-  renderConsole(<AgentConsole />, { agent });
-  submit('/open github');
-  expect(await screen.findByText(/"ok": true/)).toBeTruthy();
-  expect(act).toHaveBeenCalledWith({
-    steps: [{ ref: 'Dieu huong trang', action: 'openExternal', args: ['github'] }],
-  });
-});
-
-it('/go evil://x hiển thị lỗi parse và không gọi act', async () => {
-  const act = vi.fn();
-  const agent = { snapshot: () => [], query: vi.fn(), act };
-  renderConsole(<AgentConsole />, { agent });
-  submit('/go evil://x');
-  expect(await screen.findByText(/Đích không hợp lệ/)).toBeTruthy();
-  expect(act).not.toHaveBeenCalled();
 });
 
 it('tin nhắn không phải lệnh được gửi cho model', () => {
@@ -309,8 +225,7 @@ it('tin nhắn không phải lệnh được gửi cho model', () => {
   expect(sendMessage).toHaveBeenCalledWith({ text: 'xin chào model' });
 });
 
-it('hiển thị text assistant trong thread', () => {
-  const agent = { snapshot: () => [], query: vi.fn(), act: vi.fn() };
+it('hiển thị text assistant trong thread và trace của tool', () => {
   const chat = fakeChat({
     messages: [
       {
@@ -319,18 +234,18 @@ it('hiển thị text assistant trong thread', () => {
         parts: [
           { type: 'text', text: 'Xin chào từ model' },
           {
-            type: 'tool-snapshot',
+            type: 'tool-get_profile',
             toolCallId: 'call-1',
             state: 'output-available',
             input: {},
-            output: [],
+            output: { kind: 'profile' },
           },
         ],
       },
     ],
   });
 
-  renderConsole(<AgentConsole />, { agent, chat });
+  renderConsole(<AgentConsole />, { chat });
 
   expect(screen.getByText('Xin chào từ model')).toBeTruthy();
   expect(screen.getByText('Hoàn tất')).toBeTruthy();
@@ -348,59 +263,117 @@ it('tin nhắn user render trong Bubble', () => {
   expect(content.closest('[data-slot="bubble"]')).toBeTruthy();
 });
 
-it('onToolCall chạy book_submit qua agent rồi mới trả output cho chat', async () => {
-  let resolveAct: (value: unknown) => void = () => {};
-  const agentAct = vi.fn(
-    () =>
-      new Promise((resolve) => {
-        resolveAct = resolve;
-      }),
-  );
-  const agent = { snapshot: () => [], query: vi.fn(), act: agentAct };
+it('onToolCall chạy read tool rồi trả object cho chat', async () => {
   const addToolOutput = vi.fn();
   useChatMock.mockReturnValue(fakeChat({ addToolOutput }));
 
-  renderConsole(<AgentConsole />, { agent });
-  const options = lastUseChatOptions();
-
-  act(() => {
-    options.onToolCall({ toolCall: { toolName: 'book_submit', toolCallId: 'call-1', input: {} } });
-  });
-
-  expect(agentAct).toHaveBeenCalledWith({ steps: [{ ref: 'booking-submit', action: 'submit' }] });
-  expect(addToolOutput).not.toHaveBeenCalled();
-
-  await act(async () => {
-    resolveAct({ ok: true });
-  });
-
-  expect(addToolOutput).toHaveBeenCalledWith({
-    tool: 'book_submit',
-    toolCallId: 'call-1',
-    output: expect.any(String),
-  });
-});
-
-it('onToolCall trả output-error khi agent từ chối', async () => {
-  const agentAct = vi.fn(async () => ({ ok: false, error: { step: 0, message: 'Refused' } }));
-  const agent = { snapshot: () => [], query: vi.fn(), act: agentAct };
-  const addToolOutput = vi.fn();
-  useChatMock.mockReturnValue(fakeChat({ addToolOutput }));
-
-  renderConsole(<AgentConsole />, { agent });
+  renderConsole(<AgentConsole />);
 
   await act(async () => {
     lastUseChatOptions().onToolCall({
-      toolCall: { toolName: 'book_submit', toolCallId: 'call-2', input: {} },
+      toolCall: {
+        toolName: 'get_projects',
+        toolCallId: 'call-1',
+        input: { slugs: [profile.projects[0].slug] },
+      },
     });
   });
 
   expect(addToolOutput).toHaveBeenCalledWith({
-    tool: 'book_submit',
+    tool: 'get_projects',
+    toolCallId: 'call-1',
+    output: { kind: 'projects', items: [profile.projects[0]] },
+  });
+});
+
+it('onToolCall trả output-error khi tool không hợp lệ', async () => {
+  const addToolOutput = vi.fn();
+  useChatMock.mockReturnValue(fakeChat({ addToolOutput }));
+
+  renderConsole(<AgentConsole />);
+
+  await act(async () => {
+    lastUseChatOptions().onToolCall({
+      toolCall: { toolName: 'unknown_tool', toolCallId: 'call-2', input: {} },
+    });
+  });
+
+  expect(addToolOutput).toHaveBeenCalledWith({
+    tool: 'unknown_tool',
     toolCallId: 'call-2',
     state: 'output-error',
-    errorText: expect.stringContaining('Refused'),
+    errorText: expect.stringContaining('Công cụ không hợp lệ'),
   });
+});
+
+it('onToolCall lấy khung giờ trống qua /api/availability', async () => {
+  const addToolOutput = vi.fn();
+  const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ slots: [] }) }));
+  vi.stubGlobal('fetch', fetchMock);
+  useChatMock.mockReturnValue(fakeChat({ addToolOutput }));
+
+  renderConsole(<AgentConsole />);
+
+  await act(async () => {
+    lastUseChatOptions().onToolCall({
+      toolCall: { toolName: 'get_availability', toolCallId: 'call-3', input: { date: '2026-12-17' } },
+    });
+  });
+
+  expect(fetchMock).toHaveBeenCalledWith('/api/availability?date=2026-12-17');
+  expect(addToolOutput).toHaveBeenCalledWith({
+    tool: 'get_availability',
+    toolCallId: 'call-3',
+    output: {
+      kind: 'availability',
+      date: '2026-12-17',
+      slots: [],
+      timezone: availability.timezone,
+    },
+  });
+});
+
+it('onToolCall trả lỗi availability đúng chuỗi khi fetch hỏng', async () => {
+  const addToolOutput = vi.fn();
+  vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new Error('offline'))));
+  useChatMock.mockReturnValue(fakeChat({ addToolOutput }));
+
+  renderConsole(<AgentConsole />);
+
+  await act(async () => {
+    lastUseChatOptions().onToolCall({
+      toolCall: { toolName: 'get_availability', toolCallId: 'call-4', input: { date: '2026-12-17' } },
+    });
+  });
+
+  expect(addToolOutput).toHaveBeenCalledWith({
+    tool: 'get_availability',
+    toolCallId: 'call-4',
+    output: {
+      kind: 'availability',
+      date: '2026-12-17',
+      slots: [],
+      timezone: availability.timezone,
+      error: 'Không tải được khung giờ trống. Vui lòng thử lại.',
+    },
+  });
+});
+
+it('sendAutomaticallyWhen chỉ dựa trên tool call đã hoàn tất', () => {
+  renderConsole(<AgentConsole />);
+  const options = lastUseChatOptions();
+  const messages = (state: string): ChatMessageLike[] => [
+    {
+      id: 'm1',
+      role: 'assistant',
+      parts: [{ type: 'tool-get_profile', toolCallId: 'call-1', state }],
+    },
+  ];
+
+  expect(options.sendAutomaticallyWhen({ messages: messages('output-available') })).toBe(true);
+  expect(options.sendAutomaticallyWhen({ messages: messages('output-error') })).toBe(true);
+  expect(options.sendAutomaticallyWhen({ messages: messages('approval-responded') })).toBe(false);
+  expect(options.sendAutomaticallyWhen({ messages: messages('input-available') })).toBe(false);
 });
 
 it('không đọc id của useChat khi dựng adapter chat', () => {
@@ -415,130 +388,4 @@ it('không đọc id của useChat khi dựng adapter chat', () => {
   });
 
   renderConsole(<AgentConsole />);
-});
-
-/** A chat whose last assistant message holds one tool part in `state`. */
-function chatWithToolPart(
-  state: string,
-  approval: { id?: string; approved?: boolean } | undefined,
-  overrides: Partial<ChatLike> = {},
-): ChatLike {
-  return fakeChat({
-    messages: [
-      {
-        id: 'm1',
-        role: 'assistant',
-        parts: [{ type: 'tool-book_submit', toolCallId: 'call-1', state, approval }],
-      },
-    ],
-    ...overrides,
-  });
-}
-
-it('onToolCall chờ native approval rồi mới chạy tool', async () => {
-  const agentAct = vi.fn(async () => ({ ok: true }));
-  const agent = { snapshot: () => [], query: vi.fn(), act: agentAct };
-  const addToolOutput = vi.fn();
-  useChatMock.mockReturnValue(fakeChat());
-
-  const chat = (state: string, approval: { id?: string; approved?: boolean }, status: string) =>
-    chatWithToolPart(state, approval, { addToolOutput, status });
-  const tree = (next: ChatLike) => (
-    <AgentConsoleProvider agent={agent} chat={next}>
-      <AgentConsole />
-    </AgentConsoleProvider>
-  );
-  const { rerender } = render(tree(chat('approval-requested', { id: 'appr-1' }, 'streaming')));
-
-  act(() => {
-    lastUseChatOptions().onToolCall({
-      toolCall: { toolName: 'book_submit', toolCallId: 'call-1', input: {} },
-    });
-  });
-  // An approval request for this call can still arrive: nothing runs yet.
-  expect(agentAct).not.toHaveBeenCalled();
-
-  await act(async () => {
-    rerender(tree(chat('approval-responded', { id: 'appr-1', approved: true }, 'ready')));
-  });
-
-  expect(agentAct).toHaveBeenCalledTimes(1);
-  await waitFor(() =>
-    expect(addToolOutput).toHaveBeenCalledWith({
-      tool: 'book_submit',
-      toolCallId: 'call-1',
-      output: expect.any(String),
-    }),
-  );
-});
-
-it('onToolCall bỏ tool khi native approval bị từ chối', async () => {
-  const agentAct = vi.fn(async () => ({ ok: true }));
-  const agent = { snapshot: () => [], query: vi.fn(), act: agentAct };
-  useChatMock.mockReturnValue(fakeChat());
-
-  const tree = (chat: ChatLike) => (
-    <AgentConsoleProvider agent={agent} chat={chat}>
-      <AgentConsole />
-    </AgentConsoleProvider>
-  );
-  const { rerender } = render(tree(chatWithToolPart('approval-requested', { id: 'appr-1' }, { status: 'streaming' })));
-
-  act(() => {
-    lastUseChatOptions().onToolCall({
-      toolCall: { toolName: 'book_submit', toolCallId: 'call-1', input: {} },
-    });
-  });
-
-  await act(async () => {
-    rerender(tree(chatWithToolPart('approval-responded', { id: 'appr-1', approved: false })));
-  });
-
-  expect(agentAct).not.toHaveBeenCalled();
-});
-
-it('onToolCall chạy tool khi stream kết thúc mà không có approval', async () => {
-  const agentAct = vi.fn(async () => ({ ok: true }));
-  const agent = { snapshot: () => [], query: vi.fn(), act: agentAct };
-  useChatMock.mockReturnValue(fakeChat());
-
-  const tree = (chat: ChatLike) => (
-    <AgentConsoleProvider agent={agent} chat={chat}>
-      <AgentConsole />
-    </AgentConsoleProvider>
-  );
-  const { rerender } = render(tree(chatWithToolPart('input-available', undefined, { status: 'streaming' })));
-
-  act(() => {
-    lastUseChatOptions().onToolCall({
-      toolCall: { toolName: 'book_submit', toolCallId: 'call-1', input: {} },
-    });
-  });
-  expect(agentAct).not.toHaveBeenCalled();
-
-  await act(async () => {
-    rerender(tree(chatWithToolPart('input-available', undefined, { status: 'ready' })));
-  });
-
-  expect(agentAct).toHaveBeenCalledTimes(1);
-});
-
-it('sendAutomaticallyWhen chờ tool output sau approval đã duyệt, gửi ngay khi bị từ chối', () => {
-  renderConsole(<AgentConsole />);
-  const options = lastUseChatOptions();
-  const messages = (state: string, approved: boolean): ChatMessageLike[] => [
-    {
-      id: 'm1',
-      role: 'assistant',
-      parts: [{ type: 'tool-book_submit', toolCallId: 'call-1', state, approval: { id: 'a1', approved } }],
-    },
-  ];
-
-  // Approved but not run yet: sending now would ask the model about a call
-  // with no result.
-  expect(options.sendAutomaticallyWhen({ messages: messages('approval-responded', true) })).toBe(false);
-  // A denial is final.
-  expect(options.sendAutomaticallyWhen({ messages: messages('approval-responded', false) })).toBe(true);
-  // The tool output is in: the normal completion rule sends.
-  expect(options.sendAutomaticallyWhen({ messages: messages('output-available', true) })).toBe(true);
 });

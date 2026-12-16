@@ -12,17 +12,14 @@ import {
 import { useChat } from '@ai-sdk/react';
 import {
   DefaultChatTransport,
-  lastAssistantMessageIsCompleteWithApprovalResponses,
   lastAssistantMessageIsCompleteWithToolCalls,
   type UIMessage,
 } from 'ai';
-import { getAgent } from '@/agent/agent';
-import { requestConfirmation } from '@/agent/confirm';
+import type { Post } from '@thaipham-coder/blog';
 import { parseConsoleCommand, type ConsoleCommand } from '@/agent/console-parser';
-import { highlightAgentTarget } from '@/agent/highlight';
-import { toConsoleCommand } from '@/agent/model/tools';
-import { CONFIRM } from '@/agent/primitives/booking-submit-control';
-import type { AgentLike, ChatLike, ChatMessageLike, ChatPartLike, ThreadItem } from './types';
+import { fetchSlots, runReadTool } from '@/agent/model/read-tools';
+import type { Profile } from '@/data/profile';
+import type { ChatLike, ChatMessageLike, ThreadItem } from './types';
 
 /** One tool call the model asked the client to run. */
 type ToolCallLike = {
@@ -30,51 +27,6 @@ type ToolCallLike = {
   toolName: string;
   input: unknown;
 };
-
-/** What to do with a model tool call that the client has not run yet. */
-export type ToolCallDisposition = 'run' | 'wait' | 'drop';
-
-/**
- * Decides a pending tool call from its part's current state.
- *
- * `onToolCall` fires at `tool-input-available`, before the SDK has turned an
- * approval-gated call into an `approval-requested` part, so running there
- * would let the tool act before the native approval is answered. While the
- * stream is active an approval request may still arrive: wait. Once the part
- * is settled it is either approved (run), denied or already executed (drop),
- * and a call that never got an approval runs when the stream is over.
- */
-export function toolCallDisposition(
-  part: ChatPartLike | undefined,
-  streaming: boolean,
-): ToolCallDisposition {
-  if (!part) return streaming ? 'wait' : 'run';
-  if (
-    part.state === 'output-available' ||
-    part.state === 'output-error' ||
-    part.state === 'output-denied'
-  ) {
-    return 'drop';
-  }
-  if (part.approval?.approved === false) return 'drop';
-  if (part.state === 'approval-requested') return 'wait';
-  if (part.approval?.approved === true) return 'run';
-  return streaming ? 'wait' : 'run';
-}
-
-/**
- * Whether an approval response must not auto-send the chat yet.
- *
- * An approved client tool has not run at the moment of the approval: the
- * console runs it afterwards and reports the output with `addToolOutput`.
- * Sending now would ask the model about a tool call with no result, so the
- * send waits for that output. A denial is final and is sent right away.
- */
-export function holdsForApprovedToolRun(parts: readonly ChatPartLike[]): boolean {
-  return parts.some(
-    (part) => part.state === 'approval-responded' && part.approval?.approved === true,
-  );
-}
 
 /** Result of running one console command, for callers that need it. */
 export type CommandOutcome =
@@ -106,6 +58,7 @@ export type AgentConsoleStore = {
   error: boolean;
   submit(text?: string): Promise<void>;
   runCommand(raw: string): Promise<CommandOutcome>;
+  onOpenBooking: () => void;
   sessions: readonly AgentSession[];
   activeId: string | null;
   newChat(): void;
@@ -116,83 +69,57 @@ export type AgentConsoleStore = {
 
 const AgentConsoleContext = createContext<AgentConsoleStore | null>(null);
 
-const HELP = [
-  '/snapshot — liệt kê component trên trang',
-  '/query <text> — tìm component theo tên',
-  '/go home|experience|blog|book|how-it-works - open page',
-  '/go post <slug> - open blog post',
-  '/go project <slug> - open project',
-  '/open github|notion|meeting - open external link',
-  '/act theme light|dark|system',
-  '/act filter <tag>',
-  '/act book date YYYY-MM-DD',
-  '/act book time HH:mm',
-  '/act book open|close|reset',
-  '/act book name|email|notes <text>',
-  '/act book submit',
-  '/help — danh sách lệnh',
-  '/clear — xóa log',
-].join('\n');
-
-/** JSON for anything the agent returns, with plain strings kept readable. */
-function format(value: unknown): string {
-  if (typeof value === 'string') return value;
-  try {
-    return JSON.stringify(value, null, 2) ?? String(value);
-  } catch {
-    return String(value);
-  }
-}
-
-/** Errors are shown as JSON in the log instead of escaping the console. */
-function formatError(error: unknown): string {
-  if (error instanceof Error) {
-    return JSON.stringify({ name: error.name, message: error.message }, null, 2);
-  }
-  return format(error);
-}
-
-/** `act` reports a refused change as `{ ok: false }`; only real changes deserve a highlight. */
-function actRefused(result: unknown): boolean {
-  return typeof result === 'object' && result !== null && 'ok' in result && result.ok === false;
-}
+const HELP = ['/help — danh sách lệnh', '/clear — xóa log'].join('\n');
 
 /**
- * Runs one model tool call through the same command path as the typed form,
- * then reports the result back to the chat.
- *
- * `addToolOutput` is deliberately not awaited: the AI SDK asks for it to be
- * fire-and-forget inside `onToolCall`, but it must only be called once the
- * command (including a booking confirmation) has resolved.
+ * Runs one read tool for a model tool call and reports the structured output
+ * back to the chat. The same object is the model's fact source and the card's
+ * props. `addToolOutput` is fire-and-forget, as the AI SDK expects.
  */
-async function handleToolCall({
+async function handleReadToolCall({
   toolCall,
-  run,
+  profile,
+  posts,
   addToolOutput,
 }: {
   toolCall: ToolCallLike;
-  run: (raw: string, command: ConsoleCommand) => Promise<CommandOutcome>;
+  profile: Profile;
+  posts: Post[];
   addToolOutput: ChatLike['addToolOutput'];
 }): Promise<void> {
-  const outcome = await run(
-    toolCall.toolName,
-    toConsoleCommand(toolCall.toolName, toolCall.input),
-  );
+  let output: Awaited<ReturnType<typeof runReadTool>>;
 
-  if (outcome.status === 'ok') {
-    addToolOutput({
-      tool: toolCall.toolName,
-      toolCallId: toolCall.toolCallId,
-      output: outcome.detail,
+  try {
+    output = await runReadTool(toolCall.toolName, toolCall.input, {
+      profile,
+      posts,
+      fetchSlots,
     });
-  } else {
+  } catch (error) {
     addToolOutput({
       tool: toolCall.toolName,
       toolCallId: toolCall.toolCallId,
       state: 'output-error',
-      errorText: outcome.detail,
+      errorText: error instanceof Error ? error.message : String(error),
     });
+    return;
   }
+
+  if (output.kind === 'error') {
+    addToolOutput({
+      tool: toolCall.toolName,
+      toolCallId: toolCall.toolCallId,
+      state: 'output-error',
+      errorText: output.message,
+    });
+    return;
+  }
+
+  addToolOutput({
+    tool: toolCall.toolName,
+    toolCallId: toolCall.toolCallId,
+    output,
+  });
 }
 
 /**
@@ -237,12 +164,16 @@ function syncMessages(
  * Owns the console conversation: thread, prompt and chat bridge.
  */
 export function AgentConsoleProvider({
-  agent,
   chat,
+  profile,
+  posts,
+  onOpenBooking,
   children,
 }: {
-  agent?: AgentLike;
   chat?: ChatLike;
+  profile: Profile;
+  posts: Post[];
+  onOpenBooking: () => void;
   children: ReactNode;
 }) {
   const [focusToken, setFocusToken] = useState(0);
@@ -253,17 +184,10 @@ export function AgentConsoleProvider({
   const nextEntryId = useRef(0);
   const addToolOutput = useRef<ChatLike['addToolOutput']>(() => {});
   const setChatMessages = useRef<ChatLike['setMessages']>(() => {});
-  const addToolApprovalResponse = useRef<ChatLike['addToolApprovalResponse']>(() => {});
-  const approvalHandled = useRef<Set<string>>(new Set());
-  // Tool calls the model asked for but that have not been run yet, keyed by
-  // toolCallId: a call may have to wait for a native approval first.
-  const pendingToolCalls = useRef(new Map<string, ToolCallLike>());
-  const [pendingToolCallsVersion, setPendingToolCallsVersion] = useState(0);
 
   /**
    * Runs one parsed command (typed or from a tool call), recording it in the
-   * thread. Resolves with the outcome so tool calls can report it back to the
-   * model.
+   * thread. Resolves with the outcome so callers can report it back.
    */
   const runParsedCommand = useCallback(
     async (raw: string, command: ConsoleCommand): Promise<CommandOutcome> => {
@@ -296,37 +220,10 @@ export function AgentConsoleProvider({
         return outcome;
       };
 
-      try {
-        if (command.kind === 'help') {
-          return settle({ status: 'ok', detail: HELP });
-        }
-        if (command.kind === 'error') {
-          return settle({ status: 'error', detail: command.message });
-        }
-
-        const active = agent ?? getAgent();
-        let result: unknown;
-        if (command.kind === 'snapshot') {
-          result = active.snapshot();
-        } else if (command.kind === 'query') {
-          result = await active.query({ text: command.text });
-        } else {
-          result = await active.act({ steps: command.steps });
-        }
-
-        const refused = actRefused(result);
-        const detail = format(result);
-
-        if (command.kind === 'act' && !refused) {
-          highlightAgentTarget(command.steps[0].ref);
-        }
-
-        return settle(refused ? { status: 'error', detail } : { status: 'ok', detail });
-      } catch (error) {
-        return settle({ status: 'error', detail: formatError(error) });
-      }
+      if (command.kind === 'help') return settle({ status: 'ok', detail: HELP });
+      return settle({ status: 'error', detail: command.message });
     },
-    [agent, activeId],
+    [activeId],
   );
 
   const runCommand = useCallback(
@@ -338,16 +235,15 @@ export function AgentConsoleProvider({
   const realChat = useChat({
     transport: new DefaultChatTransport({ api: '/api/agent-chat' }),
     onToolCall: ({ toolCall }) => {
-      // Not run here: an approval request for this call can still arrive in
-      // the same stream (see `toolCallDisposition`), so the call is settled by
-      // the effect below.
-      pendingToolCalls.current.set(toolCall.toolCallId, toolCall);
-      setPendingToolCallsVersion((version) => version + 1);
+      void handleReadToolCall({
+        toolCall,
+        profile,
+        posts,
+        addToolOutput: addToolOutput.current,
+      });
     },
     sendAutomaticallyWhen: ({ messages }) =>
-      lastAssistantMessageIsCompleteWithToolCalls({ messages }) ||
-      (lastAssistantMessageIsCompleteWithApprovalResponses({ messages }) &&
-        !holdsForApprovedToolRun(messages.at(-1)?.parts ?? [])),
+      lastAssistantMessageIsCompleteWithToolCalls({ messages }),
   });
 
   const activeChat: ChatLike = chat ?? {
@@ -357,7 +253,6 @@ export function AgentConsoleProvider({
     messages: realChat.messages,
     sendMessage: realChat.sendMessage,
     addToolOutput: realChat.addToolOutput,
-    addToolApprovalResponse: realChat.addToolApprovalResponse,
     status: realChat.status,
     // `useChat` types `setMessages` with mutable UIMessage parts; the console
     // only ever resets or restores whole snapshots.
@@ -369,67 +264,7 @@ export function AgentConsoleProvider({
   useEffect(() => {
     addToolOutput.current = (options) => activeChat.addToolOutput(options);
     setChatMessages.current = (nextMessages) => activeChat.setMessages(nextMessages);
-    addToolApprovalResponse.current = (options) =>
-      activeChat.addToolApprovalResponse(options);
   });
-
-  // Native tool approvals: the model pauses on an `approval-requested` part,
-  // the console asks through the same AlertDialog as the policy gate, and the
-  // answer goes back with `addToolApprovalResponse`. An id is marked handled
-  // before awaiting the dialog, so re-renders never open it twice. Automatic
-  // approvals are settled by the SDK and need no person.
-  useEffect(() => {
-    for (const message of messages) {
-      for (const part of message.parts) {
-        if (part.state !== 'approval-requested') continue;
-        const id = part.approval?.id;
-        if (!id || part.approval?.isAutomatic === true) continue;
-        if (approvalHandled.current.has(id)) continue;
-        approvalHandled.current.add(id);
-        void requestConfirmation({
-          component: 'booking-submit',
-          action: 'submit',
-          confirm: CONFIRM,
-        }).then((approved) => {
-          void addToolApprovalResponse.current({
-            id,
-            approved,
-            reason: approved ? undefined : 'Người dùng từ chối',
-          });
-        });
-      }
-    }
-  }, [messages]);
-
-  const chatStatus = activeChat.status;
-
-  // Runs a pending tool call exactly once, and only once the native approval
-  // for it can no longer arrive: while the stream is active the call waits,
-  // an approval-requested part waits for the person's answer, and a denied
-  // call is dropped. An approved call runs here, after the approval, so the
-  // policy confirm it triggers is the second gate and can still stop it.
-  useEffect(() => {
-    if (pendingToolCalls.current.size === 0) return;
-    const parts = new Map<string, ChatPartLike>();
-    for (const message of messages) {
-      for (const part of message.parts) {
-        if (part.toolCallId) parts.set(part.toolCallId, part);
-      }
-    }
-    const streaming = chatStatus === 'submitted' || chatStatus === 'streaming';
-    for (const [toolCallId, toolCall] of [...pendingToolCalls.current]) {
-      const disposition = toolCallDisposition(parts.get(toolCallId), streaming);
-      if (disposition === 'wait') continue;
-      pendingToolCalls.current.delete(toolCallId);
-      if (disposition === 'run') {
-        void handleToolCall({
-          toolCall,
-          run: runParsedCommand,
-          addToolOutput: addToolOutput.current,
-        });
-      }
-    }
-  }, [messages, chatStatus, pendingToolCallsVersion, runParsedCommand]);
 
   const stop = () => activeChat.stop?.();
 
@@ -528,6 +363,7 @@ export function AgentConsoleProvider({
     error: activeChat.status === 'error',
     submit,
     runCommand,
+    onOpenBooking,
     sessions,
     activeId,
     newChat,

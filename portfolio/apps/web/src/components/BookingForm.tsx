@@ -3,7 +3,9 @@
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { Booking, Slot } from "@thaipham-coder/scheduling";
+import { BookingSummary } from "@/components/presentational/booking-summary";
 import { availability } from "@/config/availability";
+import { formatDay } from "@/lib/format-day";
 import { setMeetingUrl } from "@/lib/meeting-url";
 
 const TIME_FORMAT = new Intl.DateTimeFormat("vi-VN", {
@@ -56,15 +58,6 @@ export function todayInTimeZone(): string {
 
 function formatTime(iso: string): string {
   return TIME_FORMAT.format(new Date(iso));
-}
-
-function formatDay(date: string): string {
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString("vi-VN", {
-    weekday: "long",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
 }
 
 export function BookingForm({
@@ -170,75 +163,57 @@ export function BookingForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-8">
-      <dl className="grid gap-4 text-sm sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <dt className="font-medium text-foreground">Ngày</dt>
-          <dd className="text-muted-foreground">
-            {value.date ? formatDay(value.date) : "Chưa chọn"}
-          </dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt className="font-medium text-foreground">Giờ</dt>
-          <dd className="text-muted-foreground">
-            {selected
-              ? `${formatTime(selected.start)} - ${formatTime(selected.end)}`
-              : "Chưa chọn"}
-          </dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt className="font-medium text-foreground">Tên</dt>
-          <dd className="text-muted-foreground">{value.name || "Chưa nhập"}</dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt className="font-medium text-foreground">Email</dt>
-          <dd className="text-muted-foreground">{value.email || "Chưa nhập"}</dd>
-        </div>
-        <div className="flex flex-col gap-1 sm:col-span-2">
-          <dt className="font-medium text-foreground">Ghi chú</dt>
-          <dd className="text-muted-foreground">{value.notes || "Không có"}</dd>
-        </div>
-      </dl>
+      <BookingSummary
+        date={value.date}
+        slots={slots}
+        timezone={availability.timezone}
+        slotsLoading={slotsLoading}
+        error={slotsError ?? undefined}
+        selectedStart={value.slotStart ?? undefined}
+        onSelectSlot={(start) => onValueChange({ ...value, slotStart: start })}
+      />
 
-      <section className="flex flex-col gap-4">
-        <span className="text-sm font-medium text-foreground">
-          Khung giờ trống ({availability.timezone})
-        </span>
-
-        {slotsLoading ? (
-          <p className="text-sm text-muted-foreground">Đang tải khung giờ trống…</p>
-        ) : null}
-        {slotsError ? (
-          <p role="alert" className="text-sm text-destructive">
-            {slotsError}
-          </p>
-        ) : null}
-
-        {!slotsLoading && !slotsError && slots.length > 0 ? (
-          <ul className="flex flex-wrap gap-2">
-            {slots.map((slot) => {
-              const isSelected = value.slotStart === slot.start;
-
-              return (
-                <li
-                  key={slot.start}
-                  className={[
-                    "rounded-full border px-4 py-2 text-sm",
-                    isSelected
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-input text-foreground",
-                    slot.available ? "" : "border-border text-muted-foreground line-through",
-                  ].join(" ")}
-                >
-                  {formatTime(slot.start)}
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
-
-        {!slotsLoading && !slotsError && slots.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Ngày này chưa có khung giờ trống.</p>
-        ) : null}
+      <section className="grid gap-4 sm:grid-cols-2">
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground sm:col-span-2">
+          Chọn ngày
+          <input
+            type="date"
+            value={value.date}
+            onChange={(event) =>
+              onValueChange({ ...value, date: event.target.value, slotStart: null })
+            }
+            className="w-full max-w-xs rounded-lg border border-input px-3 py-2 text-sm text-foreground"
+          />
+        </label>
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+          Tên
+          <input
+            type="text"
+            value={value.name}
+            required
+            onChange={(event) => onValueChange({ ...value, name: event.target.value })}
+            className="rounded-lg border border-input px-3 py-2 text-sm"
+          />
+        </label>
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+          Email
+          <input
+            type="email"
+            value={value.email}
+            required
+            onChange={(event) => onValueChange({ ...value, email: event.target.value })}
+            className="rounded-lg border border-input px-3 py-2 text-sm"
+          />
+        </label>
+        <label className="flex flex-col gap-2 text-sm font-medium text-foreground sm:col-span-2">
+          Ghi chú
+          <textarea
+            value={value.notes}
+            rows={3}
+            onChange={(event) => onValueChange({ ...value, notes: event.target.value })}
+            className="rounded-lg border border-input px-3 py-2 text-sm"
+          />
+        </label>
       </section>
 
       {submitError ? (

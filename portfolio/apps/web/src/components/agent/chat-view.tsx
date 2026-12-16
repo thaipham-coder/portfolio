@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Badge } from '@thaipham-coder/ui/components/badge';
 import { Bubble, BubbleContent } from '@thaipham-coder/ui/components/bubble';
@@ -19,8 +19,8 @@ import { followUpsFor } from './follow-ups';
 import { Mark, type MarkState } from './mark';
 import { Markdown } from './markdown';
 import { ReasoningLine } from './reasoning-line';
-import { ToolCard } from './tool-card';
 import { ToolLine } from './tool-line';
+import { ToolWidget, widgetForOutput } from './tool-widget';
 import type { ChatMessageLike, ChatPartLike, ThreadItem } from './types';
 import { useThinkingPace } from './use-thinking-pace';
 
@@ -74,10 +74,12 @@ function ChatTurn({
   message,
   lastAssistant,
   onFollowUp,
+  onOpenBooking,
 }: {
   message: ChatMessageLike;
   lastAssistant: boolean;
   onFollowUp?: (text: string) => void;
+  onOpenBooking?: () => void;
 }) {
   const isUser = message.role === 'user';
   const firstTextIndex = message.parts.findIndex((part) => part.type === 'text' && part.text);
@@ -91,6 +93,17 @@ function ChatTurn({
           ),
         )
       : [];
+  // One card per answer: the last tool that returned something renderable.
+  const widgetPart = isUser
+    ? undefined
+    : [...message.parts]
+        .reverse()
+        .find(
+          (part) =>
+            part.type.startsWith('tool-') &&
+            part.state === 'output-available' &&
+            widgetForOutput(part.output) !== undefined,
+        );
 
   return (
     <Message align={isUser ? 'end' : 'start'}>
@@ -119,16 +132,13 @@ function ChatTurn({
             return <ReasoningLine key={index} part={part} streaming={isStreaming(part)} />;
           }
           if (part.type.startsWith('tool-')) {
-            return (
-              <Fragment key={index}>
-                <ToolLine part={part} streaming={isStreaming(part)} />
-                {/* The approval Item already comes from ToolLine; a second one would duplicate it. */}
-                {part.state === 'approval-requested' ? null : <ToolCard part={part} />}
-              </Fragment>
-            );
+            return <ToolLine key={index} part={part} streaming={isStreaming(part)} />;
           }
           return null;
         })}
+        {widgetPart ? (
+          <ToolWidget output={widgetPart.output} onOpenBooking={onOpenBooking} />
+        ) : null}
         {followUps.length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
             {followUps.map((text) => (
@@ -176,10 +186,12 @@ function ThreadTurn({
   item,
   lastAssistant,
   onFollowUp,
+  onOpenBooking,
 }: {
   item: ThreadItem;
   lastAssistant: boolean;
   onFollowUp?: (text: string) => void;
+  onOpenBooking?: () => void;
 }) {
   const reduceMotion = useReducedMotion();
 
@@ -194,7 +206,12 @@ function ThreadTurn({
       {item.kind === 'command' ? (
         <CommandTurn item={item} />
       ) : (
-        <ChatTurn message={item.message} lastAssistant={lastAssistant} onFollowUp={onFollowUp} />
+        <ChatTurn
+          message={item.message}
+          lastAssistant={lastAssistant}
+          onFollowUp={onFollowUp}
+          onOpenBooking={onOpenBooking}
+        />
       )}
     </MotionMessageScrollerItem>
   );
@@ -214,11 +231,13 @@ export function ChatView({
   items,
   emptyLabel,
   onFollowUp,
+  onOpenBooking,
   busy = false,
 }: {
   items: readonly ThreadItem[];
   emptyLabel: string;
   onFollowUp?: (text: string) => void;
+  onOpenBooking?: () => void;
   busy?: boolean;
 }) {
   const newestAssistant = lastAssistantIndex(items);
@@ -242,6 +261,7 @@ export function ChatView({
                   item={item}
                   lastAssistant={index === newestAssistant}
                   onFollowUp={onFollowUp}
+                  onOpenBooking={onOpenBooking}
                 />
               ))
             )}

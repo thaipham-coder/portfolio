@@ -1,13 +1,3 @@
-/**
- * The part of the agent bridge the console uses. Tests pass a fake; the real
- * `getAgent()` satisfies it in the browser.
- */
-export type AgentLike = {
-  snapshot(): unknown;
-  query(input: unknown): Promise<unknown>;
-  act(input: unknown): Promise<unknown>;
-};
-
 /** One part of a model message, as far as the console renders it. */
 export type ChatPartLike = {
   type: string;
@@ -47,11 +37,6 @@ export type ChatLike = {
       | { tool: string; toolCallId: string; output: unknown }
       | { tool: string; toolCallId: string; state: 'output-error'; errorText: string },
   ): void | PromiseLike<void>;
-  addToolApprovalResponse(options: {
-    id: string;
-    approved: boolean;
-    reason?: string;
-  }): void | PromiseLike<void>;
   setMessages(messages: ChatMessageLike[]): void;
   status: string;
   /** Cancels the in-flight reply. Optional so simple fakes stay valid. */

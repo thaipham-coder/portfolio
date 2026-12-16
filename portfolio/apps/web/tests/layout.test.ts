@@ -5,11 +5,11 @@ import { describe, expect, it } from 'vitest';
 const source = readFileSync(join(__dirname, '..', 'src', 'app', 'layout.tsx'), 'utf8');
 
 describe('root layout', () => {
-  it('mounts the providers and bridges', () => {
+  it('mounts the theme provider without the removed bridges', () => {
     expect(source).toContain('<ThemeProvider');
-    expect(source).toContain('<ConfirmProvider');
-    expect(source).toContain('<ThemeBridge');
-    expect(source).toContain('<WebMcpRegistrar');
+    expect(source).not.toContain('<ConfirmProvider');
+    expect(source).not.toContain('<ThemeBridge');
+    expect(source).not.toContain('<WebMcpRegistrar');
   });
 
   it('exports the site metadata', () => {

@@ -7,7 +7,7 @@ import { AgentWelcome } from '@/components/agent/agent-welcome';
 import { AgentPromptInput } from '@/components/agent/prompt-input';
 import { useAgentConsole } from '@/components/agent/use-agent-console';
 
-export type { AgentLike, ChatLike, ChatMessageLike, ChatPartLike } from '@/components/agent/types';
+export type { ChatLike, ChatMessageLike, ChatPartLike } from '@/components/agent/types';
 
 /**
  * The console's one surface: the agent-mode main area. All conversation state
@@ -16,8 +16,18 @@ export type { AgentLike, ChatLike, ChatMessageLike, ChatPartLike } from '@/compo
  * pins to the bottom once the thread has content.
  */
 export function AgentConsole() {
-  const { thread, value, setValue, submit, busy, error, stop, focusToken, focusPrompt } =
-    useAgentConsole();
+  const {
+    thread,
+    value,
+    setValue,
+    submit,
+    busy,
+    error,
+    stop,
+    focusToken,
+    focusPrompt,
+    onOpenBooking,
+  } = useAgentConsole();
 
   // The input is rendered at two tree positions (inside the empty welcome and
   // pinned below the thread), so the first message remounts it and drops focus.
@@ -73,6 +83,7 @@ export function AgentConsole() {
               items={thread}
               emptyLabel="Chưa có tin nhắn."
               busy={busy}
+              onOpenBooking={onOpenBooking}
               onFollowUp={(text) => {
                 void submit(text);
               }}

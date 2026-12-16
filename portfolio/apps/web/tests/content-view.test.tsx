@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Post } from '@thaipham-coder/blog';
 import { ContentView } from '@/components/content-view';
+import { ExperienceList } from '@/components/presentational/experience-list';
 import { profile } from '@/data/profile';
 import { PIPELINES } from '@/data/pipelines';
 
@@ -48,4 +49,19 @@ it('giữ booking form và filter dự án mount khi đổi detailKey', () => {
   );
   expect(document.querySelector('[data-booking-root]')).toBe(beforeBooking);
   expect(screen.getByText(/Filter:/)).toBe(beforeFilter);
+});
+
+it('ExperienceList renders all experience and education without a bridge', () => {
+  const experiences = [
+    { company: 'Alpha Corp', role: 'Frontend Engineer', period: '2024 - 2026', description: 'Xây dựng giao diện.' },
+    { company: 'Beta Ltd', role: 'Backend Engineer', period: '2022 - 2024', description: 'Vận hành hệ thống.' },
+  ];
+  const education = 'Đại học Công nghệ — Khoa học máy tính';
+
+  render(<ExperienceList experiences={experiences} education={education} />);
+  for (const item of experiences) {
+    expect(screen.getByText(item.company)).toBeTruthy();
+    expect(screen.getByText(item.role)).toBeTruthy();
+  }
+  expect(screen.getByText(education)).toBeTruthy();
 });

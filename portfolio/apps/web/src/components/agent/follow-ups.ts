@@ -1,20 +1,25 @@
 /**
- * Suggested next messages for the tools a turn already ran. The map is the
- * whole vocabulary: an unknown tool contributes nothing, and repeated tools
- * collapse into one suggestion each.
+ * Suggested next messages for the read tool a turn ran last. The map is the
+ * whole vocabulary: an unknown tool contributes nothing, and the chips come
+ * from the newest tool that has a mapping.
  */
-const BY_TOOL: Record<string, readonly string[]> = {
-  go: ['Xem blog của bạn', 'Mở trang đặt lịch'],
-  filter: ['Bỏ lọc dự án', 'Xem dự án khác'],
-  theme: ['Đổi lại giao diện sáng'],
-  book: ['Chọn giờ khác', 'Xem lịch trống hôm nay'],
-  book_submit: ['Kiểm tra lịch đã đặt'],
-  snapshot: ['Có gì trên trang này?'],
-  query: ['Tìm thêm component'],
-  open: ['Mở GitHub của bạn'],
-};
+const BY_TOOL = {
+  get_profile: ['Dự án nổi bật nhất?', 'Kinh nghiệm của bạn?', 'Có bài blog nào mới?'],
+  get_experience: ['Dự án nổi bật nhất?', 'Có bài blog nào mới?', 'Cách đặt lịch?'],
+  get_projects: ['Kinh nghiệm của bạn?', 'Có bài blog nào mới?', 'Cách đặt lịch?'],
+  search_blog: ['Dự án nổi bật nhất?', 'Kinh nghiệm của bạn?', 'Cách đặt lịch?'],
+  get_availability: ['Xem lịch trống ngày mai?', 'Dự án nổi bật nhất?', 'Cách đặt lịch?'],
+} as const;
 
-/** At most three unique follow-ups, in the order their tools ran. */
+type ToolName = keyof typeof BY_TOOL;
+
+function isMapped(name: string): name is ToolName {
+  return Object.hasOwn(BY_TOOL, name);
+}
+
+/** At most three unique follow-ups, from the last tool that has a mapping. */
 export function followUpsFor(toolNames: readonly string[]): readonly string[] {
-  return [...new Set(toolNames.flatMap((name) => BY_TOOL[name] ?? []))].slice(0, 3);
+  const last = [...toolNames].reverse().find(isMapped);
+  if (!last) return [];
+  return [...new Set(BY_TOOL[last])].slice(0, 3);
 }
