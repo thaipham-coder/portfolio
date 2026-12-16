@@ -90,6 +90,13 @@ export const AUTO_SEND_CAP = 3;
 export const AUTO_SEND_CLOSING =
   'Mình dừng ở đây để tránh lặp thao tác. Bạn muốn tiếp tục không?';
 
+/** The message sent after the person agrees to a booking review. */
+export const BOOKING_CONFIRM_MESSAGE = 'Đã xác nhận thông tin đặt lịch, tiếp tục nhé.';
+
+/** The summary reported when booking is attempted before a confirmation. */
+export const BOOKING_UNCONFIRMED_SUMMARY =
+  'Mình chưa bắt đầu đặt lịch vì bạn chưa xác nhận thông tin.';
+
 /** One run of automatic sends, counted per user message. */
 export type AutoSendTally = { key: string | undefined; count: number };
 
@@ -97,13 +104,22 @@ export type AutoSendTally = { key: string | undefined; count: number };
  * The user message an automatic follow-up belongs to, or undefined when the
  * turn is exempt from the cap.
  *
- * Counts are per user message, so a fresh prompt starts a fresh run. Task 8's
- * booking-review confirmation turns are answered directly by the person, not
- * a model loop, and will be exempt by returning undefined here.
+ * Counts are per user message, so a fresh prompt starts a fresh run. The turn
+ * after a booking-review confirmation is answered directly by the person, not
+ * a model loop, so it is exempt.
  */
 export function autoSendCapKey(messages: readonly ChatMessageLike[]): string | undefined {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
-    if (messages[index].role === 'user') return messages[index].id;
+    const message = messages[index];
+    if (message.role !== 'user') continue;
+    if (
+      message.parts.some(
+        (part) => part.type === 'text' && part.text === BOOKING_CONFIRM_MESSAGE,
+      )
+    ) {
+      return undefined;
+    }
+    return message.id;
   }
   return undefined;
 }
@@ -157,6 +173,8 @@ export type AgentSession = {
   title: string;
   messages: readonly ChatMessageLike[];
   thread: ThreadItem[];
+  /** Whether the person agreed to the booking details in this session. */
+  bookingConfirmed: boolean;
 };
 
 /**
@@ -178,6 +196,8 @@ export type AgentConsoleStore = {
   newChat(): void;
   selectChat(id: string): void;
   deleteChat(id: string): void;
+  /** Answers the pending booking review; "Đồng ý" also unlocks booking. */
+  confirmBooking(confirmed: boolean): void;
   stop(): void;
 };
 
@@ -227,20 +247,40 @@ function actRefused(result: unknown): boolean {
  * `addToolOutput` is deliberately not awaited: the AI SDK asks for it to be
  * fire-and-forget inside `onToolCall`, but it must only be called once the
  * command (including a booking confirmation) has resolved.
+ *
+ * `bookingConfirmed` is the active session's flag. It fails closed: unless it
+ * is exactly `true`, `book` and `book_submit` are dropped - including when no
+ * session is active (`undefined`) - until the person agrees to a review. A
+ * `book_review` call is left open: its card settles it.
  */
 export async function handleToolCall({
   toolCall,
   run,
   addToolOutput,
+  bookingConfirmed,
 }: {
   toolCall: ToolCallLike;
   run: (raw: string, command: ConsoleCommand) => Promise<CommandOutcome>;
   addToolOutput: ChatLike['addToolOutput'];
+  bookingConfirmed?: boolean;
 }): Promise<void> {
-  const outcome = await run(
-    toolCall.toolName,
-    toConsoleCommand(toolCall.toolName, toolCall.input),
-  );
+  if (
+    bookingConfirmed !== true &&
+    (toolCall.toolName === 'book' || toolCall.toolName === 'book_submit')
+  ) {
+    addToolOutput({
+      tool: toolCall.toolName,
+      toolCallId: toolCall.toolCallId,
+      output: { summary: BOOKING_UNCONFIRMED_SUMMARY, confirmed: false },
+    });
+    return;
+  }
+
+  const command = toConsoleCommand(toolCall.toolName, toolCall.input);
+  // The review card owns this call: nothing runs until the person answers it.
+  if (command.kind === 'bookReview') return;
+
+  const outcome = await run(toolCall.toolName, command);
 
   if (outcome.status === 'ok') {
     // `filter` narrows the page for the person, but the model needs the
@@ -347,16 +387,24 @@ export function AgentConsoleProvider({
       if (command.kind === 'clear') {
         setThread([]);
         setChatMessages.current([]);
-        // The session itself (and its title) survives; its contents go.
+        // The session itself (and its title) survives; its contents go, and
+        // so does any booking confirmation that belonged to them.
         setSessions((current) =>
           current.map((session) =>
-            session.id === activeId ? { ...session, messages: [], thread: [] } : session,
+            session.id === activeId
+              ? { ...session, messages: [], thread: [], bookingConfirmed: false }
+              : session,
           ),
         );
         return { status: 'ok', detail: '' };
       }
       if (command.kind === 'help') return { status: 'ok', detail: HELP };
       if (command.kind === 'error') return { status: 'error', detail: command.message };
+      if (command.kind === 'bookReview') {
+        // The review card owns this command: nothing runs until the person
+        // presses Đồng ý or Chỉnh sửa.
+        return { status: 'ok', detail: 'Thông tin đặt lịch đang chờ khách xác nhận.' };
+      }
 
       try {
         const active = agent ?? getAgent();
@@ -527,6 +575,10 @@ export function AgentConsoleProvider({
   }, [messages]);
 
   const chatStatus = activeChat.status;
+  const activeSession = activeId
+    ? sessions.find((session) => session.id === activeId)
+    : undefined;
+  const bookingConfirmed = activeSession?.bookingConfirmed;
 
   // Settles every pending tool call exactly once, and only once the native
   // approval for it can no longer arrive: while the stream is active the call
@@ -567,12 +619,16 @@ export function AgentConsoleProvider({
         toolCall,
         run: (_raw, command) => executeCommand(command),
         addToolOutput: (options) => reportToolOutput(toolCall, options),
+        bookingConfirmed,
       }).finally(() => {
         settlingToolCalls.current.delete(toolCallId);
+        // A call left open (the booking review) is settled by its card, which
+        // bumps the version itself; re-running this effect for it would loop.
+        if (pendingToolCalls.current.has(toolCallId)) return;
         setPendingToolCallsVersion((version) => version + 1);
       });
     }
-  }, [messages, chatStatus, pendingToolCallsVersion, executeCommand, reportToolOutput]);
+  }, [messages, chatStatus, bookingConfirmed, pendingToolCallsVersion, executeCommand, reportToolOutput]);
 
   /**
    * Stops the in-flight reply and settles every call still waiting: a call
@@ -596,7 +652,10 @@ export function AgentConsoleProvider({
   /** Opens a session on the first model message; later messages keep its title. */
   function ensureSession(title: string) {
     const id = crypto.randomUUID();
-    setSessions((current) => [{ id, title, messages, thread }, ...current]);
+    setSessions((current) => [
+      { id, title, messages, thread, bookingConfirmed: false },
+      ...current,
+    ]);
     setActiveId(id);
   }
 
@@ -624,6 +683,34 @@ export function AgentConsoleProvider({
       setThread([]);
     }
     setSessions((current) => current.filter((session) => session.id !== id));
+  }
+
+  /**
+   * Answers the open booking review. "Đồng ý" also marks the active session
+   * as confirmed and sends the model on to fill the form; "Chỉnh sửa" only
+   * reports the answer so the model asks for the right fields again.
+   */
+  function confirmBooking(confirmed: boolean) {
+    const review = [...pendingToolCalls.current.values()].find(
+      (toolCall) => toolCall.toolName === 'book_review',
+    );
+    if (!review) return;
+
+    reportToolOutput(review, {
+      tool: 'book_review',
+      toolCallId: review.toolCallId,
+      output: confirmed
+        ? { summary: 'Khách đã đồng ý thông tin đặt lịch.', confirmed: true }
+        : { summary: 'Khách muốn chỉnh sửa thông tin đặt lịch.', confirmed: false },
+    });
+
+    if (!confirmed) return;
+    setSessions((current) =>
+      current.map((session) =>
+        session.id === activeId ? { ...session, bookingConfirmed: true } : session,
+      ),
+    );
+    void submit(BOOKING_CONFIRM_MESSAGE);
   }
 
   // Model messages join the same thread as typed commands, in arrival order;
@@ -690,6 +777,7 @@ export function AgentConsoleProvider({
     newChat,
     selectChat,
     deleteChat,
+    confirmBooking,
     stop,
   };
 
@@ -700,4 +788,14 @@ export function useAgentConsole(): AgentConsoleStore {
   const store = useContext(AgentConsoleContext);
   if (!store) throw new Error('useAgentConsole phải nằm trong AgentConsoleProvider');
   return store;
+}
+
+/**
+ * The console store when a provider is mounted, or null.
+ *
+ * Lets a component that can also render standalone (ChatView in tests) offer
+ * console actions without requiring the provider.
+ */
+export function useAgentConsoleOptional(): AgentConsoleStore | null {
+  return useContext(AgentConsoleContext);
 }

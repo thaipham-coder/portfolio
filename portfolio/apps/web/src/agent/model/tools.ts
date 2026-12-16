@@ -1,6 +1,6 @@
 import { tool } from 'ai';
 import { z } from 'zod';
-import { parseConsoleCommand, type ConsoleCommand } from '@/agent/console-parser';
+import { bookingReviewFields, parseConsoleCommand, type ConsoleCommand } from '@/agent/console-parser';
 import { profile, type Project } from '@/data/profile';
 
 /** Booking draft actions `book` may drive; `book_submit` owns the submit step. */
@@ -36,6 +36,8 @@ export function toConsoleCommand(name: string, input: unknown): ConsoleCommand {
     }
     case 'book_submit':
       return parseConsoleCommand('/act book submit');
+    case 'book_review':
+      return { kind: 'bookReview', fields: bookingReviewFields(input) };
     default:
       return { kind: 'error', message: `Công cụ không hợp lệ: ${name}` };
   }
@@ -90,7 +92,7 @@ export const agentTools = {
   }),
   book: tool({
     description:
-      'Điền hoặc điều khiển bản nháp đặt lịch: date (YYYY-MM-DD), time (HH:mm), name, email, notes, open, close, reset.',
+      'Điền hoặc điều khiển bản nháp đặt lịch: date (YYYY-MM-DD), time (HH:mm), name, email, notes, open, close, reset. Chỉ dùng sau khi khách đã đồng ý thông tin qua book_review.',
     inputSchema: z.object({
       action: z.enum(BOOK_ACTIONS),
       value: z
@@ -99,9 +101,20 @@ export const agentTools = {
         .describe('Giá trị cho date, time, name, email hoặc notes; bỏ trống cho open, close, reset'),
     }),
   }),
+  book_review: tool({
+    description:
+      'Xem lại thông tin đặt lịch với khách trước khi đặt: ngày, giờ, tên, email, ghi chú. Gọi khi đã hỏi đủ thông tin; khách sẽ bấm Đồng ý hoặc Chỉnh sửa.',
+    inputSchema: z.object({
+      date: z.string().describe('Ngày hẹn, định dạng YYYY-MM-DD'),
+      time: z.string().describe('Giờ hẹn, định dạng HH:mm'),
+      name: z.string().describe('Tên khách'),
+      email: z.string().describe('Email liên hệ'),
+      notes: z.string().optional().describe('Ghi chú thêm của khách'),
+    }),
+  }),
   book_submit: tool({
     description:
-      'Gửi đặt lịch. Chỉ gọi sau khi người dùng đã xác nhận thông tin đặt lịch; hệ thống sẽ hỏi xác nhận lần nữa trước khi gửi.',
+      'Gửi đặt lịch. Chỉ gọi sau khi khách đã đồng ý thông tin qua book_review; hệ thống sẽ hỏi xác nhận lần nữa trước khi gửi.',
     inputSchema: z.object({}),
   }),
 };

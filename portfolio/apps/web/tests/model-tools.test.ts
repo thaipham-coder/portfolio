@@ -19,6 +19,46 @@ describe("toConsoleCommand", () => {
     );
   });
 
+  it("maps book_review to the bookReview command with its fields", () => {
+    expect(
+      toConsoleCommand("book_review", {
+        date: "2026-12-20",
+        time: "09:30",
+        name: "Nguyễn An",
+        email: "an@example.com",
+        notes: "Gọi trước khi tới",
+      }),
+    ).toEqual({
+      kind: "bookReview",
+      fields: {
+        date: "2026-12-20",
+        time: "09:30",
+        name: "Nguyễn An",
+        email: "an@example.com",
+        notes: "Gọi trước khi tới",
+      },
+    });
+  });
+
+  it("bỏ notes khỏi book_review khi không có ghi chú", () => {
+    expect(
+      toConsoleCommand("book_review", {
+        date: "2026-12-20",
+        time: "09:30",
+        name: "Nguyễn An",
+        email: "an@example.com",
+      }),
+    ).toEqual({
+      kind: "bookReview",
+      fields: {
+        date: "2026-12-20",
+        time: "09:30",
+        name: "Nguyễn An",
+        email: "an@example.com",
+      },
+    });
+  });
+
   it("returns an error command for an unknown tool", () => {
     expect(toConsoleCommand("unknown", {})).toMatchObject({ kind: "error" });
   });
@@ -28,6 +68,7 @@ describe("agentTools", () => {
   it("defines every console tool without a server-side execute", () => {
     expect(Object.keys(agentTools).sort()).toEqual([
       "book",
+      "book_review",
       "book_submit",
       "filter",
       "query",

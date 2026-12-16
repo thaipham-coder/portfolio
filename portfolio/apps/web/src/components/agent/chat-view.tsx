@@ -15,12 +15,15 @@ import {
   MessageScrollerViewport,
 } from '@thaipham-coder/ui/components/message-scroller';
 import { MESSAGE_ANIMATIONS } from '@/lib/message-animations';
+import { toConsoleCommand } from '@/agent/model/tools';
+import { BookingReviewCard } from './booking-review-card';
 import { followUpsFor } from './follow-ups';
 import { Mark, type MarkState } from './mark';
 import { Markdown } from './markdown';
 import { ReasoningLine } from './reasoning-line';
 import { ToolLine } from './tool-line';
-import type { ChatMessageLike, ChatPartLike, ThreadItem } from './types';
+import type { BookingDecision, ChatMessageLike, ChatPartLike, ThreadItem } from './types';
+import { useAgentConsoleOptional } from './use-agent-console';
 import { useThinkingPace } from './use-thinking-pace';
 
 const MotionMessageScrollerItem = motion.create(MessageScrollerItem);
@@ -73,10 +76,12 @@ function ChatTurn({
   message,
   lastAssistant,
   onFollowUp,
+  onBookingDecision,
 }: {
   message: ChatMessageLike;
   lastAssistant: boolean;
   onFollowUp?: (text: string) => void;
+  onBookingDecision?: BookingDecision;
 }) {
   const isUser = message.role === 'user';
   const firstTextIndex = message.parts.findIndex((part) => part.type === 'text' && part.text);
@@ -118,6 +123,21 @@ function ChatTurn({
             return <ReasoningLine key={index} part={part} streaming={isStreaming(part)} />;
           }
           if (part.type.startsWith('tool-')) {
+            // A pending booking review is answered by the person, not run:
+            // show its fields with the two decision buttons instead of a trace.
+            if (part.type === 'tool-book_review' && part.state === 'input-available' && onBookingDecision) {
+              const command = toConsoleCommand('book_review', part.input);
+              if (command.kind === 'bookReview') {
+                return (
+                  <BookingReviewCard
+                    key={index}
+                    fields={command.fields}
+                    onConfirm={() => onBookingDecision(true)}
+                    onEdit={() => onBookingDecision(false)}
+                  />
+                );
+              }
+            }
             return <ToolLine key={index} part={part} streaming={isStreaming(part)} />;
           }
           return null;
@@ -169,10 +189,12 @@ function ThreadTurn({
   item,
   lastAssistant,
   onFollowUp,
+  onBookingDecision,
 }: {
   item: ThreadItem;
   lastAssistant: boolean;
   onFollowUp?: (text: string) => void;
+  onBookingDecision?: BookingDecision;
 }) {
   const reduceMotion = useReducedMotion();
 
@@ -187,7 +209,12 @@ function ThreadTurn({
       {item.kind === 'command' ? (
         <CommandTurn item={item} />
       ) : (
-        <ChatTurn message={item.message} lastAssistant={lastAssistant} onFollowUp={onFollowUp} />
+        <ChatTurn
+          message={item.message}
+          lastAssistant={lastAssistant}
+          onFollowUp={onFollowUp}
+          onBookingDecision={onBookingDecision}
+        />
       )}
     </MotionMessageScrollerItem>
   );
@@ -207,15 +234,21 @@ export function ChatView({
   items,
   emptyLabel,
   onFollowUp,
+  onBookingDecision,
   busy = false,
 }: {
   items: readonly ThreadItem[];
   emptyLabel: string;
   onFollowUp?: (text: string) => void;
+  onBookingDecision?: BookingDecision;
   busy?: boolean;
 }) {
   const newestAssistant = lastAssistantIndex(items);
   const status = statusFor(items, busy);
+  // In the app the console store answers reviews; the prop lets a bare
+  // ChatView (tests, storybook) offer the same buttons without a provider.
+  const store = useAgentConsoleOptional();
+  const decideBooking = onBookingDecision ?? store?.confirmBooking;
 
   return (
     <MessageScrollerProvider autoScroll>
@@ -235,6 +268,7 @@ export function ChatView({
                   item={item}
                   lastAssistant={index === newestAssistant}
                   onFollowUp={onFollowUp}
+                  onBookingDecision={decideBooking}
                 />
               ))
             )}

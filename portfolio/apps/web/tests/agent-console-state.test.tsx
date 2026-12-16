@@ -89,7 +89,29 @@ it('một lượt ba tool call: settle đủ ba rồi mới cho auto-send', asyn
       { id: 'a1', role: 'assistant', parts: toolParts },
     ],
   });
-  render(consoleTree(chat, agent));
+  const { rerender } = render(consoleTree(chat, agent));
+
+  // Booking tools only run in a session the person has confirmed, so open one
+  // and accept a review before delivering the three calls.
+  fireEvent.change(screen.getByLabelText('Lệnh'), { target: { value: 'Đặt lịch' } });
+  fireEvent.submit(screen.getByRole('form', { name: 'Console lệnh' }));
+  const review = { date: '2026-12-20', time: '09:30', name: 'Nguyễn An', email: 'an@example.com' };
+  const reviewMessage: ChatMessageLike = {
+    id: 'review-message',
+    role: 'assistant',
+    parts: [
+      { type: 'tool-book_review', toolCallId: 'review-1', state: 'input-available', input: review },
+    ],
+  };
+  rerender(consoleTree({ ...chat, messages: [...chat.messages, reviewMessage] }, agent));
+  act(() => {
+    lastUseChatOptions().onToolCall({
+      toolCall: { toolName: 'book_review', toolCallId: 'review-1', input: review },
+    });
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Đồng ý' }));
+  addToolOutput.mockClear();
+
   const options = lastUseChatOptions();
 
   act(() => {
@@ -125,6 +147,40 @@ it('một lượt ba tool call: settle đủ ba rồi mới cho auto-send', asyn
     new Set(['call-1', 'call-2', 'call-3']),
   );
   expect(options.sendAutomaticallyWhen({ messages: settled })).toBe(true);
+});
+
+it('không có session: book_submit bị drop, không chạy agent (fail closed)', async () => {
+  const agentAct = vi.fn(async () => ({ ok: true }));
+  const agent = { snapshot: () => [], query: vi.fn(), act: agentAct };
+  const addToolOutput = vi.fn();
+  const chat = fakeChat({
+    addToolOutput,
+    messages: [
+      {
+        id: 'a1',
+        role: 'assistant',
+        parts: [{ type: 'tool-book_submit', toolCallId: 'call-1', state: 'input-available' }],
+      },
+    ],
+  });
+  render(consoleTree(chat, agent));
+
+  act(() => {
+    lastUseChatOptions().onToolCall({
+      toolCall: { toolName: 'book_submit', toolCallId: 'call-1', input: {} },
+    });
+  });
+
+  await waitFor(() => expect(addToolOutput).toHaveBeenCalledTimes(1));
+  expect(addToolOutput).toHaveBeenCalledWith({
+    tool: 'book_submit',
+    toolCallId: 'call-1',
+    output: {
+      summary: 'Mình chưa bắt đầu đặt lịch vì bạn chưa xác nhận thông tin.',
+      confirmed: false,
+    },
+  });
+  expect(agentAct).not.toHaveBeenCalled();
 });
 
 it('call bị từ chối: settle output-error đúng một lần, không lặp khi re-render', async () => {

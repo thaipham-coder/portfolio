@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AgentConsole, type AgentLike, type ChatLike, type ChatMessageLike } from '@/components/agent-console';
 import { STARTER_PROMPTS } from '@/components/agent/starter-prompts';
-import { AgentConsoleProvider, handleToolCall } from '@/components/agent/use-agent-console';
+import { AgentConsoleProvider, AUTO_SEND_CAP, BOOKING_CONFIRM_MESSAGE, autoSendCapKey, handleToolCall, tallyAutoSend } from '@/components/agent/use-agent-console';
 import { profile } from '@/data/profile';
 
 const useChatMock = vi.hoisted(() => vi.fn());
@@ -53,6 +53,54 @@ function lastUseChatOptions() {
 function submit(value: string) {
   fireEvent.change(screen.getByLabelText('Lệnh'), { target: { value } });
   fireEvent.submit(screen.getByRole('form', { name: 'Console lệnh' }));
+}
+
+/** The booking details the review helper below confirms. */
+const REVIEW_FIELDS = {
+  date: '2026-12-20',
+  time: '09:30',
+  name: 'Nguyễn An',
+  email: 'an@example.com',
+};
+
+/**
+ * Opens a session, shows a booking review and accepts it, so `book` and
+ * `book_submit` calls are allowed to run. Clears the review's own output from
+ * `addToolOutput` so later assertions only see the calls under test.
+ */
+async function confirmBookingSession({
+  rerender,
+  tree,
+  chat,
+  addToolOutput,
+}: {
+  rerender: (ui: ReactElement) => void;
+  tree: (chat: ChatLike) => ReactElement;
+  chat: ChatLike;
+  addToolOutput?: { mockClear(): void };
+}) {
+  submit('Đặt lịch giúp mình');
+
+  const reviewMessage: ChatMessageLike = {
+    id: 'review-message',
+    role: 'assistant',
+    parts: [
+      {
+        type: 'tool-book_review',
+        toolCallId: 'review-1',
+        state: 'input-available',
+        input: REVIEW_FIELDS,
+      },
+    ],
+  };
+  rerender(tree({ ...chat, messages: [...chat.messages, reviewMessage] }));
+  act(() => {
+    lastUseChatOptions().onToolCall({
+      toolCall: { toolName: 'book_review', toolCallId: 'review-1', input: REVIEW_FIELDS },
+    });
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Đồng ý' }));
+  addToolOutput?.mockClear();
 }
 
 it('/snapshot hiển thị JSON từ agent', async () => {
@@ -349,13 +397,17 @@ it('onToolCall chạy book_submit qua agent rồi mới trả output cho chat', 
   );
   const agent = { snapshot: () => [], query: vi.fn(), act: agentAct };
   const addToolOutput = vi.fn();
-  useChatMock.mockReturnValue(fakeChat({ addToolOutput }));
-
-  renderConsole(<AgentConsole />, { agent });
-  const options = lastUseChatOptions();
+  const chat = fakeChat({ addToolOutput });
+  const tree = (next: ChatLike) => (
+    <AgentConsoleProvider agent={agent} chat={next}>
+      <AgentConsole />
+    </AgentConsoleProvider>
+  );
+  const { rerender } = render(tree(chat));
+  await confirmBookingSession({ rerender, tree, chat, addToolOutput });
 
   act(() => {
-    options.onToolCall({ toolCall: { toolName: 'book_submit', toolCallId: 'call-1', input: {} } });
+    lastUseChatOptions().onToolCall({ toolCall: { toolName: 'book_submit', toolCallId: 'call-1', input: {} } });
   });
 
   expect(agentAct).toHaveBeenCalledWith({ steps: [{ ref: 'booking-submit', action: 'submit' }] });
@@ -376,9 +428,14 @@ it('onToolCall trả output-error khi agent từ chối', async () => {
   const agentAct = vi.fn(async () => ({ ok: false, error: { step: 0, message: 'Refused' } }));
   const agent = { snapshot: () => [], query: vi.fn(), act: agentAct };
   const addToolOutput = vi.fn();
-  useChatMock.mockReturnValue(fakeChat({ addToolOutput }));
-
-  renderConsole(<AgentConsole />, { agent });
+  const chat = fakeChat({ addToolOutput });
+  const tree = (next: ChatLike) => (
+    <AgentConsoleProvider agent={agent} chat={next}>
+      <AgentConsole />
+    </AgentConsoleProvider>
+  );
+  const { rerender } = render(tree(chat));
+  await confirmBookingSession({ rerender, tree, chat, addToolOutput });
 
   await act(async () => {
     lastUseChatOptions().onToolCall({
@@ -476,7 +533,9 @@ it('onToolCall chờ native approval rồi mới chạy tool', async () => {
       <AgentConsole />
     </AgentConsoleProvider>
   );
-  const { rerender } = render(tree(chat('approval-requested', { id: 'appr-1' }, 'streaming')));
+  const initial = chat('approval-requested', { id: 'appr-1' }, 'streaming');
+  const { rerender } = render(tree(initial));
+  await confirmBookingSession({ rerender, tree, chat: initial, addToolOutput });
 
   act(() => {
     lastUseChatOptions().onToolCall({
@@ -510,7 +569,9 @@ it('onToolCall bỏ tool khi native approval bị từ chối', async () => {
       <AgentConsole />
     </AgentConsoleProvider>
   );
-  const { rerender } = render(tree(chatWithToolPart('approval-requested', { id: 'appr-1' }, { status: 'streaming' })));
+  const initial = chatWithToolPart('approval-requested', { id: 'appr-1' }, { status: 'streaming' });
+  const { rerender } = render(tree(initial));
+  await confirmBookingSession({ rerender, tree, chat: initial });
 
   act(() => {
     lastUseChatOptions().onToolCall({
@@ -535,7 +596,9 @@ it('onToolCall chạy tool khi stream kết thúc mà không có approval', asyn
       <AgentConsole />
     </AgentConsoleProvider>
   );
-  const { rerender } = render(tree(chatWithToolPart('input-available', undefined, { status: 'streaming' })));
+  const initial = chatWithToolPart('input-available', undefined, { status: 'streaming' });
+  const { rerender } = render(tree(initial));
+  await confirmBookingSession({ rerender, tree, chat: initial });
 
   act(() => {
     lastUseChatOptions().onToolCall({
@@ -569,4 +632,149 @@ it('sendAutomaticallyWhen chờ tool output sau approval đã duyệt, gửi nga
   expect(options.sendAutomaticallyWhen({ messages: messages('approval-responded', false) })).toBe(true);
   // The tool output is in: the normal completion rule sends.
   expect(options.sendAutomaticallyWhen({ messages: messages('output-available', true) })).toBe(true);
+});
+
+it.each(['book', 'book_submit'] as const)(
+  'chưa xác nhận (false hoặc không có session): %s bị chặn với lời nhắn và không chạy agent bridge',
+  async (toolName) => {
+    for (const bookingConfirmed of [false, undefined]) {
+      const addToolOutput = vi.fn();
+      const run = vi.fn(async () => ({ status: 'ok' as const, detail: 'Xong' }));
+
+      await handleToolCall({
+        toolCall: {
+          toolName,
+          toolCallId: 'call-1',
+          input: toolName === 'book' ? { action: 'date', value: '2026-12-20' } : {},
+        },
+        run,
+        addToolOutput,
+        bookingConfirmed,
+      });
+
+      expect(run).not.toHaveBeenCalled();
+      expect(addToolOutput).toHaveBeenCalledWith({
+        tool: toolName,
+        toolCallId: 'call-1',
+        output: {
+          summary: 'Mình chưa bắt đầu đặt lịch vì bạn chưa xác nhận thông tin.',
+          confirmed: false,
+        },
+      });
+    }
+  },
+);
+
+it('đã xác nhận: book_submit chạy qua agent bridge', async () => {
+  const addToolOutput = vi.fn();
+  const run = vi.fn(async () => ({ status: 'ok' as const, detail: 'Xong' }));
+
+  await handleToolCall({
+    toolCall: { toolName: 'book_submit', toolCallId: 'call-1', input: {} },
+    run,
+    addToolOutput,
+    bookingConfirmed: true,
+  });
+
+  expect(run).toHaveBeenCalledWith('book_submit', {
+    kind: 'act',
+    steps: [{ ref: 'booking-submit', action: 'submit' }],
+  });
+  expect(addToolOutput).toHaveBeenCalledWith({
+    tool: 'book_submit',
+    toolCallId: 'call-1',
+    output: { summary: 'Xong' },
+  });
+});
+
+it('thẻ xem lại: Đồng ý xác nhận session, trả output và mở khóa book_submit', async () => {
+  const agentAct = vi.fn(async () => ({ ok: true }));
+  const agent = { snapshot: () => [], query: vi.fn(), act: agentAct };
+  const addToolOutput = vi.fn();
+  const sendMessage = vi.fn();
+  let chat = fakeChat({ addToolOutput, sendMessage });
+  const tree = (next: ChatLike) => (
+    <AgentConsoleProvider agent={agent} chat={next}>
+      <AgentConsole />
+    </AgentConsoleProvider>
+  );
+  const { rerender } = render(tree(chat));
+
+  // The first message opens the session.
+  submit('Đặt lịch giúp mình');
+
+  const review = {
+    date: '2026-12-20',
+    time: '09:30',
+    name: 'Nguyễn An',
+    email: 'an@example.com',
+  };
+  chat = {
+    ...chat,
+    messages: [
+      {
+        id: 'a1',
+        role: 'assistant',
+        parts: [
+          {
+            type: 'tool-book_review',
+            toolCallId: 'review-1',
+            state: 'input-available',
+            input: review,
+          },
+        ],
+      },
+    ],
+  };
+  rerender(tree(chat));
+  act(() => {
+    lastUseChatOptions().onToolCall({
+      toolCall: { toolName: 'book_review', toolCallId: 'review-1', input: review },
+    });
+  });
+
+  // The card shows the fields and the call stays open until the person decides.
+  expect(await screen.findByText(review.email)).toBeTruthy();
+  expect(addToolOutput).not.toHaveBeenCalled();
+  expect(agentAct).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Đồng ý' }));
+
+  expect(addToolOutput).toHaveBeenCalledWith({
+    tool: 'book_review',
+    toolCallId: 'review-1',
+    output: expect.objectContaining({ confirmed: true }),
+  });
+  expect(sendMessage).toHaveBeenCalledWith({ text: BOOKING_CONFIRM_MESSAGE });
+
+  // The confirmed session lets the submit call reach the bridge.
+  act(() => {
+    lastUseChatOptions().onToolCall({
+      toolCall: { toolName: 'book_submit', toolCallId: 'call-1', input: {} },
+    });
+  });
+  await waitFor(() =>
+    expect(agentAct).toHaveBeenCalledWith({
+      steps: [{ ref: 'booking-submit', action: 'submit' }],
+    }),
+  );
+});
+
+it('lượt xác nhận đặt lịch không tính vào cap auto-send', () => {
+  const messages: ChatMessageLike[] = [
+    { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Đặt lịch' }] },
+    {
+      id: 'a1',
+      role: 'assistant',
+      parts: [{ type: 'tool-book_review', toolCallId: 'r1', state: 'output-available' }],
+    },
+    { id: 'u2', role: 'user', parts: [{ type: 'text', text: BOOKING_CONFIRM_MESSAGE }] },
+  ];
+
+  expect(autoSendCapKey(messages)).toBeUndefined();
+  // Even a full tally for the same key cannot stop the confirmation turn.
+  expect(tallyAutoSend({ key: 'u2', count: AUTO_SEND_CAP }, messages)).toEqual({
+    tally: { key: 'u2', count: AUTO_SEND_CAP },
+    send: true,
+  });
 });

@@ -4,15 +4,26 @@ import type { AgentStep } from '@ui-sdk/core/agent';
  * A line typed into the agent console, parsed but not run.
  *
  * `act` carries steps ready for the bridge's `act`, `query` carries the text
- * for `query`, and `error` is returned instead of throwing on bad input.
+ * for `query`, `bookReview` carries the booking details a person must confirm,
+ * and `error` is returned instead of throwing on bad input.
  */
 export type ConsoleCommand =
   | { kind: 'act'; steps: AgentStep[] }
   | { kind: 'snapshot' }
   | { kind: 'query'; text: string }
+  | { kind: 'bookReview'; fields: BookingReviewFields }
   | { kind: 'help' }
   | { kind: 'clear' }
   | { kind: 'error'; message: string };
+
+/** The booking details the review card shows before anything is submitted. */
+export type BookingReviewFields = {
+  date: string;
+  time: string;
+  name: string;
+  email: string;
+  notes?: string;
+};
 
 /** The primitive labels the agent bridge registers. */
 const THEME_REF = 'Giao diện';
@@ -48,6 +59,27 @@ function tail(input: string, words: number): string {
     rest = rest.replace(/^\S+\s*/, '');
   }
   return rest.trim();
+}
+
+/**
+ * Reads a `book_review` tool input into the fields the review card shows.
+ * Missing or non-string values become empty strings; an empty note is left
+ * out so the card does not render an empty row.
+ */
+export function bookingReviewFields(input: unknown): BookingReviewFields {
+  const record =
+    typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {};
+  const text = (key: string): string =>
+    typeof record[key] === 'string' ? (record[key] as string) : '';
+
+  const notes = text('notes');
+  const fields = {
+    date: text('date'),
+    time: text('time'),
+    name: text('name'),
+    email: text('email'),
+  };
+  return notes ? { ...fields, notes } : fields;
 }
 
 /**

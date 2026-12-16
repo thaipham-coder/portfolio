@@ -41,6 +41,12 @@ export type ChatMessageLike = {
 export type ToolOutput = { summary: string } & Record<string, unknown>;
 
 /**
+ * The person's answer to a booking review card: `true` for "Đồng ý",
+ * `false` for "Chỉnh sửa".
+ */
+export type BookingDecision = (confirmed: boolean) => void;
+
+/**
  * The slice of `useChat` the console uses. Tests pass a fake; the real hook
  * result satisfies it in the browser. The `addToolOutput` union mirrors what
  * the console reports back: a successful output or an error.
