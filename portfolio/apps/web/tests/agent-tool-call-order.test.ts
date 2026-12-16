@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AUTO_SEND_CAP,
+  autoSendCapKey,
   holdsForApprovedToolRun,
+  needsAutoSendClosing,
+  tallyAutoSend,
   toolCallDisposition,
+  type AutoSendTally,
 } from '@/components/agent/use-agent-console';
+import type { ChatMessageLike } from '@/components/agent/types';
 
 const part = (state: string, approval?: { id?: string; approved?: boolean }) => ({
   type: 'tool-book_submit',
@@ -10,6 +16,14 @@ const part = (state: string, approval?: { id?: string; approved?: boolean }) => 
   state,
   approval,
 });
+
+function message(
+  id: string,
+  role: ChatMessageLike['role'],
+  parts: ChatMessageLike['parts'] = [],
+): ChatMessageLike {
+  return { id, role, parts };
+}
 
 describe('toolCallDisposition', () => {
   it('chờ khi stream còn chạy: approval cho call này có thể tới sau', () => {
@@ -69,5 +83,62 @@ describe('holdsForApprovedToolRun', () => {
     expect(holdsForApprovedToolRun([part('output-available', { id: 'a1', approved: true })])).toBe(
       false,
     );
+  });
+});
+
+describe('tallyAutoSend', () => {
+  const start: AutoSendTally = { key: undefined, count: 0 };
+
+  it('cho đúng cap lần auto-send liên tiếp cho một tin user rồi chặn', () => {
+    const messages = [message('u1', 'user')];
+    let tally = start;
+    for (let sent = 0; sent < AUTO_SEND_CAP; sent += 1) {
+      const next = tallyAutoSend(tally, messages);
+      expect(next.send).toBe(true);
+      tally = next.tally;
+    }
+    expect(tallyAutoSend(tally, messages)).toEqual({ tally, send: false });
+  });
+
+  it('tin user mới mở lại bộ đếm', () => {
+    const messages = [message('u1', 'user')];
+    let tally = start;
+    for (let sent = 0; sent <= AUTO_SEND_CAP; sent += 1) {
+      tally = tallyAutoSend(tally, messages).tally;
+    }
+    expect(tallyAutoSend(tally, [message('u2', 'user')]).send).toBe(true);
+  });
+});
+
+describe('autoSendCapKey', () => {
+  it('đếm theo tin user cuối cùng', () => {
+    expect(
+      autoSendCapKey([
+        message('u1', 'user'),
+        message('a1', 'assistant'),
+        message('u2', 'user'),
+        message('a2', 'assistant'),
+      ]),
+    ).toBe('u2');
+  });
+});
+
+describe('needsAutoSendClosing', () => {
+  it('cần câu chốt khi lượt cuối chỉ có tool, không có text', () => {
+    expect(
+      needsAutoSendClosing([
+        message('u1', 'user', [{ type: 'text', text: 'Kiểm tra giúp mình' }]),
+        message('a1', 'assistant', [{ type: 'tool-query', state: 'output-available' }]),
+      ]),
+    ).toBe(true);
+  });
+
+  it('không cần câu chốt khi assistant đã trả lời bằng text', () => {
+    expect(
+      needsAutoSendClosing([
+        message('u1', 'user'),
+        message('a1', 'assistant', [{ type: 'text', text: 'Mình đã kiểm tra xong.' }]),
+      ]),
+    ).toBe(false);
   });
 });

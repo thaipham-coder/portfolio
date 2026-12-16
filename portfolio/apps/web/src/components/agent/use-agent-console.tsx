@@ -83,6 +83,66 @@ export function holdsForApprovedToolRun(parts: readonly ChatPartLike[]): boolean
   );
 }
 
+/** Automatic follow-ups one user message may trigger in a row. */
+export const AUTO_SEND_CAP = 3;
+
+/** Shown when the cap stops the tool loop and the last turn said nothing. */
+export const AUTO_SEND_CLOSING =
+  'Mình dừng ở đây để tránh lặp thao tác. Bạn muốn tiếp tục không?';
+
+/** One run of automatic sends, counted per user message. */
+export type AutoSendTally = { key: string | undefined; count: number };
+
+/**
+ * The user message an automatic follow-up belongs to, or undefined when the
+ * turn is exempt from the cap.
+ *
+ * Counts are per user message, so a fresh prompt starts a fresh run. Task 8's
+ * booking-review confirmation turns are answered directly by the person, not
+ * a model loop, and will be exempt by returning undefined here.
+ */
+export function autoSendCapKey(messages: readonly ChatMessageLike[]): string | undefined {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index].role === 'user') return messages[index].id;
+  }
+  return undefined;
+}
+
+/**
+ * Counts one automatic follow-up against the cap of its user message and
+ * decides whether it may be sent. Pure: the caller stores the next tally.
+ */
+export function tallyAutoSend(
+  tally: AutoSendTally,
+  messages: readonly ChatMessageLike[],
+  cap: number = AUTO_SEND_CAP,
+): { tally: AutoSendTally; send: boolean } {
+  const key = autoSendCapKey(messages);
+  if (key === undefined) return { tally, send: true };
+  const count = key === tally.key ? tally.count : 0;
+  if (count >= cap) return { tally: { key, count }, send: false };
+  return { tally: { key, count: count + 1 }, send: true };
+}
+
+/**
+ * Whether a capped turn ended without assistant text, so the console appends
+ * its closing note instead of leaving the person with a silent stop.
+ */
+export function needsAutoSendClosing(messages: readonly ChatMessageLike[]): boolean {
+  const last = messages[messages.length - 1];
+  if (!last || last.role !== 'assistant') return true;
+  return !last.parts.some((part) => part.type === 'text' && (part.text ?? '').trim() !== '');
+}
+
+/** Whether the SDK already settled a tool part with a result. */
+function hasToolOutput(part: ChatPartLike | undefined): boolean {
+  return (
+    part?.state === 'output-available' ||
+    part?.state === 'output-error' ||
+    part?.state === 'output-denied'
+  );
+}
+
 /** Result of running one console command, for callers that need it. */
 export type CommandOutcome =
   | { status: 'ok'; detail: string; payload?: Record<string, unknown> }
@@ -263,6 +323,13 @@ export function AgentConsoleProvider({
   // toolCallId: a call may have to wait for a native approval first.
   const pendingToolCalls = useRef(new Map<string, ToolCallLike>());
   const [pendingToolCallsVersion, setPendingToolCallsVersion] = useState(0);
+  // Calls whose command is running: the pending map keeps them until their
+  // output is reported, so they must not be started twice meanwhile.
+  const settlingToolCalls = useRef<Set<string>>(new Set());
+  // Consecutive automatic follow-ups, counted per user message, and the user
+  // message whose capped turn already got the closing note.
+  const autoSendTally = useRef<AutoSendTally>({ key: undefined, count: 0 });
+  const autoSendClosingFor = useRef<string | undefined>(undefined);
 
   /**
    * Runs one parsed command (typed or from a tool call), recording it in the
@@ -338,6 +405,20 @@ export function AgentConsoleProvider({
     [runParsedCommand],
   );
 
+  /**
+   * Settles one pending call: reports its result once and forgets it. The
+   * pending map is the single source of truth, so a call already settled by
+   * `stop()` is never reported again when its command finishes late.
+   */
+  const reportToolOutput = useCallback(
+    (toolCall: ToolCallLike, options: Parameters<ChatLike['addToolOutput']>[0]) => {
+      if (!pendingToolCalls.current.delete(toolCall.toolCallId)) return;
+      addToolOutput.current(options);
+      setPendingToolCallsVersion((version) => version + 1);
+    },
+    [],
+  );
+
   // The hook is always called; `chat` only replaces its result in tests.
   const realChat = useChat({
     transport: new DefaultChatTransport({ api: '/api/agent-chat' }),
@@ -348,10 +429,40 @@ export function AgentConsoleProvider({
       pendingToolCalls.current.set(toolCall.toolCallId, toolCall);
       setPendingToolCallsVersion((version) => version + 1);
     },
-    sendAutomaticallyWhen: ({ messages }) =>
-      lastAssistantMessageIsCompleteWithToolCalls({ messages }) ||
-      (lastAssistantMessageIsCompleteWithApprovalResponses({ messages }) &&
-        !holdsForApprovedToolRun(messages.at(-1)?.parts ?? [])),
+    sendAutomaticallyWhen: ({ messages }) => {
+      // A follow-up while any call is unsettled would ask the model about a
+      // tool call with no result: the route rejects it as
+      // AI_MissingToolResultsError. Wait until every call has its output.
+      if (pendingToolCalls.current.size > 0) return false;
+      const complete =
+        lastAssistantMessageIsCompleteWithToolCalls({ messages }) ||
+        (lastAssistantMessageIsCompleteWithApprovalResponses({ messages }) &&
+          !holdsForApprovedToolRun(messages.at(-1)?.parts ?? []));
+      if (!complete) return false;
+
+      const { tally, send } = tallyAutoSend(autoSendTally.current, messages);
+      autoSendTally.current = tally;
+      if (send) return true;
+
+      // The cap stopped a turn that produced no assistant text: ask the
+      // person once, so the loop ends with a question instead of silence.
+      if (
+        tally.key !== undefined &&
+        autoSendClosingFor.current !== tally.key &&
+        needsAutoSendClosing(messages)
+      ) {
+        autoSendClosingFor.current = tally.key;
+        setChatMessages.current([
+          ...messages,
+          {
+            id: `auto-send-cap:${tally.key}`,
+            role: 'assistant',
+            parts: [{ type: 'text', text: AUTO_SEND_CLOSING }],
+          },
+        ]);
+      }
+      return false;
+    },
   });
 
   const activeChat: ChatLike = chat ?? {
@@ -407,11 +518,13 @@ export function AgentConsoleProvider({
 
   const chatStatus = activeChat.status;
 
-  // Runs a pending tool call exactly once, and only once the native approval
-  // for it can no longer arrive: while the stream is active the call waits,
-  // an approval-requested part waits for the person's answer, and a denied
-  // call is dropped. An approved call runs here, after the approval, so the
-  // policy confirm it triggers is the second gate and can still stop it.
+  // Settles every pending tool call exactly once, and only once the native
+  // approval for it can no longer arrive: while the stream is active the call
+  // waits, an approval-requested part waits for the person's answer, and a
+  // denied call is dropped. An approved call runs here, after the approval,
+  // so the policy confirm it triggers is the second gate and can still stop
+  // it. A dropped call that already has no output still gets one: the model
+  // must never see a tool call without a result.
   useEffect(() => {
     if (pendingToolCalls.current.size === 0) return;
     const parts = new Map<string, ChatPartLike>();
@@ -422,20 +535,50 @@ export function AgentConsoleProvider({
     }
     const streaming = chatStatus === 'submitted' || chatStatus === 'streaming';
     for (const [toolCallId, toolCall] of [...pendingToolCalls.current]) {
-      const disposition = toolCallDisposition(parts.get(toolCallId), streaming);
+      if (settlingToolCalls.current.has(toolCallId)) continue;
+      const part = parts.get(toolCallId);
+      const disposition = toolCallDisposition(part, streaming);
       if (disposition === 'wait') continue;
-      pendingToolCalls.current.delete(toolCallId);
-      if (disposition === 'run') {
-        void handleToolCall({
-          toolCall,
-          run: runParsedCommand,
-          addToolOutput: addToolOutput.current,
+      if (disposition === 'drop') {
+        if (hasToolOutput(part)) {
+          pendingToolCalls.current.delete(toolCallId);
+          continue;
+        }
+        reportToolOutput(toolCall, {
+          tool: toolCall.toolName,
+          toolCallId,
+          state: 'output-error',
+          errorText: 'Người dùng từ chối chạy công cụ.',
         });
+        continue;
       }
+      settlingToolCalls.current.add(toolCallId);
+      void handleToolCall({
+        toolCall,
+        run: runParsedCommand,
+        addToolOutput: (options) => reportToolOutput(toolCall, options),
+      }).finally(() => {
+        settlingToolCalls.current.delete(toolCallId);
+        setPendingToolCallsVersion((version) => version + 1);
+      });
     }
-  }, [messages, chatStatus, pendingToolCallsVersion, runParsedCommand]);
+  }, [messages, chatStatus, pendingToolCallsVersion, runParsedCommand, reportToolOutput]);
 
-  const stop = () => activeChat.stop?.();
+  /**
+   * Stops the in-flight reply and settles every call still waiting: a call
+   * left open would make the next follow-up miss its tool result.
+   */
+  const stop = () => {
+    for (const toolCall of [...pendingToolCalls.current.values()]) {
+      reportToolOutput(toolCall, {
+        tool: toolCall.toolName,
+        toolCallId: toolCall.toolCallId,
+        state: 'output-error',
+        errorText: 'Đã dừng theo yêu cầu người dùng.',
+      });
+    }
+    activeChat.stop?.();
+  };
 
   /** Bumps `focusToken` so a mounted prompt input focuses its textarea. */
   const focusPrompt = useCallback(() => setFocusToken((token) => token + 1), []);
