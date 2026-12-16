@@ -2,68 +2,68 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Thay agent điều khiển UI của portfolio bằng agent chỉ đọc dữ liệu, trả lời 1–2 câu kèm thẻ UI render từ component presentational và follow-up chip.
+**Goal:** Replace the portfolio agent's UI-control tools with read-only data tools: the agent answers in 1–2 sentences and shows a UI card rendered from presentational components, plus follow-up chips.
 
-**Architecture:** Giữ nguyên shell 2 chế độ, session và form đặt lịch trên `main`. Bộ tool 8 cái điều khiển đổi thành 5 tool đọc trả object có cấu trúc; `useChat` nhận output đó, `ToolWidget` render component presentational sau phần text trong `ChatView`, follow-up chọn theo tool cuối. Gỡ toàn bộ bridge `@ui-sdk`, policy, WebMCP, confirm, highlight.
+**Architecture:** Keep the two-mode shell, sessions and booking form from `main` unchanged. The 8 control tools become 5 read tools that return structured objects; `useChat` feeds those outputs to `ToolWidget`, which renders presentational components after the text in `ChatView`; follow-ups are derived from the last tool that ran. Remove the entire `@ui-sdk` bridge, policy, WebMCP, confirm dialog and highlight machinery.
 
 **Tech Stack:** pnpm monorepo, Next.js 16.5.1, React 19.3.1, `ai@7.1.5`, Zod, shadcn (`@thaipham-coder/ui`), Vitest + Testing Library, Playwright.
 
-**Spec:** `docs/superpowers/specs/2026-12-17-answer-cards-design.md` (đọc cùng plan này; spec là authority).
+**Spec:** `docs/superpowers/specs/2026-12-17-answer-cards-design.md` (read alongside this plan; the spec is the authority. It is written in Vietnamese, but every binding value is copied into this plan's Global Constraints and Interfaces — no translation is needed to implement).
 
-**Paths:** Đường dẫn trong mục **Files** tính từ gốc monorepo `C:\Users\admin\portfolio\portfolio`. Lệnh `git` chạy từ gốc repo `C:\Users\admin\portfolio` nên thêm prefix `portfolio/` khi `git add`.
+**Paths:** Paths in **Files** are relative to the monorepo root `C:\Users\admin\portfolio\portfolio`. Git commands run from the repo root `C:\Users\admin\portfolio`, so prefix paths with `portfolio/` in `git add`.
 
 ## Global Constraints
 
-- Chạy từ `C:\Users\admin\portfolio\portfolio`; kiểm chứng mỗi task: `pnpm turbo run lint typecheck test build`.
-- Next 16.5.1 / React 19.3.1; `ai@7.1.5` yêu cầu Node >= 22. Không nâng version.
-- Không đổi CI/CD, credentials, DNS, palette/token, route, shell 2 chế độ, session, `/api/availability`, `/api/book`.
-- Không hiển thị email/phone; đặt lịch chỉ qua Cal.com; không gửi lịch từ chat.
-- Không thêm auth/rate-limit vào code app; không thêm saved-answers/safety/BM25; không sửa spec/plan/HANDOFF cũ.
-- Tên tool đúng: `get_profile`, `get_experience`, `get_projects`, `search_blog`, `get_availability`. `date` của `get_availability` là `z.string().regex(/^\d{4}-\d{2}-\d{2}$/)`.
-- Ngày hôm nay trong prompt: `new Date().toISOString().slice(0, 10)`.
-- Chuỗi lỗi slots đúng: `Không tải được khung giờ trống. Vui lòng thử lại.` (hiện ở `booking-section.tsx:90`).
-- Gỡ hoàn toàn `@ui-sdk/core`, `@ui-sdk/react` khỏi source, `package.json` và lockfile.
+- Run from `C:\Users\admin\portfolio\portfolio`; gate every task with `pnpm turbo run lint typecheck test build`.
+- Next 16.5.1 / React 19.3.1; `ai@7.1.5` requires Node >= 22. Do not upgrade versions.
+- Do not change CI/CD, credentials, DNS, palette/tokens, routes, the two-mode shell, sessions, `/api/availability`, or `/api/book`.
+- No email or phone on the site; booking only through Cal.com; never submit a booking from chat.
+- Do not add auth/rate-limiting in app code; do not add saved-answers, safety policy or BM25 blog search; do not edit the old spec/plan/HANDOFF files.
+- Exact tool names: `get_profile`, `get_experience`, `get_projects`, `search_blog`, `get_availability`. `get_availability`'s `date` is `z.string().regex(/^\d{4}-\d{2}-\d{2}$/)`.
+- Today's date in the prompt: `new Date().toISOString().slice(0, 10)`.
+- Exact slot error string: `Không tải được khung giờ trống. Vui lòng thử lại.` (currently at `booking-section.tsx:90`).
+- Remove `@ui-sdk/core` and `@ui-sdk/react` entirely from source, `package.json` and the lockfile.
 
 ## Review Focus
 
-| Input / condition | Hành vi mong đợi | Test pinned ở |
+| Input / condition | Expected behavior | Test pinned at |
 |---|---|---|
-| Người dùng yêu cầu đổi theme / lọc dự án / cuộn trang / mở link / đặt lịch | Agent từ chối ngắn gọn, nói người dùng tự dùng điều khiển trên trang; không gọi tool, không nói "đã làm" | Task 1 `tests/system-prompt.test.ts` |
-| Tool trả object có cấu trúc | Cùng object vừa là fact cho model ở lượt sau, vừa là props của thẻ; output không phải ack rỗng | Task 1 `tests/model-tools.test.ts`, Task 3 `tests/tool-widget.test.tsx` |
-| Thẻ trong câu trả lời | Thẻ đứng **sau** text, không đứng trước; chỉ thẻ của tool cuối có card | Task 3 `tests/tool-widget.test.tsx` |
-| `get_availability` thiếu/sai date hoặc Cal.com lỗi | Trả `{ date, slots: [], error }` với chuỗi đúng; agent nói không tải được, không bịa slot | Task 1 `tests/model-tools.test.ts`, Task 3 `tests/tool-widget.test.tsx` |
-| Thẻ đặt lịch bị click | Chỉ mở form trên Trang (`onOpenBooking`), **không** gọi `/api/book` | Task 3 `tests/tool-widget.test.tsx` |
+| User asks to change theme, filter projects, scroll the page, open a link or book a slot | Agent declines briefly, tells the user to use the on-page controls; no tool call, no claim of having done it | Task 1 `tests/system-prompt.test.ts` |
+| A tool returns a structured object | That same object is both the fact source for the next model turn and the props of the card; output is never a bare ack | Task 1 `tests/model-tools.test.ts`, Task 3 `tests/tool-widget.test.tsx` |
+| Card placement in the answer | Card comes **after** the text, never before; only the last tool with a card renders one | Task 3 `tests/tool-widget.test.tsx` |
+| `get_availability` with a missing/invalid date or a Cal.com failure | Returns `{ date, slots: [], error }` with the exact string above; agent says slots could not be loaded, never invents slots | Task 1 `tests/model-tools.test.ts`, Task 3 `tests/tool-widget.test.tsx` |
+| The booking card's button is clicked | Only calls `onOpenBooking` to show the form on the Trang page; never calls `/api/book` | Task 3 `tests/tool-widget.test.tsx` |
 
 ## Execution control (subagent-driven)
 
-- Mỗi task: 1 implementer subagent (không spawn subagent con) → BASE = `git rev-parse HEAD` → review package → 1 task reviewer (spec compliance + code quality) → fix loop nếu cần → ghi ledger. Không chạy implementer song song.
-- Dùng worktree riêng theo `using-git-worktrees`; ledger `progress.md` trong workspace của plan; final whole-branch review sau Task 4.
-- Mọi ruling/ambiguity ghi ledger dạng `Ruling: ... — ... — ...`. Dừng chỉ cho: thao tác phá hủy, security-sensitive, side effect ngoài worktree (merge/push/publish), hoặc plan không còn đường đi.
+- Per task: one implementer subagent (it must not spawn subagents) → record BASE with `git rev-parse HEAD` → review package → one task reviewer (spec compliance + code quality) → fix loop if needed → append to ledger. Never run implementers in parallel.
+- Use a separate worktree via `using-git-worktrees`; keep `progress.md` in this plan's workspace; run the final whole-branch review after Task 4.
+- Record every ruling/ambiguity in the ledger as `Ruling: ... — ... — ...`. Stop only for: destructive operations, security-sensitive actions, side effects outside the worktree (merge/push/publish), or a plan with no viable path left.
 
 ---
 
 ## File Structure (locked)
 
-| File | Trách nhiệm |
+| File | Responsibility |
 |---|---|
-| `apps/web/src/agent/model/tools.ts` | Khai báo 5 tool đọc; **xóa** `toConsoleCommand` |
-| `apps/web/src/agent/model/read-tools.ts` (mới) | `runReadTool(name, input, deps)` thuần, trả `ReadToolOutput` |
-| `apps/web/src/agent/model/system-prompt.ts` | `buildSystemPrompt()` mới |
-| `apps/web/src/app/api/agent-chat/route.ts` | Bỏ `toolApproval`; giữ `maxDuration = 60` |
-| `apps/web/src/components/agent/use-agent-console.tsx` | Chạy read-tool thay `runCommand`; nhận `profile/posts/onOpenBooking`; trim `HELP` |
-| `apps/web/src/components/agent/console-parser.ts` | Chỉ `/help`, `/clear` |
-| `apps/web/src/components/agent/types.ts` | Bỏ `AgentLike`, bỏ `addToolApprovalResponse`; giữ `ChatPartLike` |
-| `apps/web/src/components/app-shell.tsx` | Truyền `profile`, `posts`, `onOpenBooking={() => navigate('book')}`; bỏ `SiteNavBridge` |
-| `apps/web/src/components/agent-console.tsx` | Truyền `onOpenBooking` xuống `ChatView` |
-| `apps/web/src/lib/llms-txt.ts` | Bỏ câu nhắc MCP `navigate_section` |
-| `apps/web/src/components/presentational/{experience-list,post-list,project-cards,booking-summary}.tsx` (mới) | Markup thuần, nhận props |
-| `apps/web/src/components/agent/tool-widget.tsx` (mới, thay `tool-card.tsx`) | `widgetForOutput` + `ToolWidget` |
-| `apps/web/src/components/agent/chat-view.tsx` | Render widget sau vòng `map` parts |
-| `apps/web/src/components/agent/follow-ups.ts` | Map 5 tool đọc |
+| `apps/web/src/agent/model/tools.ts` | Declare the 5 read tools; **delete** `toConsoleCommand` |
+| `apps/web/src/agent/model/read-tools.ts` (new) | `runReadTool(name, input, deps)` pure function returning `ReadToolOutput` |
+| `apps/web/src/agent/model/system-prompt.ts` | New `buildSystemPrompt()` |
+| `apps/web/src/app/api/agent-chat/route.ts` | Drop `toolApproval`; keep `maxDuration = 60` |
+| `apps/web/src/components/agent/use-agent-console.tsx` | Run read tools instead of `runCommand`; accept `profile/posts/onOpenBooking`; trim `HELP` |
+| `apps/web/src/components/agent/console-parser.ts` | Only `/help`, `/clear` |
+| `apps/web/src/components/agent/types.ts` | Remove `AgentLike`, remove `addToolApprovalResponse`; keep `ChatPartLike` |
+| `apps/web/src/components/app-shell.tsx` | Pass `profile`, `posts`, `onOpenBooking={() => navigate('book')}`; drop `SiteNavBridge` |
+| `apps/web/src/components/agent-console.tsx` | Pass `onOpenBooking` down to `ChatView` |
+| `apps/web/src/lib/llms-txt.ts` | Drop the sentence mentioning MCP `navigate_section` |
+| `apps/web/src/components/presentational/{experience-list,post-list,project-cards,booking-summary}.tsx` (new) | Pure markup with props |
+| `apps/web/src/components/agent/tool-widget.tsx` (new, replaces `tool-card.tsx`) | `widgetForOutput` + `ToolWidget` |
+| `apps/web/src/components/agent/chat-view.tsx` | Render the widget after the `parts.map(...)` loop |
+| `apps/web/src/components/agent/follow-ups.ts` | Map for the 5 read tools |
 
 ---
 
-### Task 1: Đổi tool điều khiển thành tool đọc dữ liệu (model + client + console)
+### Task 1: Swap control tools for read-only data tools (model + client + console)
 
 **Files:**
 - Create: `apps/web/src/agent/model/read-tools.ts`
@@ -71,32 +71,32 @@
 - Test: rewrite `apps/web/tests/model-tools.test.ts`, `apps/web/tests/system-prompt.test.ts`, `apps/web/tests/agent-chat-route.test.ts`, `apps/web/tests/console-parser.test.ts`, `apps/web/tests/agent-console-state.test.tsx`, `apps/web/tests/agent-sessions.test.tsx`, `apps/web/tests/agent-console.test.tsx`; update `apps/web/tests/app-shell.test.tsx`, `apps/web/tests/pages.test.tsx`, `apps/web/tests/llms-txt.test.ts`
 
 **Interfaces:**
-- Consumes: `Profile`/`Project` từ `apps/web/src/data/profile.ts`; `Post` từ `@thaipham-coder/blog`; `Slot` từ `@thaipham-coder/scheduling`; `availability` từ `apps/web/src/config/availability.ts`.
+- Consumes: `Profile`/`Project` from `apps/web/src/data/profile.ts`; `Post` from `@thaipham-coder/blog`; `Slot` from `@thaipham-coder/scheduling`; `availability` from `apps/web/src/config/availability.ts`.
 - Produces:
-  - `agentTools` — keys đúng 5 tên ở Global Constraints; `get_projects` input `{ slugs?: string[] }`, `search_blog` input `{ query: string }`, `get_availability` input `{ date: string }`; không tool nào có `execute`.
-  - `runReadTool(name: string, input: unknown, deps: { profile: Profile; posts: Post[]; fetchSlots?: (date: string) => Promise<{ slots: Slot[]; error?: string }> }): Promise<ReadToolOutput>` với
+  - `agentTools` — exactly the 5 names from Global Constraints; `get_projects` input `{ slugs?: string[] }`, `search_blog` input `{ query: string }`, `get_availability` input `{ date: string }`; no tool has an `execute`.
+  - `runReadTool(name: string, input: unknown, deps: { profile: Profile; posts: Post[]; fetchSlots?: (date: string) => Promise<{ slots: Slot[]; error?: string }> }): Promise<ReadToolOutput>` where
     `ReadToolOutput = { kind: 'profile'; name; role; bio; location; education; quote } | { kind: 'experience'; experiences: Experience[]; education: string } | { kind: 'projects'; items: Project[] } | { kind: 'blog'; items: Post[] } | { kind: 'availability'; date; slots: Slot[]; timezone; error?: string } | { kind: 'error'; message: string }`.
-  - `AgentConsoleProvider({ chat?, profile, posts, onOpenBooking, children })`; `AgentConsoleStore` có thêm `onOpenBooking: () => void`.
-  - `buildSystemPrompt(): string`; `parseConsoleCommand` chỉ trả `help | clear | error`.
+  - `AgentConsoleProvider({ chat?, profile, posts, onOpenBooking, children })`; `AgentConsoleStore` gains `onOpenBooking: () => void`.
+  - `buildSystemPrompt(): string`; `parseConsoleCommand` returns only `help | clear | error`.
 
-- [ ] **Step 1: Viết test failing cho contract tool**
+- [ ] **Step 1: Write the failing tool-contract tests**
 
 ```ts
 // apps/web/tests/model-tools.test.ts
-it('khai báo đúng 5 tool đọc, không tool điều khiển', () => {
+it('declares exactly 5 read tools, no control tools', () => {
   expect(Object.keys(agentTools)).toEqual([
     'get_profile', 'get_experience', 'get_projects', 'search_blog', 'get_availability',
   ]);
 });
-it('get_availability bắt date YYYY-MM-DD', () => {
+it('get_availability requires a YYYY-MM-DD date', () => {
   const parsed = agentTools.get_availability.inputSchema.safeParse({ date: '15-12-2026' });
   expect(parsed.success).toBe(false);
 });
-it('runReadTool trả object cho model và cho thẻ', async () => {
+it('runReadTool returns an object for both the model and the card', async () => {
   const out = await runReadTool('get_projects', { slugs: ['alpha'] }, { profile, posts });
   expect(out).toMatchObject({ kind: 'projects', items: [{ slug: 'alpha' }] });
 });
-it('get_availability lỗi Cal.com trả chuỗi đúng', async () => {
+it('get_availability returns the exact error string on Cal.com failure', async () => {
   const out = await runReadTool('get_availability', { date: '2026-12-17' }, {
     profile, posts,
     fetchSlots: async () => ({ slots: [], error: 'Không tải được khung giờ trống. Vui lòng thử lại.' }),
@@ -108,33 +108,33 @@ it('get_availability lỗi Cal.com trả chuỗi đúng', async () => {
 });
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận FAIL**
+- [ ] **Step 2: Run the tests and confirm they fail**
 
 Run: `pnpm --filter web test model-tools`
-Expected: FAIL — `runReadTool` chưa tồn tại / keys tool cũ.
+Expected: FAIL — `runReadTool` does not exist / tool keys are the old ones.
 
-- [ ] **Step 3: Implement tool contract**
+- [ ] **Step 3: Implement the tool contract**
 
-Trong `apps/web/src/agent/model/tools.ts`: thay `agentTools` bằng 5 tool ở Global Constraints, xóa `BOOK_ACTIONS`, `field`, `toConsoleCommand`. Tool không có `execute`. Trong `read-tools.ts`: implement `runReadTool` — `get_profile` lấy các field text từ `profile`; `get_experience` lấy `profile.experiences` + `profile.education`; `get_projects` lọc `profile.projects` theo `slugs` (không có = tất cả, slug lạ bị bỏ); `search_blog` lọc `posts` theo substring (lowercase) trên `title`/`excerpt`/`tags`; `get_availability` gọi `fetchSlots` (mặc định `fetch('/api/availability?date=...')` rồi `json().slots`, catch → chuỗi lỗi đúng). Input lạ trả `{ kind: 'error', message }`. Không đưa credit/key vào output.
+In `apps/web/src/agent/model/tools.ts`: replace `agentTools` with the 5 tools from Global Constraints; delete `BOOK_ACTIONS`, `field`, `toConsoleCommand`. No tool has `execute`. In `read-tools.ts`: implement `runReadTool` — `get_profile` picks the text fields from `profile`; `get_experience` picks `profile.experiences` + `profile.education`; `get_projects` filters `profile.projects` by `slugs` (no slugs = all; unknown slugs are dropped); `search_blog` filters `posts` by lowercase substring over `title`/`excerpt`/`tags`; `get_availability` calls `fetchSlots` (default: `fetch('/api/availability?date=...')` then `json().slots`, catch → the exact error string). Unknown input returns `{ kind: 'error', message }`. Never put credentials in output.
 
-- [ ] **Step 4: Viết test failing cho prompt + route + console**
+- [ ] **Step 4: Write the failing prompt/route/console tests**
 
 ```ts
 // apps/web/tests/system-prompt.test.ts
-it('prompt chèn ngày hôm nay và dạy từ chối điều khiển UI', () => {
+it('injects today and teaches refusal of UI control', () => {
   const prompt = buildSystemPrompt();
   expect(prompt).toContain(new Date().toISOString().slice(0, 10));
   expect(prompt).toContain('get_availability');
   expect(prompt).toMatch(/không (thay đổi|điều khiển)|tự thao tác/);
 });
 // apps/web/tests/agent-chat-route.test.ts
-it('không còn toolApproval cho book_submit', async () => {
+it('has no toolApproval for book_submit', async () => {
   const source = await readFile('src/app/api/agent-chat/route.ts', 'utf8');
   expect(source).not.toContain('toolApproval');
   expect(source).toContain('maxDuration = 60');
 });
 // apps/web/tests/console-parser.test.ts
-it('chỉ nhận /help và /clear', () => {
+it('only accepts /help and /clear', () => {
   expect(parseConsoleCommand('/go blog').kind).toBe('error');
   expect(parseConsoleCommand('/act theme dark').kind).toBe('error');
   expect(parseConsoleCommand('/help').kind).toBe('help');
@@ -142,20 +142,20 @@ it('chỉ nhận /help và /clear', () => {
 });
 ```
 
-- [ ] **Step 5: Implement prompt, route, console core**
+- [ ] **Step 5: Implement prompt, route and console core**
 
-`buildSystemPrompt()`: lấy `today`, `toolNames = Object.keys(agentTools).join(', ')`, câu bio đầu của `profile`; rules — gọi tool trước khi nói fact, 1–2 câu tiếng Việt, in đậm tên riêng, không heading/list/emoji, **không nhắc thẻ**, thiếu data thì nói không có thông tin, yêu cầu điều khiển UI thì từ chối ngắn + hướng dẫn dùng điều khiển trên trang. Bỏ import `SECTIONS`, `availability.workdays`. `route.ts`: xóa block `toolApproval`, giữ phần còn lại. `console-parser.ts`: giữ `fail`, `tail`, `parseConsoleCommand` chỉ 2 case + default error. `types.ts`: xóa `AgentLike` và `addToolApprovalResponse`; giữ nguyên `ChatPartLike` (vẫn có `output`).
+`buildSystemPrompt()`: include `today`, `toolNames = Object.keys(agentTools).join(', ')`, the first sentence of `profile.bio`; rules — call a tool before stating facts, 1–2 short Vietnamese sentences, **bold** proper names, no headings/lists/emojis, **never mention the card**, say there is no information when data is missing, and briefly refuse requests to control the UI by pointing the user to the on-page controls. Drop the `SECTIONS` import and `availability.workdays`. `route.ts`: delete the `toolApproval` block; keep everything else. `console-parser.ts`: keep `fail`, `tail`, `parseConsoleCommand` with two cases plus default error. `types.ts`: remove `AgentLike` and `addToolApprovalResponse`; keep `ChatPartLike` (still has `output`).
 
-`use-agent-console.tsx`: `handleReadToolCall({ toolCall, profile, posts, addToolOutput })` gọi `runReadTool(toolCall.toolName, toolCall.input, { profile, posts, fetchSlots: ... })` rồi `addToolOutput({ tool, toolCallId, output })`; lỗi → `state: 'output-error'`. Xóa hoàn toàn: nhánh `snapshot/query/act` của `runParsedCommand`, `getAgent`, `requestConfirmation`, `highlightAgentTarget`, `CONFIRM`, `toConsoleCommand`, `agent` prop, `addToolApprovalResponse` ref + `approvalHandled`, `toolCallDisposition`, `holdsForApprovedToolRun`, import `CONFIRM`. `HELP` còn 2 dòng `/help`, `/clear`; `sendAutomaticallyWhen` chỉ `lastAssistantMessageIsCompleteWithToolCalls`. `onOpenBooking` không cần trong handler — chỉ đưa vào store cho Task 3. `AgentConsoleProvider` nhận `profile`, `posts`, `onOpenBooking` và đưa `onOpenBooking` vào store. `app-shell.tsx`: truyền 3 props đó, bỏ import/render `SiteNavBridge`, bỏ `detailExists` (không còn ai dùng). `agent-console.tsx`: lấy `onOpenBooking` từ store, truyền xuống `ChatView`. `llms-txt.ts`: bỏ câu "Agent có thể điều hướng section bằng tool MCP `navigate_section`.".
+`use-agent-console.tsx`: `handleReadToolCall({ toolCall, profile, posts, addToolOutput })` calls `runReadTool(toolCall.toolName, toolCall.input, { profile, posts, fetchSlots: ... })` then `addToolOutput({ tool, toolCallId, output })`; failures use `state: 'output-error'`. Delete entirely: the `snapshot/query/act` branches of `runParsedCommand`, `getAgent`, `requestConfirmation`, `highlightAgentTarget`, `CONFIRM`, `toConsoleCommand`, the `agent` prop, the `addToolApprovalResponse` ref + `approvalHandled`, `toolCallDisposition`, `holdsForApprovedToolRun`, and the `CONFIRM` import. `HELP` keeps only `/help` and `/clear`; `sendAutomaticallyWhen` uses only `lastAssistantMessageIsCompleteWithToolCalls`. `onOpenBooking` is not needed in the handler — it only goes into the store for Task 3. `AgentConsoleProvider` accepts `profile`, `posts`, `onOpenBooking` and exposes `onOpenBooking` in the store. `app-shell.tsx`: pass those three props, remove the `SiteNavBridge` import/render and `detailExists`. `agent-console.tsx`: read `onOpenBooking` from the store and pass it to `ChatView`. `llms-txt.ts`: remove the sentence "Agent có thể điều hướng section bằng tool MCP `navigate_section`.".
 
-- [ ] **Step 6: Chạy test task 1, xác nhận PASS**
+- [ ] **Step 6: Run Task 1 tests and confirm they pass**
 
 Run: `pnpm --filter web test model-tools system-prompt agent-chat-route console-parser agent-console agent-sessions agent-console-state app-shell pages llms-txt`
-Expected: PASS (các test cũ `/go`, `/act`, `book_submit` đã được rewrite theo contract mới).
+Expected: PASS — old `/go`, `/act`, `book_submit` tests have been rewritten to the new contract.
 
 - [ ] **Step 7: Full check + commit**
 
-Run: `pnpm turbo run lint typecheck test build` từ gốc monorepo.
+Run: `pnpm turbo run lint typecheck test build` from the monorepo root.
 Then:
 ```bash
 git add portfolio/apps/web/src portfolio/apps/web/tests portfolio/apps/web/e2e
@@ -164,7 +164,7 @@ git commit -m "feat(web): swap agent control tools for read-only data tools"
 
 ---
 
-### Task 2: Tách component presentational khỏi state trang
+### Task 2: Extract presentational components from page state
 
 **Files:**
 - Create: `apps/web/src/components/presentational/experience-list.tsx`, `post-list.tsx`, `project-cards.tsx`, `booking-summary.tsx`
@@ -172,18 +172,18 @@ git commit -m "feat(web): swap agent control tools for read-only data tools"
 - Test: rewrite `apps/web/tests/content-view.test.tsx`, `apps/web/tests/blog-section.test.tsx`, `apps/web/tests/projects-section.test.tsx`, `apps/web/tests/booking-form.test.tsx`; update `apps/web/tests/booking-control.test.tsx`
 
 **Interfaces:**
-- Consumes: `Experience`, `Project`, `Profile` từ `@/data/profile`; `Post` từ `@thaipham-coder/blog`; `Slot` từ `@thaipham-coder/scheduling`.
-- Produces (component thuần, không fetch/effect/bridge):
+- Consumes: `Experience`, `Project`, `Profile` from `@/data/profile`; `Post` from `@thaipham-coder/blog`; `Slot` from `@thaipham-coder/scheduling`.
+- Produces (pure components, no fetch/effect/bridge):
   - `ExperienceList({ experiences: Experience[]; education: string }): JSX.Element`
   - `PostList({ posts: Post[]; expandedKey?: string | null; onExpand?: (key: string | null) => void }): JSX.Element`
   - `ProjectCards({ projects: Project[]; expandedSlug?: string | null; onExpand?: (slug: string | null) => void }): JSX.Element`
-  - `BookingSummary({ date: string; slots: Slot[]; timezone: string; error?: string; slotsLoading?: boolean; onOpenBooking?: () => void }): JSX.Element` — **không** có submit, không gọi `/api/book`; nút (nếu có) chỉ gọi `onOpenBooking`. `error` và `slotsLoading` hiện dòng báo lỗi/đang tải y hệt `BookingForm.tsx:207–212`.
+  - `BookingSummary({ date: string; slots: Slot[]; timezone: string; error?: string; slotsLoading?: boolean; onOpenBooking?: () => void }): JSX.Element` — **no submit**, never calls `/api/book`; its button (if any) only calls `onOpenBooking`. `error` and `slotsLoading` render the loading/error lines exactly as `BookingForm.tsx:207–212` does.
 
-- [ ] **Step 1: Viết test failing cho component thuần**
+- [ ] **Step 1: Write the failing component tests**
 
 ```tsx
 // apps/web/tests/content-view.test.tsx
-it('ExperienceList render đủ kinh nghiệm và học vấn mà không cần bridge', () => {
+it('ExperienceList renders all experience and education without a bridge', () => {
   render(<ExperienceList experiences={profile.experiences} education={profile.education} />);
   for (const item of profile.experiences) {
     expect(screen.getByText(item.company)).toBeTruthy();
@@ -192,27 +192,27 @@ it('ExperienceList render đủ kinh nghiệm và học vấn mà không cần b
   expect(screen.getByText(profile.education)).toBeTruthy();
 });
 // apps/web/tests/booking-form.test.tsx
-it('BookingSummary không gọi /api/book dù có slot', () => {
+it('BookingSummary never calls /api/book', () => {
   const fetchSpy = vi.spyOn(globalThis, 'fetch');
   render(<BookingSummary date="2026-12-17" slots={[slot]} timezone="Asia/Ho_Chi_Minh" />);
   expect(fetchSpy).not.toHaveBeenCalledWith('/api/book', expect.anything());
 });
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận FAIL**
+- [ ] **Step 2: Run the tests and confirm they fail**
 
 Run: `pnpm --filter web test content-view booking-form`
-Expected: FAIL — component chưa tồn tại.
+Expected: FAIL — the components do not exist.
 
-- [ ] **Step 3: Tách markup**
+- [ ] **Step 3: Extract the markup**
 
-Tạo 4 file presentational, copy nguyên markup từ các vị trí: `content-view.tsx:92–121` (`ExperienceList`), `blog-section.tsx:40–100` (`PostList`), `projects-section.tsx` phần danh sách card (`ProjectCards`), `BookingForm.tsx:171–200` + `:147–169` (`BookingSummary` — bỏ `handleSubmit`/`submitting`/`confirmation`, giữ `<dl>` và danh sách slot + dòng lỗi). Không import primitive, `getAgent`, `requestConfirmation`. Dùng chung class/tag/style cũ để giữ nhận diện.
+Create the four presentational files by copying the markup from: `content-view.tsx:92–121` (`ExperienceList`), `blog-section.tsx:40–100` (`PostList`), the card list in `projects-section.tsx` (`ProjectCards`), and `BookingForm.tsx:171–200` + `:147–169` (`BookingSummary` — drop `handleSubmit`/`submitting`/`confirmation`, keep the `<dl>`, slot list and error line). Do not import primitives, `getAgent` or `requestConfirmation`. Reuse the same classes/tags so the look is unchanged.
 
-- [ ] **Step 4: Dùng lại component ở trang**
+- [ ] **Step 4: Consume the components on the page**
 
-`content-view.tsx`: thay đoạn `<ol>` experience + khối học vấn bằng `<ExperienceList .../>`, giữ `<section id="experience">` + `SectionHeading`. `blog-section.tsx`: giữ wrapper `<section>`, heading, gọi `<PostList posts={posts} expandedKey={expandedKey} onExpand={onExpand}/>`. `projects-section.tsx`: giữ filter UI (tạm thời vẫn bọc `ProjectFilterAgentControl` đến Task 4), gọi `<ProjectCards .../>`; trỏ `onExpand` vào `ProjectCards`. `booking-section.tsx`: giữ draft/slots/fetch/reset/`formKey` và wrapper `BookingAgentControl` (đến Task 4), chỉ đổi chỗ `BookingForm` nhận props từ `BookingSection`. Trong `BookingForm.tsx`, thay đoạn `<dl>` + danh sách slot (`BookingForm.tsx:172–253`) bằng `<BookingSummary date={value.date} slots={slots} timezone={availability.timezone} slotsLoading={slotsLoading} slotsError={slotsError} />`; `handleSubmit`, `submitting`, `confirmation` và nút submit vẫn nằm trong `BookingForm`. `BookingSummary` nhận thêm `slotsLoading?: boolean`. Không xóa `/api/book`.
+`content-view.tsx`: replace the experience `<ol>` + education block with `<ExperienceList .../>`, keeping `<section id="experience">` and `SectionHeading`. `blog-section.tsx`: keep the `<section>` wrapper and heading, call `<PostList posts={posts} expandedKey={expandedKey} onExpand={onExpand}/>`. `projects-section.tsx`: keep the filter UI (still wrapped in `ProjectFilterAgentControl` until Task 4), call `<ProjectCards .../>` and point `onExpand` at it. `booking-section.tsx`: keep draft/slots/fetch/reset/`formKey` and the `BookingAgentControl` wrapper (until Task 4); only change the props `BookingForm` receives. In `BookingForm.tsx`, replace the `<dl>` + slot list (`BookingForm.tsx:172–253`) with `<BookingSummary date={value.date} slots={slots} timezone={availability.timezone} slotsLoading={slotsLoading} error={slotsError ?? undefined} />`; `handleSubmit`, `submitting`, `confirmation` and the submit button stay in `BookingForm`. Do not delete `/api/book`.
 
-- [ ] **Step 5: Chạy test + full check + commit**
+- [ ] **Step 5: Run tests, full check and commit**
 
 Run: `pnpm --filter web test content-view blog-section projects-section booking-form booking-control`
 Expected: PASS.
@@ -224,7 +224,7 @@ git commit -m "refactor(web): extract presentational portfolio components"
 
 ---
 
-### Task 3: Thẻ inline trong câu trả lời + follow-up
+### Task 3: Inline answer cards + follow-ups
 
 **Files:**
 - Create: `apps/web/src/components/agent/tool-widget.tsx`
@@ -233,25 +233,25 @@ git commit -m "refactor(web): extract presentational portfolio components"
 - Test: create `apps/web/tests/tool-widget.test.tsx`; rewrite `apps/web/tests/follow-ups.test.ts`; delete `apps/web/tests/tool-card.test.tsx`
 
 **Interfaces:**
-- Consumes: `ReadToolOutput` (Task 1), `ExperienceList`/`PostList`/`ProjectCards`/`BookingSummary` (Task 2), `onOpenBooking` từ store (Task 1).
+- Consumes: `ReadToolOutput` (Task 1), `ExperienceList`/`PostList`/`ProjectCards`/`BookingSummary` (Task 2), `onOpenBooking` from the store (Task 1).
 - Produces:
-  - `widgetForOutput(output: unknown): { kind: 'experience' | 'projects' | 'blog' | 'availability' } | undefined` — nhận `output.kind` thuộc `ReadToolOutput`; `profile`/`error` → `undefined`.
-  - `ToolWidget({ output, onOpenBooking }: { output: unknown; onOpenBooking?: () => void }): JSX.Element | null` — switch theo `kind`, truyền `experiences/education`, `items`, `items`, `{date, slots, timezone, error, onOpenBooking}`; validate field theo shape trước khi render (object lạ → `null`).
-  - `followUpsFor(toolNames: readonly string[]): readonly string[]` — map đúng 5 tool; tối đa 3, unique, theo tool **cuối** có map.
+  - `widgetForOutput(output: unknown): { kind: 'experience' | 'projects' | 'blog' | 'availability' } | undefined` — accepts `output.kind` from `ReadToolOutput`; `profile`/`error` → `undefined`.
+  - `ToolWidget({ output, onOpenBooking }: { output: unknown; onOpenBooking?: () => void }): JSX.Element | null` — switches on `kind`, passing `experiences/education`, `items`, `items`, and `{date, slots, timezone, error, onOpenBooking}` respectively; validates fields before rendering (foreign object → `null`).
+  - `followUpsFor(toolNames: readonly string[]): readonly string[]` — map for exactly 5 tools; at most 3, unique, chosen from the **last** tool with a mapping.
 
-- [ ] **Step 1: Viết test failing cho widget**
+- [ ] **Step 1: Write the failing widget tests**
 
 ```tsx
 // apps/web/tests/tool-widget.test.tsx
-it('render thẻ từ output, không cần profile/posts truyền vào', () => {
+it('renders a card from output without profile/posts props', () => {
   render(<ToolWidget output={{ kind: 'projects', items: [project] }} />);
   expect(screen.getByText(project.title)).toBeTruthy();
 });
-it('không render thẻ cho get_profile', () => {
+it('renders no card for get_profile', () => {
   const { container } = render(<ToolWidget output={{ kind: 'profile', name: 'X' }} />);
   expect(container.firstChild).toBeNull();
 });
-it('thẻ đặt lịch chỉ gọi onOpenBooking, không gọi /api/book', () => {
+it('booking card only calls onOpenBooking, never /api/book', () => {
   const onOpenBooking = vi.fn();
   const fetchSpy = vi.spyOn(globalThis, 'fetch');
   render(<ToolWidget output={{ kind: 'availability', date: '2026-12-17', slots: [slot], timezone: 'Asia/Ho_Chi_Minh' }} onOpenBooking={onOpenBooking} />);
@@ -259,19 +259,19 @@ it('thẻ đặt lịch chỉ gọi onOpenBooking, không gọi /api/book', () =
   expect(onOpenBooking).toHaveBeenCalledTimes(1);
   expect(fetchSpy).not.toHaveBeenCalledWith('/api/book', expect.anything());
 });
-it(' widgetForOutput nhận output lỗi slots', () => {
+it('widgetForOutput accepts the slot error output', () => {
   expect(widgetForOutput({ kind: 'availability', date: '2026-12-17', slots: [], timezone: 'UTC', error: 'Không tải được khung giờ trống. Vui lòng thử lại.' })?.kind).toBe('availability');
 });
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận FAIL**
+- [ ] **Step 2: Run the tests and confirm they fail**
 
 Run: `pnpm --filter web test tool-widget`
-Expected: FAIL — module chưa tồn tại.
+Expected: FAIL — the module does not exist.
 
-- [ ] **Step 3: Implement widget + follow-ups**
+- [ ] **Step 3: Implement the widget and follow-ups**
 
-`widgetForOutput` trả `undefined` cho `profile`/`error` và cho object sai shape. `ToolWidget` render component tương ứng; `availability` truyền `error` vào `BookingSummary` và `onOpenBooking` cho nút. `follow-ups.ts`:
+`widgetForOutput` returns `undefined` for `profile`/`error` and for malformed objects. `ToolWidget` renders the matching component; for `availability` it passes `error` to `BookingSummary` and `onOpenBooking` to the button. `follow-ups.ts`:
 ```ts
 const BY_TOOL = {
   get_profile: ['Dự án nổi bật nhất?', 'Kinh nghiệm của bạn?', 'Có bài blog nào mới?'],
@@ -281,22 +281,22 @@ const BY_TOOL = {
   get_availability: ['Xem lịch trống ngày mai?', 'Dự án nổi bật nhất?', 'Cách đặt lịch?'],
 } as const;
 ```
-`followUpsFor` giữ logic cũ: `reverse().find(map)`, unique, `slice(0, 3)`.
+Keep the existing `followUpsFor` logic: `reverse().find(map)`, unique, `slice(0, 3)`.
 
-- [ ] **Step 4: Render widget sau text**
+- [ ] **Step 4: Render the widget after the text**
 
-Trong `ChatTurn` (`chat-view.tsx:73`), bỏ import `ToolCard`, bỏ `<ToolCard>` trong nhánh tool part. Sau vòng `message.parts.map(...)` và **trước** block follow-up, tính part có widget cuối cùng rồi render chính output của nó:
+In `ChatTurn` (`chat-view.tsx:73`), drop the `ToolCard` import and the `<ToolCard>` in the tool-part branch. After the `message.parts.map(...)` loop and **before** the follow-up block, find the last part with a widget and render its own output:
 ```ts
 const widgetPart = [...message.parts].reverse().find(
   (part) => part.type.startsWith('tool-') && part.state === 'output-available' && widgetForOutput(part.output) !== undefined,
 );
 ```
-Render `{widgetPart ? <ToolWidget output={widgetPart.output} onOpenBooking={onOpenBooking} /> : null}`. `ChatView` nhận prop `onOpenBooking?: () => void`; `ThreadTurn` và `ChatTurn` truyền xuống. `AgentConsole` truyền `onOpenBooking` từ store. Chỉ render cho assistant message, không render cho user.
+Render `{widgetPart ? <ToolWidget output={widgetPart.output} onOpenBooking={onOpenBooking} /> : null}`. `ChatView` accepts `onOpenBooking?: () => void`; `ThreadTurn` and `ChatTurn` pass it down. `AgentConsole` passes `onOpenBooking` from the store. Only render for assistant messages, never for user messages.
 
-- [ ] **Step 5: Viết test failing chỗ render**
+- [ ] **Step 5: Write the failing placement test**
 
 ```tsx
-it('thẻ đứng sau text, trước follow-up', () => {
+it('renders the card after the text and before follow-ups', () => {
   const { container } = render(
     <ChatView items={[{
       kind: 'chat', id: 'chat:1',
@@ -313,7 +313,7 @@ it('thẻ đứng sau text, trước follow-up', () => {
 });
 ```
 
-- [ ] **Step 6: Chạy test + full check + commit**
+- [ ] **Step 6: Run tests, full check and commit**
 
 Run: `pnpm --filter web test tool-widget follow-ups chat-view agent-console`
 Expected: PASS.
@@ -325,56 +325,56 @@ git commit -m "feat(web): render answer cards inline with follow-up chips"
 
 ---
 
-### Task 4: Gỡ bridge `@ui-sdk`, policy, WebMCP, confirm, highlight + dọn test/E2E
+### Task 4: Remove the `@ui-sdk` bridge, policy, WebMCP, confirm and highlight, plus stale tests/E2E
 
 **Files:**
 - Delete source: `apps/web/src/agent/agent.ts`, `apps/web/src/agent/policy.ts`, `apps/web/src/agent/confirm.tsx`, `apps/web/src/agent/highlight.ts`, `apps/web/src/agent/register-webmcp.tsx`, `apps/web/src/agent/primitives/theme-control.tsx`, `project-filter-control.tsx`, `booking-control.tsx`, `booking-submit-control.tsx`, `site-nav-control.tsx`, `apps/web/src/components/theme-bridge.tsx`, `apps/web/src/components/site-nav-bridge.tsx`
 - Modify: `apps/web/src/app/layout.tsx`, `apps/web/src/app/globals.css`, `apps/web/package.json`, `pnpm-lock.yaml`, `apps/web/src/components/theme-switch.tsx`, `apps/web/src/components/mode-switch.tsx`, `apps/web/src/components/agent/agent-welcome.tsx`, `apps/web/src/agent/README.md`, `apps/web/e2e/agent-chat.mock.spec.ts`, `apps/web/e2e/agent-chat.live.spec.ts`
-- Delete test: `apps/web/tests/policy.test.ts`, `webmcp.test.tsx`, `theme-control.test.tsx`, `theme-bridge.test.tsx`, `project-filter-control.test.tsx`, `site-nav-control.test.tsx`, `site-nav-bridge.test.tsx`, `booking-control.test.tsx`, `booking-submit.test.tsx`, `confirm.test.tsx`, `highlight.test.ts`, `model-constraints.test.ts`, `agent-approval.test.tsx`, `agent-tool-call-order.test.ts`, `agent-trace.test.tsx`
-- Update test: `apps/web/tests/tokens.test.ts`, `apps/web/tests/agent-welcome.test.tsx`, `apps/web/tests/meeting-url.test.ts`
+- Delete tests: `apps/web/tests/policy.test.ts`, `webmcp.test.tsx`, `theme-control.test.tsx`, `theme-bridge.test.tsx`, `project-filter-control.test.tsx`, `site-nav-control.test.tsx`, `site-nav-bridge.test.tsx`, `booking-control.test.tsx`, `booking-submit.test.tsx`, `confirm.test.tsx`, `highlight.test.ts`, `model-constraints.test.ts`, `agent-approval.test.tsx`, `agent-tool-call-order.test.ts`, `agent-trace.test.tsx`
+- Update tests: `apps/web/tests/tokens.test.ts`, `apps/web/tests/agent-welcome.test.tsx`, `apps/web/tests/meeting-url.test.ts`
 
 **Interfaces:**
-- Consumes: không còn gì từ Task 1–3 (đây là task dọn).
-- Produces: không có import `@ui-sdk` nào trong repo; `ConfirmProvider` không còn trong `layout.tsx`; E2E hỏi nội dung thay vì điều khiển.
+- Consumes: nothing from Tasks 1–3 (this is the cleanup task).
+- Produces: no `@ui-sdk` import anywhere in the repo; `ConfirmProvider` gone from `layout.tsx`; E2E asks content questions instead of driving controls.
 
-- [ ] **Step 1: Viết test failing cho phần dọn**
+- [ ] **Step 1: Write the failing cleanup tests**
 
 ```ts
 // apps/web/tests/tokens.test.ts
-it('không còn selector highlight của agent', () => {
+it('has no agent highlight selector', () => {
   const css = readFileSync('src/app/globals.css', 'utf8');
   expect(css).not.toContain('[data-agent-active]');
 });
-it('không còn dependency @ui-sdk', () => {
+it('has no @ui-sdk dependencies', () => {
   const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
   expect(pkg.dependencies?.['@ui-sdk/core']).toBeUndefined();
   expect(pkg.dependencies?.['@ui-sdk/react']).toBeUndefined();
 });
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận FAIL**
+- [ ] **Step 2: Run the tests and confirm they fail**
 
 Run: `pnpm --filter web test tokens`
-Expected: FAIL — vẫn còn selector/dependency.
+Expected: FAIL — the selector and dependencies are still present.
 
-- [ ] **Step 3: Gỡ code**
+- [ ] **Step 3: Remove the code**
 
-Xóa file ở danh sách Delete. `layout.tsx`: bỏ import và `<ConfirmProvider>` (giữ children). `globals.css`: bỏ block `[data-agent-active]`. `package.json`: bỏ `@ui-sdk/core`, `@ui-sdk/react`; chạy `pnpm install --lockfile-only` từ gốc monorepo để cập nhật lockfile. `theme-switch.tsx`/`mode-switch.tsx` vẫn dùng `SPRING` riêng — không gộp (ngoài scope). `agent-welcome.tsx:44–45`: sửa thành "Hỏi mình về kinh nghiệm, dự án hay bài viết của Hồng Thái." (bỏ "hoặc nhờ mình điều hướng trang"). `agent/README.md`: thay mô tả bridge bằng mô tả ngắn 5 tool đọc + thẻ inline (giữ các rule deploy/credentials).
+Delete the listed files. `layout.tsx`: drop the import and `<ConfirmProvider>` (keep children). `globals.css`: drop the `[data-agent-active]` block. `package.json`: drop `@ui-sdk/core` and `@ui-sdk/react`; run `pnpm install --lockfile-only` from the monorepo root to update the lockfile. `theme-switch.tsx`/`mode-switch.tsx` keep their own `SPRING` constants — do not merge them (out of scope). `agent-welcome.tsx:44–45`: change to "Hỏi mình về kinh nghiệm, dự án hay bài viết của Hồng Thái." (drop "hoặc nhờ mình điều hướng trang"). `agent/README.md`: replace the bridge description with a short description of the 5 read tools and inline cards (keep the deploy/credential rules).
 
-- [ ] **Step 4: Dọn test và E2E**
+- [ ] **Step 4: Clean up tests and E2E**
 
-Xóa test theo danh sách. `agent-welcome.test.tsx`: assert text mới. `meeting-url.test.ts`: giữ nguyên logic meeting URL của form, bỏ assert link `/open meeting`. E2E mock: thay kịch bản `book_submit` bằng "hỏi dự án → có thẻ + 3 chip follow-up"; E2E live: thay prompt đặt lịch bằng "Show me his projects" (tiếng Việt: "Dự án nổi bật nhất?") và assert có thẻ. Không xóa E2E folder.
+Delete the listed test files. `agent-welcome.test.tsx`: assert the new text. `meeting-url.test.ts`: keep the form's meeting-URL logic, drop the assertion about the `/open meeting` link. E2E mock: replace the `book_submit` scenario with "ask about projects → card + 3 follow-up chips". E2E live: replace the booking prompt with "Show me his projects" (Vietnamese: "Dự án nổi bật nhất?") and assert a card appears. Keep the E2E folder.
 
-- [ ] **Step 5: Toàn bộ kiểm chứng**
+- [ ] **Step 5: Full verification**
 
-Run: `pnpm turbo run lint typecheck test build` từ `C:\Users\admin\portfolio\portfolio`.
-Expected: PASS, không còn import `@ui-sdk` (`grep -r "@ui-sdk" apps/web/src` trống).
-Run E2E mock: `pnpm --filter web test:e2e` (script có sẵn trong `apps/web/package.json:13`, chạy `e2e/agent-chat.mock.spec.ts`). Không chạy `test:e2e:live` trong CI vì cần key mạng.
+Run: `pnpm turbo run lint typecheck test build` from `C:\Users\admin\portfolio\portfolio`.
+Expected: PASS, and `grep -r "@ui-sdk" apps/web/src` is empty.
+Run the mock E2E: `pnpm --filter web test:e2e` (the script exists at `apps/web/package.json:13` and runs `e2e/agent-chat.mock.spec.ts`). Do not run `test:e2e:live` in CI — it needs a networked model key.
 
-- [ ] **Step 6: Commit + final review input**
+- [ ] **Step 6: Commit and hand off to final review**
 
 ```bash
 git add portfolio/apps/web portfolio/pnpm-lock.yaml
 git commit -m "chore(web): remove agent UI-control bridge and legacy tests"
 ```
-Sau commit này: chạy final whole-branch review theo `references/final-review.md`, phạm vi `fb603b7..HEAD` (cả 4 commit của plan), trên model mạnh nhất. Không merge/push khi chưa có lệnh từ người dùng.
+After this commit, run the final whole-branch review per `references/final-review.md` over `fb603b7..HEAD` (all four plan commits), on the most capable model. Do not merge or push without an explicit instruction from the human partner.
