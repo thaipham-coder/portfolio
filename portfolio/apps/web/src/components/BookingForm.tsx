@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { Booking, Slot } from "@thaipham-coder/scheduling";
+import { BookingSummary } from "@/components/presentational/booking-summary";
 import { availability } from "@/config/availability";
 import { setMeetingUrl } from "@/lib/meeting-url";
 
@@ -170,13 +171,15 @@ export function BookingForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-8">
+      <BookingSummary
+        date={value.date}
+        slots={slots}
+        timezone={availability.timezone}
+        slotsLoading={slotsLoading}
+        error={slotsError ?? undefined}
+      />
+
       <dl className="grid gap-4 text-sm sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <dt className="font-medium text-foreground">Ngày</dt>
-          <dd className="text-muted-foreground">
-            {value.date ? formatDay(value.date) : "Chưa chọn"}
-          </dd>
-        </div>
         <div className="flex flex-col gap-1">
           <dt className="font-medium text-foreground">Giờ</dt>
           <dd className="text-muted-foreground">
@@ -198,48 +201,6 @@ export function BookingForm({
           <dd className="text-muted-foreground">{value.notes || "Không có"}</dd>
         </div>
       </dl>
-
-      <section className="flex flex-col gap-4">
-        <span className="text-sm font-medium text-foreground">
-          Khung giờ trống ({availability.timezone})
-        </span>
-
-        {slotsLoading ? (
-          <p className="text-sm text-muted-foreground">Đang tải khung giờ trống…</p>
-        ) : null}
-        {slotsError ? (
-          <p role="alert" className="text-sm text-destructive">
-            {slotsError}
-          </p>
-        ) : null}
-
-        {!slotsLoading && !slotsError && slots.length > 0 ? (
-          <ul className="flex flex-wrap gap-2">
-            {slots.map((slot) => {
-              const isSelected = value.slotStart === slot.start;
-
-              return (
-                <li
-                  key={slot.start}
-                  className={[
-                    "rounded-full border px-4 py-2 text-sm",
-                    isSelected
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-input text-foreground",
-                    slot.available ? "" : "border-border text-muted-foreground line-through",
-                  ].join(" ")}
-                >
-                  {formatTime(slot.start)}
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
-
-        {!slotsLoading && !slotsError && slots.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Ngày này chưa có khung giờ trống.</p>
-        ) : null}
-      </section>
 
       {submitError ? (
         <p role="alert" className="text-sm text-destructive">

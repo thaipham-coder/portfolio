@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { Badge } from "@thaipham-coder/ui/components/badge";
-import { ProjectCard } from "@thaipham-coder/ui/components/ProjectCard";
 import { SectionHeading } from "@thaipham-coder/ui/components/SectionHeading";
 import {
   ALL_TAGS,
   ProjectFilterAgentControl,
 } from "@/agent/primitives/project-filter-control";
+import { ProjectCards } from "@/components/presentational/project-cards";
 import type { Project } from "@/data/profile";
 
 export interface ProjectsSectionProps {
@@ -55,36 +55,11 @@ export function ProjectsSection({
           <span className="sr-only">Type /act filter tag</span>
         </ProjectFilterAgentControl>
       </div>
-      <div className="mt-8 grid gap-6 sm:grid-cols-2">
-        {visibleProjects.map((project) => {
-          const isOpen = expandedSlug === project.slug;
-
-          return (
-            <div key={project.slug} className="flex flex-col gap-3">
-              <ProjectCard
-                title={project.title}
-                description={project.description}
-                tags={project.tags}
-              />
-              {onExpand ? (
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  onClick={() => onExpand(isOpen ? null : project.slug)}
-                  className="self-start text-sm font-medium text-primary hover:underline"
-                >
-                  Xem chi tiết {project.title}
-                </button>
-              ) : null}
-              {isOpen ? (
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {project.body}
-                </p>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
+      <ProjectCards
+        projects={visibleProjects}
+        expandedSlug={expandedSlug}
+        onExpand={onExpand}
+      />
     </section>
   );
 }
