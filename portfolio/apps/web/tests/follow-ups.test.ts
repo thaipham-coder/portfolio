@@ -28,3 +28,7 @@ it('gợi ý tối đa 3, không trùng', () => {
 it('không có tool thì không gợi ý', () => {
   expect(followUpsFor([])).toEqual([]);
 });
+
+it('không nhận key kế thừa của Object', () => {
+  expect(followUpsFor(['toString', 'constructor'])).toEqual([]);
+});

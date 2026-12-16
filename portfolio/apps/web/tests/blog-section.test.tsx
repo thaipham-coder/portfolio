@@ -24,6 +24,12 @@ it('không render nội dung block khi chưa mở', () => {
   expect(screen.queryByText('Nội dung bài đầu')).toBeNull();
 });
 
+it('tiêu đề là text thường khi không có onExpand', () => {
+  render(<PostList posts={[...posts]} />);
+  expect(screen.getByText('Hello world')).toBeTruthy();
+  expect(screen.queryByRole('button')).toBeNull();
+});
+
 it('hiện thông báo khi chưa có bài viết', () => {
   render(<PostList posts={[]} />);
   expect(screen.getByText('Chưa có bài viết nào được xuất bản.')).toBeTruthy();

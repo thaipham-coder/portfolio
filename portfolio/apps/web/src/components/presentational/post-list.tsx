@@ -38,30 +38,42 @@ export function PostList({ posts, expandedKey = null, onExpand }: PostListProps)
           .map(postBlockText)
           .filter((text): text is string => Boolean(text));
 
+        const heading = (
+          <>
+            <span className="text-lg font-semibold text-foreground">
+              {post.title}
+            </span>
+            {publishedAt ? (
+              <time
+                dateTime={post.publishedAt ?? undefined}
+                className="text-sm text-muted-foreground"
+              >
+                {publishedAt}
+              </time>
+            ) : null}
+          </>
+        );
+
         return (
           <li
             key={post.slug}
             className="rounded-2xl border border-border bg-card p-6 shadow-sm"
           >
-            <button
-              type="button"
-              aria-expanded={isOpen}
-              aria-controls={isOpen ? `post-${post.slug}-content` : undefined}
-              onClick={() => onExpand?.(isOpen ? null : `post:${post.slug}`)}
-              className="flex w-full flex-wrap items-baseline justify-between gap-2 text-left"
-            >
-              <span className="text-lg font-semibold text-foreground">
-                {post.title}
-              </span>
-              {publishedAt ? (
-                <time
-                  dateTime={post.publishedAt ?? undefined}
-                  className="text-sm text-muted-foreground"
-                >
-                  {publishedAt}
-                </time>
-              ) : null}
-            </button>
+            {onExpand ? (
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={isOpen ? `post-${post.slug}-content` : undefined}
+                onClick={() => onExpand(isOpen ? null : `post:${post.slug}`)}
+                className="flex w-full flex-wrap items-baseline justify-between gap-2 text-left"
+              >
+                {heading}
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                {heading}
+              </div>
+            )}
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               {post.excerpt}
             </p>

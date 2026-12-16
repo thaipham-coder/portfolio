@@ -52,7 +52,7 @@ describe("BookingSummary", () => {
   it("never calls /api/book", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     render(<BookingSummary date="2026-12-17" slots={[SLOT]} timezone="Asia/Ho_Chi_Minh" />);
-    expect(fetchSpy).not.toHaveBeenCalledWith("/api/book", expect.anything());
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("chỉ gọi onOpenBooking khi bấm nút, không gọi /api/book", () => {
@@ -69,7 +69,7 @@ describe("BookingSummary", () => {
     fireEvent.click(screen.getByRole("button", { name: /mở form đặt lịch/i }));
 
     expect(onOpenBooking).toHaveBeenCalledTimes(1);
-    expect(fetch).not.toHaveBeenCalledWith("/api/book", expect.anything());
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("không render nút khi không có onOpenBooking", () => {
@@ -98,6 +98,29 @@ describe("BookingSummary", () => {
     expect(screen.getByText("19:30").className).not.toContain("bg-primary");
   });
 
+  it("chọn được khung giờ trống qua onSelectSlot, khung đã kín thì không", () => {
+    const onSelectSlot = vi.fn();
+    const busy = {
+      ...SLOT,
+      start: "2026-12-14T12:30:00.000Z",
+      end: "2026-12-14T13:00:00.000Z",
+      available: false,
+    };
+    render(
+      <BookingSummary
+        date="2026-12-17"
+        slots={[SLOT, busy]}
+        timezone="Asia/Ho_Chi_Minh"
+        onSelectSlot={onSelectSlot}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "19:00" }));
+
+    expect(onSelectSlot).toHaveBeenCalledWith(SLOT.start);
+    expect(screen.queryByRole("button", { name: "19:30" })).toBeNull();
+  });
+
   it("hiện dòng đang tải và dòng lỗi giống BookingForm", () => {
     const { rerender } = render(
       <BookingSummary date="2026-12-17" slots={[]} timezone="Asia/Ho_Chi_Minh" slotsLoading />,
@@ -119,18 +142,26 @@ describe("BookingSummary", () => {
 });
 
 describe("BookingForm", () => {
-  it("hiển thị draft prefill từ ngoài, không có control nhập", () => {
+  it("hiển thị draft từ ngoài trong các input và báo thay đổi lên cha", () => {
+    const onValueChange = vi.fn();
     render(
       <BookingForm
-        value={{ date: "2026-12-14", slotStart: null, name: "A", email: "a@example.com", notes: "" }}
-        onValueChange={vi.fn()}
+        value={{ date: "2026-12-14", slotStart: null, name: "A", email: "a@example.com", notes: "Ghi chú" }}
+        onValueChange={onValueChange}
       />,
     );
 
-    expect(screen.getByText("A")).toBeTruthy();
-    expect(screen.getByText("a@example.com")).toBeTruthy();
-    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
-    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect((screen.getByLabelText("Tên") as HTMLInputElement).value).toBe("A");
+    expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("a@example.com");
+    expect((screen.getByLabelText("Ghi chú") as HTMLTextAreaElement).value).toBe("Ghi chú");
+
+    fireEvent.change(screen.getByLabelText("Tên"), { target: { value: "B" } });
+    expect(onValueChange).toHaveBeenCalledWith(expect.objectContaining({ name: "B" }));
+
+    fireEvent.change(screen.getByLabelText("Chọn ngày"), { target: { value: "2026-12-15" } });
+    expect(onValueChange).toHaveBeenCalledWith(
+      expect.objectContaining({ date: "2026-12-15", slotStart: null }),
+    );
   });
 
   it("shows the conflict message when the slot was just booked", async () => {
@@ -234,5 +265,40 @@ describe("BookingSection", () => {
   it("tải khung giờ trống và hiện slot", async () => {
     render(<BookingSection />);
     expect(await screen.findByText("19:00")).toBeTruthy();
+  });
+
+  it("đặt lịch được từ draft rỗng: chọn slot, nhập tên/email rồi gửi", async () => {
+    let bookBody: unknown;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url.startsWith("/api/availability")) return jsonResponse({ slots: [SLOT] });
+
+      if (url === "/api/book") {
+        bookBody = JSON.parse(String(init?.body));
+        return jsonResponse({
+          booking: { start: SLOT.start, end: SLOT.end },
+          ics: "BEGIN:VCALENDAR",
+        });
+      }
+
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(<BookingSection />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "19:00" }));
+    fireEvent.change(screen.getByLabelText("Tên"), { target: { value: "Nguyễn Văn A" } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a@example.com" } });
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+
+    expect(await screen.findByText("Đã đặt lịch thành công")).toBeTruthy();
+    expect(bookBody).toMatchObject({
+      slotStart: SLOT.start,
+      slotEnd: SLOT.end,
+      name: "Nguyễn Văn A",
+      email: "a@example.com",
+    });
   });
 });

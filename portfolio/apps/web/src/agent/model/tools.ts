@@ -21,7 +21,7 @@ export const agentTools = {
       slugs: z
         .array(z.string())
         .optional()
-        .describe('Slug dự án cần lấy; bỏ trống để lấy tất cả'),
+        .describe('Slug dự án cần lấy; bỏ trống hoặc để mảng rỗng [] là lấy tất cả'),
     }),
   }),
   search_blog: tool({

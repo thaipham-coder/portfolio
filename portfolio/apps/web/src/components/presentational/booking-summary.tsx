@@ -1,4 +1,5 @@
 import type { Slot } from "@thaipham-coder/scheduling";
+import { formatDay } from "@/lib/format-day";
 
 export interface BookingSummaryProps {
   date: string;
@@ -8,6 +9,11 @@ export interface BookingSummaryProps {
   slotsLoading?: boolean;
   /** Start of the slot currently chosen in the draft, if any. */
   selectedStart?: string;
+  /**
+   * Makes the available slots selectable chips. Omitted on read-only cards
+   * (the agent answer), which render the slots as plain text.
+   */
+  onSelectSlot?: (start: string) => void;
   onOpenBooking?: () => void;
 }
 
@@ -19,19 +25,21 @@ function formatTime(iso: string, timezone: string): string {
   }).format(new Date(iso));
 }
 
-function formatDay(date: string): string {
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString("vi-VN", {
-    weekday: "long",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+function chipClassName(isSelected: boolean, available: boolean): string {
+  return [
+    "rounded-full border px-4 py-2 text-sm",
+    isSelected
+      ? "border-primary bg-primary text-primary-foreground"
+      : "border-input text-foreground",
+    available ? "" : "border-border text-muted-foreground line-through",
+  ].join(" ");
 }
 
 /**
  * Read-only booking summary: the chosen day, the free slots and the loading or
  * error line. It never submits a booking; its button only asks the page to
- * open the booking form.
+ * open the booking form, and its slots are only selectable when the parent
+ * passes `onSelectSlot`.
  */
 export function BookingSummary({
   date,
@@ -40,6 +48,7 @@ export function BookingSummary({
   error,
   slotsLoading = false,
   selectedStart,
+  onSelectSlot,
   onOpenBooking,
 }: BookingSummaryProps) {
   return (
@@ -71,19 +80,23 @@ export function BookingSummary({
           <ul className="flex flex-wrap gap-2">
             {slots.map((slot) => {
               const isSelected = selectedStart === slot.start;
+              const className = chipClassName(isSelected, slot.available);
+              const label = formatTime(slot.start, timezone);
 
               return (
-                <li
-                  key={slot.start}
-                  className={[
-                    "rounded-full border px-4 py-2 text-sm",
-                    isSelected
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-input text-foreground",
-                    slot.available ? "" : "border-border text-muted-foreground line-through",
-                  ].join(" ")}
-                >
-                  {formatTime(slot.start, timezone)}
+                <li key={slot.start}>
+                  {onSelectSlot && slot.available ? (
+                    <button
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => onSelectSlot(slot.start)}
+                      className={className}
+                    >
+                      {label}
+                    </button>
+                  ) : (
+                    <span className={className}>{label}</span>
+                  )}
                 </li>
               );
             })}

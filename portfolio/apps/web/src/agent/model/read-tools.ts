@@ -90,7 +90,8 @@ export async function runReadTool(
       return {
         kind: 'projects',
         items: deps.profile.projects.filter(
-          (project) => wanted === undefined || wanted.includes(project.slug),
+          (project) =>
+            wanted === undefined || wanted.length === 0 || wanted.includes(project.slug),
         ),
       };
     }

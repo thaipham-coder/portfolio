@@ -9,24 +9,18 @@ import { ProjectCards } from '@/components/presentational/project-cards';
 /** Kinds of read-tool output that have a card. */
 export type WidgetKind = 'experience' | 'projects' | 'blog' | 'availability';
 
-/**
- * The card a read-tool output asks for, if any. The kind alone decides:
- * `profile` and `error` outputs stay text-only, and anything without a known
- * kind renders nothing.
- */
-export function widgetForOutput(output: unknown): { kind: WidgetKind } | undefined {
-  if (typeof output !== 'object' || output === null) return undefined;
-  const kind = (output as Record<string, unknown>).kind;
-  switch (kind) {
-    case 'experience':
-    case 'projects':
-    case 'blog':
-    case 'availability':
-      return { kind };
-    default:
-      return undefined;
-  }
-}
+/** A read-tool output that was validated as the props of one card. */
+export type Widget =
+  | { kind: 'experience'; experiences: Experience[]; education: string }
+  | { kind: 'projects'; items: Project[] }
+  | { kind: 'blog'; items: Post[] }
+  | {
+      kind: 'availability';
+      date: string;
+      slots: Slot[];
+      timezone: string;
+      error?: string;
+    };
 
 /** The output as a plain record, or null when it is another shape. */
 function record(value: unknown): Record<string, unknown> | null {
@@ -43,41 +37,31 @@ function objectItems(value: unknown): unknown[] | null {
 }
 
 /**
- * The card for one read-tool output, or null. Fields are checked before
- * rendering, so a foreign object passed as output never reaches the
- * presentational components.
+ * The card a read-tool output asks for, if any, with the fields the card reads
+ * already checked. `profile` and `error` outputs stay text-only, and a
+ * malformed object renders nothing instead of shadowing an earlier card.
  */
-export function ToolWidget({
-  output,
-  onOpenBooking,
-}: {
-  output: unknown;
-  onOpenBooking?: () => void;
-}) {
-  const widget = widgetForOutput(output);
+export function widgetForOutput(output: unknown): Widget | undefined {
   const data = record(output);
-  if (!widget || !data) return null;
+  if (!data) return undefined;
 
-  switch (widget.kind) {
+  switch (data.kind) {
     case 'experience': {
       const experiences = objectItems(data.experiences);
-      if (!experiences || typeof data.education !== 'string') return null;
-      return (
-        <ExperienceList
-          experiences={experiences as Experience[]}
-          education={data.education}
-        />
-      );
+      if (!experiences || typeof data.education !== 'string') return undefined;
+      return {
+        kind: 'experience',
+        experiences: experiences as Experience[],
+        education: data.education,
+      };
     }
     case 'projects': {
       const items = objectItems(data.items);
-      if (!items) return null;
-      return <ProjectCards projects={items as Project[]} />;
+      return items ? { kind: 'projects', items: items as Project[] } : undefined;
     }
     case 'blog': {
       const items = objectItems(data.items);
-      if (!items) return null;
-      return <PostList posts={items as Post[]} />;
+      return items ? { kind: 'blog', items: items as Post[] } : undefined;
     }
     case 'availability': {
       const slots = objectItems(data.slots);
@@ -88,17 +72,57 @@ export function ToolWidget({
         typeof timezone !== 'string' ||
         (error !== undefined && typeof error !== 'string')
       ) {
-        return null;
+        return undefined;
       }
+      return {
+        kind: 'availability',
+        date,
+        slots: slots as Slot[],
+        timezone,
+        ...(error === undefined ? {} : { error }),
+      };
+    }
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * The card for one read-tool output, or null. The output is validated by
+ * `widgetForOutput` first, so a foreign object never reaches the
+ * presentational components.
+ */
+export function ToolWidget({
+  output,
+  onOpenBooking,
+}: {
+  output: unknown;
+  onOpenBooking?: () => void;
+}) {
+  const widget = widgetForOutput(output);
+  if (!widget) return null;
+
+  switch (widget.kind) {
+    case 'experience':
+      return (
+        <ExperienceList
+          experiences={widget.experiences}
+          education={widget.education}
+        />
+      );
+    case 'projects':
+      return <ProjectCards projects={widget.items} />;
+    case 'blog':
+      return <PostList posts={widget.items} />;
+    case 'availability':
       return (
         <BookingSummary
-          date={date}
-          slots={slots as Slot[]}
-          timezone={timezone}
-          error={error}
+          date={widget.date}
+          slots={widget.slots}
+          timezone={widget.timezone}
+          error={widget.error}
           onOpenBooking={onOpenBooking}
         />
       );
-    }
   }
 }

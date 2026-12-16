@@ -126,6 +126,13 @@ describe('runReadTool', () => {
     });
   });
 
+  it('get_projects with an empty slug list returns all projects', async () => {
+    expect(await runReadTool('get_projects', { slugs: [] }, deps)).toEqual({
+      kind: 'projects',
+      items: profile.projects,
+    });
+  });
+
   it('search_blog matches lowercase substrings over title, excerpt and tags', async () => {
     expect(await runReadTool('search_blog', { query: 'HELLO' }, deps)).toEqual({
       kind: 'blog',

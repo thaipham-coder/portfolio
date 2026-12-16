@@ -3,6 +3,7 @@
 import { startTransition, useCallback, useEffect, useState } from "react";
 import type { Slot } from "@thaipham-coder/scheduling";
 import { Button } from "@thaipham-coder/ui/components/button";
+import { SLOT_ERROR } from "@/agent/model/read-tools";
 import { BookingForm, todayInTimeZone } from "@/components/BookingForm";
 import type { BookingDraft } from "@/components/BookingForm";
 
@@ -69,7 +70,7 @@ export function BookingSection() {
       } catch {
         if (!active) return;
         setSlots([]);
-        setSlotsError("Không tải được khung giờ trống. Vui lòng thử lại.");
+        setSlotsError(SLOT_ERROR);
       } finally {
         if (active) setSlotsLoading(false);
       }

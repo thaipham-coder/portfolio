@@ -14,7 +14,7 @@ const BY_TOOL = {
 type ToolName = keyof typeof BY_TOOL;
 
 function isMapped(name: string): name is ToolName {
-  return name in BY_TOOL;
+  return Object.hasOwn(BY_TOOL, name);
 }
 
 /** At most three unique follow-ups, from the last tool that has a mapping. */

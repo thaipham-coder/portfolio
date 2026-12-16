@@ -1,3 +1,4 @@
+import type { Post } from '@thaipham-coder/blog';
 import type { Slot } from '@thaipham-coder/scheduling';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -37,6 +38,35 @@ it('renders no card for get_profile', () => {
 it('renders no card for a foreign object', () => {
   const { container } = render(<ToolWidget output={{ kind: 'projects', items: 'nope' }} />);
   expect(container.firstChild).toBeNull();
+});
+
+it('renders the experience card', () => {
+  const experiences = [
+    {
+      company: 'Alpha Corp',
+      role: 'Frontend Engineer',
+      period: '2024 - 2026',
+      description: 'Xây dựng giao diện.',
+    },
+  ];
+  render(<ToolWidget output={{ kind: 'experience', experiences, education: 'Đại học ABC' }} />);
+  expect(screen.getByText('Alpha Corp')).toBeTruthy();
+  expect(screen.getByText('Đại học ABC')).toBeTruthy();
+});
+
+it('renders the blog card', () => {
+  const post: Post = {
+    slug: 'hello-world',
+    title: 'Hello world',
+    status: 'Published',
+    tags: [],
+    publishedAt: '2026-11-01',
+    excerpt: 'Bài đầu',
+    coverR2Url: null,
+    blocks: [],
+  };
+  render(<ToolWidget output={{ kind: 'blog', items: [post] }} />);
+  expect(screen.getByText(post.title)).toBeTruthy();
 });
 
 it('booking card only calls onOpenBooking, never /api/book', () => {
@@ -87,6 +117,73 @@ it('renders the card after the text and before follow-ups', () => {
   const card = screen.getByText(project.title);
   expect(text.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(container.querySelectorAll('[data-slot="message-content"]').length).toBe(1);
+});
+
+it('widgetForOutput rejects malformed objects', () => {
+  expect(widgetForOutput({ kind: 'projects', items: 'nope' })).toBeUndefined();
+  expect(
+    widgetForOutput({ kind: 'availability', date: '2026-12-17', slots: [], timezone: 1 }),
+  ).toBeUndefined();
+});
+
+it('renders no widget for a user message', () => {
+  render(
+    <ChatView
+      items={[
+        {
+          kind: 'chat',
+          id: 'chat:1',
+          message: {
+            id: 'm1',
+            role: 'user',
+            parts: [
+              {
+                type: 'tool-get_projects',
+                state: 'output-available',
+                output: { kind: 'projects', items: [project] },
+              },
+              { type: 'text', text: 'Xem dự án của bạn' },
+            ],
+          },
+        },
+      ]}
+      emptyLabel=""
+    />,
+  );
+  expect(screen.getByText('Xem dự án của bạn')).toBeTruthy();
+  expect(screen.queryByText(project.title)).toBeNull();
+});
+
+it('a malformed last output does not shadow an earlier valid card', () => {
+  render(
+    <ChatView
+      items={[
+        {
+          kind: 'chat',
+          id: 'chat:1',
+          message: {
+            id: 'm1',
+            role: 'assistant',
+            parts: [
+              {
+                type: 'tool-get_projects',
+                state: 'output-available',
+                output: { kind: 'projects', items: [project] },
+              },
+              { type: 'text', text: 'Đây là dự án.' },
+              {
+                type: 'tool-get_projects',
+                state: 'output-available',
+                output: { kind: 'projects', items: 'nope' },
+              },
+            ],
+          },
+        },
+      ]}
+      emptyLabel=""
+    />,
+  );
+  expect(screen.getByText(project.title)).toBeTruthy();
 });
 
 it('only the last tool with a widget renders a card', () => {
