@@ -332,12 +332,12 @@ export function AgentConsoleProvider({
   const autoSendClosingFor = useRef<string | undefined>(undefined);
 
   /**
-   * Runs one parsed command (typed or from a tool call), recording it in the
-   * thread. Resolves with the outcome so tool calls can report it back to the
-   * model.
+   * Runs one parsed command without recording it in the thread. Tool calls
+   * reuse the same path as the typed form but already show as their tool
+   * part, so they must not add a second turn.
    */
-  const runParsedCommand = useCallback(
-    async (raw: string, command: ConsoleCommand): Promise<CommandOutcome> => {
+  const executeCommand = useCallback(
+    async (command: ConsoleCommand): Promise<CommandOutcome> => {
       if (command.kind === 'clear') {
         setThread([]);
         setChatMessages.current([]);
@@ -349,32 +349,10 @@ export function AgentConsoleProvider({
         );
         return { status: 'ok', detail: '' };
       }
-
-      const id = nextEntryId.current;
-      nextEntryId.current += 1;
-      const itemId = `cmd:${id}` as const;
-      setThread((current) => [...current, { kind: 'command', id: itemId, command: raw }]);
-
-      /** Attaches the outcome to the command turn, then returns it unchanged. */
-      const settle = (outcome: CommandOutcome): CommandOutcome => {
-        setThread((current) =>
-          current.map((item) =>
-            item.kind === 'command' && item.id === itemId
-              ? { ...item, result: { detail: outcome.detail, failed: outcome.status === 'error' } }
-              : item,
-          ),
-        );
-        return outcome;
-      };
+      if (command.kind === 'help') return { status: 'ok', detail: HELP };
+      if (command.kind === 'error') return { status: 'error', detail: command.message };
 
       try {
-        if (command.kind === 'help') {
-          return settle({ status: 'ok', detail: HELP });
-        }
-        if (command.kind === 'error') {
-          return settle({ status: 'error', detail: command.message });
-        }
-
         const active = agent ?? getAgent();
         let result: unknown;
         if (command.kind === 'snapshot') {
@@ -392,12 +370,38 @@ export function AgentConsoleProvider({
           highlightAgentTarget(command.steps[0].ref);
         }
 
-        return settle(refused ? { status: 'error', detail } : { status: 'ok', detail });
+        return refused ? { status: 'error', detail } : { status: 'ok', detail };
       } catch (error) {
-        return settle({ status: 'error', detail: formatError(error) });
+        return { status: 'error', detail: formatError(error) };
       }
     },
     [agent, activeId],
+  );
+
+  /**
+   * Runs one parsed command from the prompt as a thread turn, recording it
+   * and its outcome. Resolves with the outcome so callers can reuse it.
+   */
+  const runParsedCommand = useCallback(
+    async (raw: string, command: ConsoleCommand): Promise<CommandOutcome> => {
+      if (command.kind === 'clear') return executeCommand(command);
+
+      const id = nextEntryId.current;
+      nextEntryId.current += 1;
+      const itemId = `cmd:${id}` as const;
+      setThread((current) => [...current, { kind: 'command', id: itemId, command: raw }]);
+
+      const outcome = await executeCommand(command);
+      setThread((current) =>
+        current.map((item) =>
+          item.kind === 'command' && item.id === itemId
+            ? { ...item, result: { detail: outcome.detail, failed: outcome.status === 'error' } }
+            : item,
+        ),
+      );
+      return outcome;
+    },
+    [executeCommand],
   );
 
   const runCommand = useCallback(
@@ -555,14 +559,14 @@ export function AgentConsoleProvider({
       settlingToolCalls.current.add(toolCallId);
       void handleToolCall({
         toolCall,
-        run: runParsedCommand,
+        run: (_raw, command) => executeCommand(command),
         addToolOutput: (options) => reportToolOutput(toolCall, options),
       }).finally(() => {
         settlingToolCalls.current.delete(toolCallId);
         setPendingToolCallsVersion((version) => version + 1);
       });
     }
-  }, [messages, chatStatus, pendingToolCallsVersion, runParsedCommand, reportToolOutput]);
+  }, [messages, chatStatus, pendingToolCallsVersion, executeCommand, reportToolOutput]);
 
   /**
    * Stops the in-flight reply and settles every call still waiting: a call

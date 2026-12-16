@@ -215,7 +215,7 @@ it('bấm starter prompt gửi luôn câu đó cho model', () => {
   expect(sendMessage).toHaveBeenCalledWith({ text: STARTER_PROMPTS[0].label });
 });
 
-it('tool đã chạy hiện card tóm tắt và chip follow-up gửi câu gợi ý cho model', () => {
+it('tool đã chạy hiện đúng một dòng trace với summary và chip follow-up gửi câu gợi ý cho model', () => {
   const sendMessage = vi.fn();
   const chat = fakeChat({
     sendMessage,
@@ -229,18 +229,41 @@ it('tool đã chạy hiện card tóm tắt và chip follow-up gửi câu gợi 
             toolName: 'go',
             state: 'output-available',
             input: { destination: 'blog' },
-            output: 'ok',
+            output: { summary: 'Đã mở blog' },
           },
         ],
       },
     ],
   });
-  renderConsole(<AgentConsole />, { chat });
+  const { container } = renderConsole(<AgentConsole />, { chat });
 
-  // The card summarises the input; the chip is the suggested next message.
-  expect(screen.getByText('blog')).toBeTruthy();
+  // ToolLine is the only row for a tool: its summary shows, no card does.
+  expect(screen.getByText('Đã mở blog')).toBeTruthy();
+  expect(container.querySelectorAll('[data-slot="trace"]')).toHaveLength(1);
+  expect(container.querySelector('[data-slot="card"]')).toBeNull();
+
+  // The chip is the suggested next message.
   fireEvent.click(screen.getByRole('button', { name: 'Xem blog của bạn' }));
   expect(sendMessage).toHaveBeenCalledWith({ text: 'Xem blog của bạn' });
+});
+
+it('onToolCall không tạo turn lệnh cmd trong thread', async () => {
+  const agentAct = vi.fn(async () => ({ ok: true }));
+  const agent = { snapshot: () => [], query: vi.fn(), act: agentAct };
+  const addToolOutput = vi.fn();
+  useChatMock.mockReturnValue(fakeChat({ addToolOutput }));
+
+  renderConsole(<AgentConsole />, { agent });
+
+  await act(async () => {
+    lastUseChatOptions().onToolCall({
+      toolCall: { toolName: 'theme', toolCallId: 'call-1', input: { value: 'dark' } },
+    });
+  });
+
+  await waitFor(() => expect(addToolOutput).toHaveBeenCalled());
+  // The tool part is the only trace of the call; no typed-command turn is added.
+  expect(screen.queryByText('theme')).toBeNull();
 });
 
 it('text assistant đang streaming chỉ hiện sau nhịp thinking', async () => {

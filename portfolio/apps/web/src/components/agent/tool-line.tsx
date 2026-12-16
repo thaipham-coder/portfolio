@@ -23,6 +23,22 @@ function format(value: unknown): string {
   }
 }
 
+/**
+ * A tool output split for display: the human-readable `summary` stays on the
+ * row, the rest is raw payload for the technical-details toggle. Legacy
+ * outputs without a summary keep their whole value as payload.
+ */
+function readOutput(output: unknown): { summary?: string; detail?: string } {
+  if (typeof output !== 'object' || output === null || Array.isArray(output)) {
+    return output === undefined ? {} : { detail: format(output) };
+  }
+  const { summary, ...payload } = output as Record<string, unknown>;
+  return {
+    summary: typeof summary === 'string' ? summary : undefined,
+    detail: Object.keys(payload).length === 0 ? undefined : format(payload),
+  };
+}
+
 function Dot({ className }: { className: string }) {
   return <span className={cn('size-1.5 shrink-0 rounded-full', className)} />;
 }
@@ -40,7 +56,7 @@ const TONE_DOT = {
  * Approval requests stay outside `Trace` as an `Item` without Approve/Deny
  * buttons: the AlertDialog is the only gate.
  */
-export function ToolLine({ part, streaming }: { part: ChatPartLike; streaming: boolean }) {
+export function ToolLine({ part }: { part: ChatPartLike; streaming: boolean }) {
   if (part.state === 'approval-requested') {
     return (
       <Item variant="muted" size="sm">
@@ -67,21 +83,28 @@ export function ToolLine({ part, streaming }: { part: ChatPartLike; streaming: b
   }
 
   if (part.state === 'output-available') {
+    const { summary, detail } = readOutput(part.output);
     return (
       <Trace>
-        <TraceCollapsible defaultOpen={streaming}>
-          <TraceCollapsibleTrigger>
-            <TraceLine>
-              <TraceIcon>{dot}</TraceIcon>
-              <TraceTitle>{described.label}</TraceTitle>
-            </TraceLine>
-          </TraceCollapsibleTrigger>
-          <TraceCollapsibleContent>
-            <CodeBlock size="sm">
-              <CodeBlockContent>{format(part.output)}</CodeBlockContent>
-            </CodeBlock>
-          </TraceCollapsibleContent>
-        </TraceCollapsible>
+        <TraceLine>
+          <TraceIcon>{dot}</TraceIcon>
+          <TraceTitle>{described.label}</TraceTitle>
+          {summary === undefined ? null : (
+            <span className="min-w-0 truncate text-muted-foreground/70">{summary}</span>
+          )}
+        </TraceLine>
+        {detail === undefined ? null : (
+          <TraceCollapsible defaultOpen={false}>
+            <TraceCollapsibleTrigger>
+              <TraceTitle>Chi tiết kỹ thuật</TraceTitle>
+            </TraceCollapsibleTrigger>
+            <TraceCollapsibleContent>
+              <CodeBlock size="sm">
+                <CodeBlockContent>{detail}</CodeBlockContent>
+              </CodeBlock>
+            </TraceCollapsibleContent>
+          </TraceCollapsible>
+        )}
       </Trace>
     );
   }

@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Badge } from '@thaipham-coder/ui/components/badge';
 import { Bubble, BubbleContent } from '@thaipham-coder/ui/components/bubble';
@@ -19,7 +19,6 @@ import { followUpsFor } from './follow-ups';
 import { Mark, type MarkState } from './mark';
 import { Markdown } from './markdown';
 import { ReasoningLine } from './reasoning-line';
-import { ToolCard } from './tool-card';
 import { ToolLine } from './tool-line';
 import type { ChatMessageLike, ChatPartLike, ThreadItem } from './types';
 import { useThinkingPace } from './use-thinking-pace';
@@ -119,13 +118,7 @@ function ChatTurn({
             return <ReasoningLine key={index} part={part} streaming={isStreaming(part)} />;
           }
           if (part.type.startsWith('tool-')) {
-            return (
-              <Fragment key={index}>
-                <ToolLine part={part} streaming={isStreaming(part)} />
-                {/* The approval Item already comes from ToolLine; a second one would duplicate it. */}
-                {part.state === 'approval-requested' ? null : <ToolCard part={part} />}
-              </Fragment>
-            );
+            return <ToolLine key={index} part={part} streaming={isStreaming(part)} />;
           }
           return null;
         })}
