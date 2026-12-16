@@ -23,6 +23,9 @@ describe('buildLlmsTxt', () => {
       }
     }
   });
+  it('không còn nhắc tool MCP navigate_section', () => {
+    expect(text).not.toContain('navigate_section');
+  });
   it('không lộ email/phone hay lệnh dlx', () => {
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
     expect(text).not.toContain('pnpm dlx');

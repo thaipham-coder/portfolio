@@ -1,8 +1,13 @@
+import type { Post } from '@thaipham-coder/blog';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SidebarProvider } from '@thaipham-coder/ui/components/sidebar';
 import { AgentConsoleProvider } from '@/components/agent/use-agent-console';
 import { Sidebar } from '@/components/sidebar';
+import { profile } from '@/data/profile';
+
+const posts: Post[] = [];
+const providerProps = { profile, posts, onOpenBooking: vi.fn() };
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -17,7 +22,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 function renderRail(mode: 'agent' | 'page' = 'agent') {
   const onModeChange = vi.fn();
   render(
-    <AgentConsoleProvider>
+    <AgentConsoleProvider {...providerProps}>
       <SidebarProvider>
         <Sidebar mode={mode} onModeChange={onModeChange} activeSection="about" onNavigate={vi.fn()} />
       </SidebarProvider>
@@ -56,7 +61,7 @@ it('rail ở page mode không có New chat', () => {
 
 it('sidebar mở rộng ở page mode hiện "On this page"', () => {
   render(
-    <AgentConsoleProvider>
+    <AgentConsoleProvider {...providerProps}>
       <SidebarProvider>
         <Sidebar mode="page" onModeChange={vi.fn()} activeSection="about" onNavigate={vi.fn()} />
       </SidebarProvider>
@@ -67,7 +72,7 @@ it('sidebar mở rộng ở page mode hiện "On this page"', () => {
 
 it('inset content là card surface, sidebar frame không trắng', () => {
   render(
-    <AgentConsoleProvider>
+    <AgentConsoleProvider {...providerProps}>
       <SidebarProvider>
         <Sidebar mode="page" onModeChange={vi.fn()} activeSection="about" onNavigate={vi.fn()} />
       </SidebarProvider>

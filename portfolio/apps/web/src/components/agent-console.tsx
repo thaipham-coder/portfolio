@@ -7,7 +7,7 @@ import { AgentWelcome } from '@/components/agent/agent-welcome';
 import { AgentPromptInput } from '@/components/agent/prompt-input';
 import { useAgentConsole } from '@/components/agent/use-agent-console';
 
-export type { AgentLike, ChatLike, ChatMessageLike, ChatPartLike } from '@/components/agent/types';
+export type { ChatLike, ChatMessageLike, ChatPartLike } from '@/components/agent/types';
 
 /**
  * The console's one surface: the agent-mode main area. All conversation state

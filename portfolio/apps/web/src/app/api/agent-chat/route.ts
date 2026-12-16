@@ -84,9 +84,6 @@ export async function POST(request: Request) {
     system: buildSystemPrompt(),
     messages,
     abortSignal: request.signal,
-    toolApproval: {
-      book_submit: { type: 'user-approval', reason: 'Gửi đặt lịch cần xác nhận' },
-    },
   });
 
   return createUIMessageStreamResponse({
