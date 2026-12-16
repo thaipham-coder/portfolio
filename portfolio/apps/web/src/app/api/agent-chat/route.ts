@@ -32,6 +32,55 @@ function isSameOrigin(request: Request): boolean {
   }
 }
 
+const ORPHAN_TOOL_CALL_TEXT = 'Đã bỏ qua thao tác không có kết quả.';
+
+/**
+ * Stale history (an old session, an aborted run) can carry a tool call with no
+ * matching result. The model rejects such a prompt with
+ * `AI_MissingToolResultsError`, so drop the orphaned call instead of
+ * forwarding it. An assistant message left with no parts gets a short text
+ * part so the history stays well-formed.
+ */
+function sanitizeMessages(messages: ModelMessage[]): ModelMessage[] {
+  const toolResultIds = new Set<string>();
+
+  for (const message of messages) {
+    if (typeof message.content === 'string') continue;
+    for (const part of message.content) {
+      if (part.type === 'tool-result') toolResultIds.add(part.toolCallId);
+    }
+  }
+
+  return messages.map((message) => {
+    if (message.role !== 'assistant' || typeof message.content === 'string') return message;
+
+    const content = message.content.filter(
+      (part) => part.type !== 'tool-call' || toolResultIds.has(part.toolCallId),
+    );
+    if (content.length === message.content.length) return message;
+
+    return {
+      ...message,
+      content:
+        content.length > 0 ? content : [{ type: 'text', text: ORPHAN_TOOL_CALL_TEXT }],
+    };
+  });
+}
+
+/**
+ * Provider failures become short Vietnamese messages: a quota error (429)
+ * reads as a spent free allowance, anything else as a temporary outage.
+ */
+function friendlyErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+
+  if (message.includes('429') || message.includes('free-models-per-day')) {
+    return 'Đã hết lượt gọi miễn phí, thử lại sau.';
+  }
+
+  return 'Agent tạm thời không phản hồi, thử lại sau.';
+}
+
 /**
  * `POST /api/agent-chat` -> UI message stream.
  *
@@ -82,14 +131,18 @@ export async function POST(request: Request) {
     model,
     tools: agentTools,
     system: buildSystemPrompt(),
-    messages,
+    messages: sanitizeMessages(messages),
     abortSignal: request.signal,
+    onError: ({ error }) => friendlyErrorMessage(error),
     toolApproval: {
       book_submit: { type: 'user-approval', reason: 'Gửi đặt lịch cần xác nhận' },
     },
   });
 
   return createUIMessageStreamResponse({
-    stream: toUIMessageStream({ stream: result.stream }),
+    // `streamText` reports the error server-side, but the UI stream is what
+    // decides the text the client displays; map it there too so the user
+    // never sees the raw `An error occurred.` fallback.
+    stream: toUIMessageStream({ stream: result.stream, onError: friendlyErrorMessage }),
   });
 }

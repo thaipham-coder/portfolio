@@ -1,3 +1,4 @@
+import type { ModelMessage } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 
 // The model provider is only a switch here: the route's configuration is
@@ -5,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 const captured = vi.hoisted(() => ({
   configured: false,
   streamTextOptions: undefined as Record<string, unknown> | undefined,
+  streamParts: [] as unknown[],
 }));
 
 vi.mock('@/agent/model/provider', () => ({
@@ -23,6 +25,7 @@ vi.mock('ai', async (importOriginal) => {
       return {
         stream: new ReadableStream({
           start(controller) {
+            for (const part of captured.streamParts) controller.enqueue(part);
             controller.close();
           },
         }),
@@ -39,6 +42,26 @@ function request(headers?: HeadersInit) {
     headers,
     body: JSON.stringify({ messages: [] }),
   });
+}
+
+function requestWithMessages(messages: unknown[]) {
+  return new Request('http://localhost/api/agent-chat', {
+    method: 'POST',
+    body: JSON.stringify({ messages }),
+  });
+}
+
+function sentMessages(): ModelMessage[] {
+  return captured.streamTextOptions?.messages as ModelMessage[];
+}
+
+async function captureRun<T>(run: () => Promise<T>): Promise<T> {
+  captured.configured = true;
+  try {
+    return await run();
+  } finally {
+    captured.configured = false;
+  }
 }
 
 describe('POST /api/agent-chat', () => {
@@ -70,5 +93,66 @@ describe('POST /api/agent-chat', () => {
     expect(captured.streamTextOptions?.toolApproval).toEqual({
       book_submit: { type: 'user-approval', reason: 'Gửi đặt lịch cần xác nhận' },
     });
+  });
+
+  it('bỏ tool call không có kết quả và thêm text thay thế khi message rỗng', async () => {
+    await captureRun(() =>
+      POST(
+        requestWithMessages([
+          { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Tìm dự án React' }] },
+          {
+            id: 'a1',
+            role: 'assistant',
+            parts: [
+              {
+                type: 'tool-query',
+                toolCallId: 'call-orphan',
+                state: 'input-available',
+                input: { tag: 'react' },
+              },
+            ],
+          },
+        ]),
+      ),
+    );
+
+    const messages = sentMessages();
+    const toolCallIds = messages
+      .filter((message) => message.role === 'assistant')
+      .flatMap((message) => (typeof message.content === 'string' ? [] : message.content))
+      .filter((part) => part.type === 'tool-call')
+      .map((part) => part.toolCallId);
+
+    expect(toolCallIds).not.toContain('call-orphan');
+    expect(messages).toContainEqual({
+      role: 'assistant',
+      content: [{ type: 'text', text: 'Đã bỏ qua thao tác không có kết quả.' }],
+    });
+  });
+
+  it('map lỗi provider sang thông báo tiếng Việt thân thiện', async () => {
+    await captureRun(() => POST(request()));
+
+    const onError = captured.streamTextOptions?.onError as
+      | ((event: { error: unknown }) => unknown)
+      | undefined;
+
+    expect(onError?.({ error: new Error('429 free-models-per-day') })).toBe(
+      'Đã hết lượt gọi miễn phí, thử lại sau.',
+    );
+    expect(onError?.({ error: new Error('provider exploded') })).toBe(
+      'Agent tạm thời không phản hồi, thử lại sau.',
+    );
+  });
+
+  it('hiển thị thông báo tiếng Việt thay cho "An error occurred." trong UI stream', async () => {
+    captured.streamParts = [{ type: 'error', error: new Error('429 free-models-per-day') }];
+    try {
+      const response = await captureRun(() => POST(request()));
+
+      expect(await response.text()).toContain('Đã hết lượt gọi miễn phí, thử lại sau.');
+    } finally {
+      captured.streamParts = [];
+    }
   });
 });
