@@ -16,6 +16,7 @@ import {
   MessageScrollerViewport,
 } from '@thaipham-coder/ui/components/message-scroller';
 import { MESSAGE_ANIMATIONS } from '@/lib/message-animations';
+import { formatActivity, trackActivity } from './activity-summary';
 import { followUpsFor } from './follow-ups';
 import { Mark, type MarkState } from './mark';
 import { Markdown } from './markdown';
@@ -96,11 +97,13 @@ function PacedText({ children }: { children: ReactNode }) {
 function ChatTurn({
   message,
   lastAssistant,
+  busy,
   onFollowUp,
   onOpenBooking,
 }: {
   message: ChatMessageLike;
   lastAssistant: boolean;
+  busy: boolean;
   onFollowUp?: (text: string) => void;
   onOpenBooking?: () => void;
 }) {
@@ -110,10 +113,12 @@ function ChatTurn({
   // for every part to settle so neither appears while the tool runs or the
   // text is still streaming in.
   const settled = !isUser && isSettled(message);
+  const toolCount = message.parts.filter((part) => part.type.startsWith('tool-')).length;
+  const { durationMs } = trackActivity(message.id, settled, busy);
   // Only the newest assistant turn offers follow-ups, derived from the tools
   // it ran; the chips send a fresh message into the same thread.
   const followUps =
-    lastAssistant && settled && onFollowUp
+    lastAssistant && settled && !busy && onFollowUp
       ? followUpsFor(
           message.parts.flatMap((part) =>
             part.type.startsWith('tool-') ? [part.type.slice('tool-'.length)] : [],
@@ -163,6 +168,11 @@ function ChatTurn({
           }
           return null;
         })}
+        {settled && !busy ? (
+          <p className="text-xs text-muted-foreground">
+            {formatActivity(durationMs, toolCount)}
+          </p>
+        ) : null}
         {widgetPart ? (
           <ToolWidget output={widgetPart.output} onOpenBooking={onOpenBooking} />
         ) : null}
@@ -212,11 +222,13 @@ function CommandTurn({ item }: { item: Extract<ThreadItem, { kind: 'command' }> 
 function ThreadTurn({
   item,
   lastAssistant,
+  busy,
   onFollowUp,
   onOpenBooking,
 }: {
   item: ThreadItem;
   lastAssistant: boolean;
+  busy: boolean;
   onFollowUp?: (text: string) => void;
   onOpenBooking?: () => void;
 }) {
@@ -236,6 +248,7 @@ function ThreadTurn({
         <ChatTurn
           message={item.message}
           lastAssistant={lastAssistant}
+          busy={busy}
           onFollowUp={onFollowUp}
           onOpenBooking={onOpenBooking}
         />
@@ -287,6 +300,7 @@ export function ChatView({
                   key={item.id}
                   item={item}
                   lastAssistant={index === newestAssistant}
+                  busy={busy}
                   onFollowUp={onFollowUp}
                   onOpenBooking={onOpenBooking}
                 />

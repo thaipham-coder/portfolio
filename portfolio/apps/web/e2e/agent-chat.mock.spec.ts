@@ -76,6 +76,8 @@ test('1. a normal prompt renders the assistant markdown', async ({ page }) => {
   await expect(
     page.locator('[data-streamdown="strong"]').filter({ hasText: 'agent' }),
   ).toBeVisible();
+
+  await expect(page.getByText(/Đã xong · .* công cụ/)).toBeVisible();
 });
 
 test('2. a tool part with output renders a Trace row with its output', async ({ page }) => {
