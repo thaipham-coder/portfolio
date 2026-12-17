@@ -9,6 +9,7 @@ import { Empty, EmptyHeader, EmptyTitle } from '@thaipham-coder/ui/components/em
 import { Message, MessageContent } from '@thaipham-coder/ui/components/message';
 import {
   MessageScroller,
+  MessageScrollerButton,
   MessageScrollerContent,
   MessageScrollerItem,
   MessageScrollerProvider,
@@ -303,6 +304,7 @@ export function ChatView({
             ) : null}
           </MessageScrollerContent>
         </MessageScrollerViewport>
+        <MessageScrollerButton direction="end" aria-label="Cuộn xuống dưới cùng" />
       </MessageScroller>
     </MessageScrollerProvider>
   );

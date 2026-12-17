@@ -239,3 +239,26 @@ test('6. thread and pinned composer stay within a readable column', async ({ pag
   const composer = await page.getByRole('form', { name: 'Console lệnh' }).boundingBox();
   expect(composer?.width).toBeLessThanOrEqual(MAX_COLUMN);
 });
+
+test('7. scroll-to-bottom button returns a scrolled-up thread to the end', async ({ page }) => {
+  const line = 'Dòng nội dung dài để cuộn.';
+  await page.route('**/api/agent-chat', (route) =>
+    fulfillStream(route, textResponse(Array.from({ length: 200 }, () => line).join('\n\n'))),
+  );
+
+  await openConsole(page);
+  await sendPrompt(page, 'Chào agent');
+  await expect(page.getByText(line).first()).toBeVisible();
+
+  const viewport = page.getByLabel('Hội thoại');
+  await viewport.hover();
+  await page.mouse.wheel(0, -4000);
+
+  const button = page.getByRole('button', { name: 'Cuộn xuống dưới cùng' });
+  await expect(button).toHaveAttribute('data-active', 'true');
+  await button.click();
+
+  await expect
+    .poll(() => viewport.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight))
+    .toBeLessThan(96);
+});
