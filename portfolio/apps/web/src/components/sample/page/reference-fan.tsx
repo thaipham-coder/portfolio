@@ -31,6 +31,7 @@ const spring = { type: 'spring', stiffness: 240, damping: 24 } as const;
 
 export function SampleReferenceFan() {
   const still = useReducedMotion() ?? false;
+  // jsdom has no IntersectionObserver: skip whileInView there (initial stays the same).
   const canObserve = typeof IntersectionObserver !== 'undefined';
   const description = referenceCards
     .map((c) => (c.from ? `${c.label} from ${c.from}` : c.label))
@@ -42,9 +43,10 @@ export function SampleReferenceFan() {
         role="img"
         aria-label={`Blurred previews: ${description}`}
         className="relative mx-auto h-[214px] w-full max-w-[360px]"
-        initial={still || !canObserve ? 'fanned' : 'stacked'}
+        initial="stacked"
         {...(canObserve ? { whileInView: 'fanned', viewport: { once: true, margin: '-80px' } } : {})}
         whileHover={still ? undefined : 'spread'}
+        transition={still ? { duration: 0 } : undefined}
       >
         {referenceCards.map((card, index) => (
           <motion.div
