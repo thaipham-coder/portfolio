@@ -1,89 +1,37 @@
 'use client';
 
-import { Avatar, AvatarFallback } from '@thaipham-coder/ui/components/avatar';
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from '@thaipham-coder/ui/components/hover-card';
-import { certificatePreviews, educationGroups } from '@/data/sample/portfolio';
+import { GraduationCap } from 'lucide-react';
+import { Card } from '@thaipham-coder/ui/components/card';
+import { profile } from '@/data/profile';
 import { BlurFade } from '../motion';
-import { SampleReferenceFan } from './reference-fan';
+import { SampleComingSoon } from './coming-soon';
 import { SampleSection } from './section';
 
 export function SampleEducationSection() {
   return (
-    <SampleSection id="education" index={4} title="Education & certificates">
+    <SampleSection id="education" index={5} title="Học vấn & chứng chỉ">
       <div className="grid gap-10 sm:grid-cols-2 sm:gap-8">
-          {educationGroups.map((group, groupIndex) => (
-            <div key={group.label}>
-              <BlurFade inView delay={groupIndex * 0.05}>
-                <p className="mb-4 text-xs font-medium text-subtle">{group.label}</p>
-              </BlurFade>
-              {group.items.length === 0 ? (
-                // nothing to list yet (university goes here later)
-                <BlurFade inView delay={groupIndex * 0.05}>
-                  <div className="grid h-28 place-items-center rounded-xl border border-dashed border-border-strong text-sm text-subtle">
-                    Coming soon
-                  </div>
-                </BlurFade>
-              ) : (
-                <div className="relative ml-3 border-l border-border">
-                  {group.items.map((item, index) => {
-                    const preview = certificatePreviews[item.title];
-                    const link = (
-                      <a href={item.href} target="_blank" rel="noreferrer" className="group block">
-                        <Avatar className="absolute top-0 -left-[12.5px] size-6 bg-background ring-1 ring-border">
-                          <AvatarFallback className="text-[10px] font-semibold">
-                            {item.org[0]}
-                          </AvatarFallback>
-                        </Avatar>
-                        <p className="font-medium decoration-border-strong underline-offset-4 group-hover:underline">
-                          {item.title}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {item.org} · {item.period}
-                        </p>
-                      </a>
-                    );
-                    return (
-                      <BlurFade
-                        inView
-                        delay={groupIndex * 0.05 + index * 0.05}
-                        key={item.title}
-                        className="relative pb-6 pl-7 last:pb-0"
-                      >
-                        {preview ? (
-                          <HoverCard>
-                            <HoverCardTrigger render={link} />
-                            <HoverCardContent className="w-auto p-1">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={preview.src}
-                                alt=""
-                                width={preview.width}
-                                height={preview.height}
-                                className="h-auto w-[340px] rounded-lg"
-                              />
-                            </HoverCardContent>
-                          </HoverCard>
-                        ) : (
-                          link
-                        )}
-                      </BlurFade>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          ))}
+        <div>
+          <BlurFade inView>
+            <p className="mb-4 text-xs font-medium text-subtle">Học vấn</p>
+          </BlurFade>
+          <BlurFade inView delay={0.05}>
+            <Card className="flex-row items-start gap-3 p-5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground ring-1 ring-border">
+                <GraduationCap className="size-4" />
+              </span>
+              <p className="text-sm leading-6">{profile.education}</p>
+            </Card>
+          </BlurFade>
         </div>
-
-      <div id="references" className="mt-14 scroll-mt-24">
-        <BlurFade inView>
-          <p className="mb-6 text-xs font-medium text-subtle">References</p>
-        </BlurFade>
-        <SampleReferenceFan />
+        <div>
+          <BlurFade inView delay={0.05}>
+            <p className="mb-4 text-xs font-medium text-subtle">Chứng chỉ</p>
+          </BlurFade>
+          <BlurFade inView delay={0.1}>
+            <SampleComingSoon />
+          </BlurFade>
+        </div>
       </div>
     </SampleSection>
   );

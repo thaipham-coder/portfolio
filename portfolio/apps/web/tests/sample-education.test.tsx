@@ -1,17 +1,15 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { SampleEducationSection } from '@/components/sample/page/education';
-import { educationGroups } from '@/data/sample/portfolio';
+import { profile } from '@/data/profile';
 
 afterEach(cleanup);
 
-it('hiện 2 cột, chứng chỉ, placeholder giáo dục và fan reference', () => {
+it('hiện học vấn thật, placeholder chứng chỉ và không còn fan reference', () => {
   render(<SampleEducationSection />);
-  expect(screen.getByText('Education')).toBeTruthy();
-  expect(screen.getByText('Certificates')).toBeTruthy();
+  expect(screen.getByText('Học vấn')).toBeTruthy();
+  expect(screen.getByText('Chứng chỉ')).toBeTruthy();
+  expect(screen.getByText(profile.education)).toBeTruthy();
   expect(screen.getByText('Coming soon')).toBeTruthy();
-  for (const item of educationGroups.find((g) => g.label === 'Certificates')!.items) {
-    expect(screen.getByText(item.title)).toBeTruthy();
-  }
-  expect(screen.getByRole('img', { name: /Blurred previews/ })).toBeTruthy();
+  expect(screen.queryByRole('img', { name: /Blurred previews/ })).toBeNull();
 });
