@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 function renderShell() {
-  return render(<AppShell profile={profile} posts={posts} />);
+  return render(<AppShell profile={profile} posts={posts} presentation="default" />);
 }
 
 function sidebar() {

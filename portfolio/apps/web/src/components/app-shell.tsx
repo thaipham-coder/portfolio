@@ -4,11 +4,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Container } from '@thaipham-coder/ui/components/Container';
 import { SidebarInset, SidebarProvider } from '@thaipham-coder/ui/components/sidebar';
 import type { Post } from '@thaipham-coder/blog';
+import { TEMPORARY_SAMPLE } from '@/config/temporary-sample';
 import type { Profile } from '@/data/profile';
 import { isSectionId, parseDetailKey, type SectionId } from '@/lib/sections';
 import { AgentConsole } from './agent-console';
 import { AgentConsoleProvider, useAgentConsole } from './agent/use-agent-console';
 import { ContentView } from './content-view';
+import { SampleAppShell } from './sample/app-shell';
 import { Sidebar } from './sidebar';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
@@ -32,7 +34,7 @@ function PageFooter({ onShowAgent }: { onShowAgent: () => void }) {
  * page content stays mounted in agent mode (hidden + inert) so page state and
  * scroll position survive a mode switch.
  */
-export function AppShell({ profile, posts }: { profile: Profile; posts: Post[] }) {
+function DefaultAppShell({ profile, posts }: { profile: Profile; posts: Post[] }) {
   const [mode, setMode] = useState<ShellMode>('agent');
   const [activeSection, setActiveSection] = useState<SectionId>('about');
   const [detailKey, setDetailKey] = useState<string | null>(null);
@@ -98,4 +100,25 @@ export function AppShell({ profile, posts }: { profile: Profile; posts: Post[] }
       </SidebarProvider>
     </AgentConsoleProvider>
   );
+}
+
+export interface AppShellProps {
+  profile: Profile;
+  posts: Post[];
+  /** 'sample' dresses the site like the sample repo; 'default' is the app's own shell. */
+  presentation?: 'sample' | 'default';
+}
+
+/**
+ * Presentation dispatcher: the temporary sample surface or the app's own
+ * shell. The flag lives in `config/temporary-sample.ts`; tests pass
+ * `presentation` explicitly.
+ */
+export function AppShell({
+  profile,
+  posts,
+  presentation = TEMPORARY_SAMPLE ? 'sample' : 'default',
+}: AppShellProps) {
+  if (presentation === 'sample') return <SampleAppShell profile={profile} posts={posts} />;
+  return <DefaultAppShell profile={profile} posts={posts} />;
 }
