@@ -1,6 +1,6 @@
 'use client';
 
-import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { LayoutGrid } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@thaipham-coder/ui/components/toggle-group';
 import { Mark } from '@/components/agent/mark';

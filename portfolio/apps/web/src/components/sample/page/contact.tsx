@@ -15,6 +15,9 @@ const SOCIALS = [
   { href: profile.links.huggingface, label: 'Hugging Face', Icon: HuggingFaceIcon },
 ];
 
+// Read once: the footer year must not be an unstable value during prerender.
+const YEAR = new Date().getFullYear();
+
 export function SampleContactSection() {
   return (
     <SampleSection id="contact" index={6} title="Contact">
@@ -54,7 +57,7 @@ export function SamplePageFooter({ onAskAgent }: { onAskAgent: () => void }) {
   return (
     <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-8 text-xs text-subtle">
       <span>
-        © {new Date().getFullYear()} {profile.name}
+        © {YEAR} {profile.name}
       </span>
       <Button
         type="button"

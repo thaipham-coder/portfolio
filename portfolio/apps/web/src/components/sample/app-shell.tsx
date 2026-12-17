@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import type { Post } from '@thaipham-coder/blog';
 import {
@@ -31,21 +31,25 @@ import { SampleSidebar } from './sidebar';
 export function SampleAppShell({ profile, posts }: { profile: Profile; posts: Post[] }) {
   const [mode, setMode] = useState<ShellMode>('agent');
   const [activeSection, setActiveSection] = useState<SampleSectionId>('about');
-  const [pendingSection, setPendingSection] = useState<SampleSectionId | null>(null);
+  const [focusTick, setFocusTick] = useState(0);
+  const pendingSection = useRef<SampleSectionId | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
   const reduceMotion = useReducedMotion();
 
   // Scroll after the mode switch has rendered the content, then clear the
   // pending target so a later re-render does not scroll again.
   useEffect(() => {
-    if (mode !== 'page' || pendingSection === null) return;
-    document.getElementById(pendingSection)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setPendingSection(null);
-  }, [mode, pendingSection]);
+    if (mode !== 'page') return;
+    const target = pendingSection.current;
+    if (target === null) return;
+    document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    pendingSection.current = null;
+  }, [mode, focusTick]);
 
   const navigate = (section: SampleSectionId) => {
-    setPendingSection(section);
+    pendingSection.current = section;
     setMode('page');
+    setFocusTick((tick) => tick + 1);
   };
 
   const shown = { opacity: 1, filter: 'blur(0px)', scale: 1 };
@@ -77,7 +81,9 @@ export function SampleAppShell({ profile, posts }: { profile: Profile; posts: Po
             <span className="hidden min-w-0 flex-1 truncate text-sm font-medium min-[400px]:inline">
               {sampleProfile.firstName}
             </span>
-            <ThemeToggle className="ml-auto" />
+            <div className="ml-auto">
+              <ThemeToggle />
+            </div>
             <div className="w-[164px]">
               <LayoutGroup id="sample-header-mode">
                 <SampleModeSwitch mode={mode} onChange={setMode} />

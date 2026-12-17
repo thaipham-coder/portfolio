@@ -6,8 +6,7 @@
 // still while the pointer or keyboard focus is on it, while it's off screen or
 // the tab is hidden, and for visitors who prefer reduced motion.
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { flushSync } from 'react-dom';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';import { flushSync } from 'react-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Badge } from '@thaipham-coder/ui/components/badge';
 import { Button } from '@thaipham-coder/ui/components/button';
@@ -126,7 +125,8 @@ export function SampleProjectsSection({ onAskAgent }: { onAskAgent: () => void }
   // what holds the carousel still
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [onScreen, setOnScreen] = useState(false);
+  // jsdom has no IntersectionObserver: treat the section as on screen there.
+  const [onScreen, setOnScreen] = useState(() => typeof IntersectionObserver === 'undefined');
   const [tabVisible, setTabVisible] = useState(true);
   const paused = hovered || focused || !onScreen || !tabVisible || reduceMotion;
 
@@ -184,14 +184,12 @@ export function SampleProjectsSection({ onAskAgent }: { onAskAgent: () => void }
     const el = section.current;
     if (!el) return;
     let io: IntersectionObserver | undefined;
-    // on screen = at least 40% visible; jsdom has no IntersectionObserver
+    // on screen = at least 40% visible
     if (typeof IntersectionObserver !== 'undefined') {
       io = new IntersectionObserver(([entry]) => setOnScreen(entry.intersectionRatio >= 0.4), {
         threshold: [0, 0.4],
       });
       io.observe(el);
-    } else {
-      setOnScreen(true);
     }
     const onVisibility = () => setTabVisible(!document.hidden);
     document.addEventListener('visibilitychange', onVisibility);
