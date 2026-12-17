@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Check, Copy, CornerDownRight, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { Badge } from '@thaipham-coder/ui/components/badge';
@@ -16,6 +16,7 @@ import { ReasoningLine } from '@/components/agent/reasoning-line';
 import { ToolLine } from '@/components/agent/tool-line';
 import { ToolWidget, widgetForOutput } from '@/components/agent/tool-widget';
 import type { ChatMessageLike, ChatPartLike, ThreadItem } from '@/components/agent/types';
+import { useThinkingPace } from '@/components/agent/use-thinking-pace';
 import { MESSAGE_ANIMATIONS } from '@/lib/message-animations';
 
 const MotionMessageScrollerItem = motion.create(MessageScrollerItem);
@@ -48,8 +49,7 @@ function isSettled(message: ChatMessageLike): boolean {
   });
 }
 
-/** The mascot state for one assistant message, from its parts. */
-function markStateFor(message: ChatMessageLike): MarkState {
+/** The mascot state for one assistant message, from its parts. */function markStateFor(message: ChatMessageLike): MarkState {
   let runningTool = false;
   let streamingText = false;
   for (const part of message.parts) {
@@ -61,6 +61,17 @@ function markStateFor(message: ChatMessageLike): MarkState {
   if (runningTool) return 'thinking';
   if (streamingText) return 'writing';
   return 'idle';
+}
+
+/**
+ * The first streamed words wait for a short thinking beat, so the answer does
+ * not pop in mid-word. Reduced motion skips the beat; content is never changed.
+ */
+function PacedText({ children }: { children: ReactNode }) {
+  const reduceMotion = useReducedMotion();
+  const ready = useThinkingPace(!reduceMotion);
+  if (!ready) return <span className="text-muted-foreground">Đang suy nghĩ…</span>;
+  return <>{children}</>;
 }
 
 /** Copy and local-only thumbs, the sample's actions row. */
@@ -112,7 +123,7 @@ function Actions({ text }: { text: string }) {
 }
 
 /** A model message: plain text for the person, the sample's layout for the assistant. */
-function ChatTurn({
+export function SampleChatTurn({
   message,
   lastAssistant,
   busy,
@@ -127,6 +138,7 @@ function ChatTurn({
 }) {
   const isUser = message.role === 'user';
   const settled = !isUser && isSettled(message);
+  const firstTextIndex = message.parts.findIndex((part) => part.type === 'text' && part.text);
   const toolCount = message.parts.filter((part) => part.type.startsWith('tool-')).length;
   const { durationMs } = trackActivity(message.id, settled, busy);
 
@@ -178,6 +190,13 @@ function ChatTurn({
             {message.parts.map((part, index) => {
               if (part.type === 'text') {
                 if (!part.text) return null;
+                if (index === firstTextIndex && part.state === 'streaming') {
+                  return (
+                    <PacedText key={index}>
+                      <Markdown>{part.text}</Markdown>
+                    </PacedText>
+                  );
+                }
                 return <Markdown key={index}>{part.text}</Markdown>;
               }
               if (part.type === 'reasoning') {
@@ -274,7 +293,7 @@ export function SampleTurn({
       {item.kind === 'command' ? (
         <CommandTurn item={item} />
       ) : (
-        <ChatTurn
+        <SampleChatTurn
           message={item.message}
           lastAssistant={lastAssistant}
           busy={busy}

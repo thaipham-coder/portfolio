@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { Post } from '@thaipham-coder/blog';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AppShell } from '@/components/app-shell';
@@ -56,6 +56,20 @@ it('CTA Ask Bloom chỉ chuyển sang Agent, không focus ô nhập', () => {
   const input = screen.getByLabelText('Lệnh');
   expect(input).toBeTruthy();
   expect(document.activeElement).not.toBe(input);
+});
+
+it('CTA Ask Bloom không focus lại ô nhập khi focusToken đã dùng trước đó', async () => {
+  render(<AppShell profile={profile} posts={posts} />);
+  fireEvent.keyDown(window, { key: '/' });
+  expect(document.activeElement).toBe(screen.getByLabelText('Lệnh'));
+  fireEvent.click(within(sidebar()).getByRole('button', { name: 'Trang' }));
+  // đợi hiệu ứng exit (nếu có) hoàn tất, rồi bỏ focus như browser làm với vùng inert
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  });
+  (document.activeElement as HTMLElement | null)?.blur();
+  fireEvent.click(screen.getAllByRole('button', { name: /Ask Bloom/ })[0]);
+  expect(document.activeElement).not.toBe(screen.getByLabelText('Lệnh'));
 });
 
 it('booking sheet mở được trong chế độ mẫu và đóng bằng nút Close', () => {

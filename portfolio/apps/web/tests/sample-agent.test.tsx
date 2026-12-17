@@ -1,8 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SampleComposer } from '@/components/sample/agent/composer';
+import { SampleChatTurn } from '@/components/sample/agent/turn';
 import { SampleWelcome } from '@/components/sample/agent/welcome';
 import { STARTER_PROMPTS } from '@/components/agent/starter-prompts';
+import type { ThreadItem } from '@/components/agent/types';
 
 afterEach(cleanup);
 
@@ -31,4 +33,26 @@ it('khi busy hiện nút dừng và gọi onStop', () => {
   render(<SampleComposer value="" onValueChange={() => {}} onSubmit={() => {}} busy onStop={onStop} />);
   fireEvent.click(screen.getByRole('button', { name: 'Dừng' }));
   expect(onStop).toHaveBeenCalledOnce();
+});
+
+it('text đang streaming chờ nhịp thinking rồi mới hiện', () => {
+  vi.useFakeTimers();
+  try {
+    const item: ThreadItem = {
+      kind: 'chat',
+      id: 'chat:1',
+      message: {
+        id: 'm1',
+        role: 'assistant',
+        parts: [{ type: 'text', state: 'streaming', text: 'Xin chào' }],
+      },
+    };
+    render(<SampleChatTurn message={item.message} lastAssistant busy={false} />);
+    expect(screen.queryByText('Xin chào')).toBeNull();
+    expect(screen.getByText('Đang suy nghĩ…')).toBeTruthy();
+    act(() => vi.advanceTimersByTime(600));
+    expect(screen.getByText('Xin chào')).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
 });

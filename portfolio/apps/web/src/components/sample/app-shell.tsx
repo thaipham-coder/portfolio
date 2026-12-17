@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import type { Post } from '@thaipham-coder/blog';
 import {
   Avatar,
@@ -91,30 +91,30 @@ export function SampleAppShell({ profile, posts }: { profile: Profile; posts: Po
             </div>
           </header>
 
-          <div
+          <motion.div
             data-page-content
-            hidden={mode === 'agent'}
             inert={mode === 'agent' ? true : undefined}
+            animate={mode === 'page' ? shown : hidden}
+            initial={false}
+            transition={transition}
             className="flex min-h-0 flex-1 flex-col"
           >
             <SamplePageView onSectionChange={setActiveSection} onAskAgent={() => setMode('agent')} />
-          </div>
+          </motion.div>
 
-          <AnimatePresence initial={false}>
-            {mode === 'agent' ? (
-              <motion.div
-                key="sample-agent"
-                data-agent-surface
-                initial={reduceMotion ? false : hidden}
-                animate={shown}
-                exit={reduceMotion ? undefined : hidden}
-                transition={transition}
-                className="absolute inset-0 top-14 overflow-hidden bg-surface md:top-0"
-              >
-                <SampleAgentConsole />
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
+          {/* Both surfaces stay mounted and cross-fade: unmounting the agent on a
+              mode switch used to remount its composer, which then re-focused itself
+              from a stale focus token. */}
+          <motion.div
+            data-agent-surface
+            inert={mode !== 'agent' ? true : undefined}
+            animate={mode === 'agent' ? shown : hidden}
+            initial={false}
+            transition={transition}
+            className={`absolute inset-0 top-14 overflow-hidden bg-surface md:top-0 ${mode !== 'agent' ? 'pointer-events-none' : ''}`}
+          >
+            <SampleAgentConsole />
+          </motion.div>
         </SidebarInset>
       </SidebarProvider>
 
