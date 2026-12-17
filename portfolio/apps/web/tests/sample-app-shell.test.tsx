@@ -38,27 +38,21 @@ function sidebar() {
   return document.querySelector('[data-slot="sidebar"]') as HTMLElement;
 }
 
-it('mặc định chạy bề mặt mẫu khi cờ bật', () => {
+it('mặc định chạy bề mặt mới', () => {
   render(<AppShell profile={profile} posts={posts} />);
   expect(within(sidebar()).getByText('Phạm Hồng Thái')).toBeTruthy();
 });
 
-it('presentation default giữ bề mặt cũ', () => {
-  render(<AppShell profile={profile} posts={posts} presentation="default" />);
-  expect(screen.getByText(profile.bio)).toBeTruthy();
-  expect(screen.queryByText('Aayan Mishra')).toBeNull();
-});
-
-it('CTA Ask Bloom chỉ chuyển sang Agent, không focus ô nhập', () => {
+it('CTA Hỏi trợ lý chỉ chuyển sang Trợ lý, không focus ô nhập', () => {
   render(<AppShell profile={profile} posts={posts} />);
   fireEvent.click(within(sidebar()).getByRole('button', { name: 'Trang' }));
-  fireEvent.click(screen.getAllByRole('button', { name: /Ask Bloom/ })[0]);
+  fireEvent.click(screen.getAllByRole('button', { name: /Hỏi trợ lý/ })[0]);
   const input = screen.getByLabelText('Lệnh');
   expect(input).toBeTruthy();
   expect(document.activeElement).not.toBe(input);
 });
 
-it('CTA Ask Bloom không focus lại ô nhập khi focusToken đã dùng trước đó', async () => {
+it('CTA Hỏi trợ lý không focus lại ô nhập khi focusToken đã dùng trước đó', async () => {
   render(<AppShell profile={profile} posts={posts} />);
   fireEvent.keyDown(window, { key: '/' });
   expect(document.activeElement).toBe(screen.getByLabelText('Lệnh'));
@@ -68,7 +62,7 @@ it('CTA Ask Bloom không focus lại ô nhập khi focusToken đã dùng trướ
     await new Promise((resolve) => setTimeout(resolve, 400));
   });
   (document.activeElement as HTMLElement | null)?.blur();
-  fireEvent.click(screen.getAllByRole('button', { name: /Ask Bloom/ })[0]);
+  fireEvent.click(screen.getAllByRole('button', { name: /Hỏi trợ lý/ })[0]);
   expect(document.activeElement).not.toBe(screen.getByLabelText('Lệnh'));
 });
 
