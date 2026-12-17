@@ -31,12 +31,15 @@ export function SampleExperienceSection() {
         {experience.map((item, index) => (
           <BlurFade inView delay={index * 0.06} key={item.company}>
             <CardShell href={item.href}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={item.logo}
-                alt=""
-                className="size-11 shrink-0 rounded-xl object-cover ring-1 ring-border"
-              />
+              {/* Bọc logo: Card có has-[>img:first-child]:pt-0 cho ảnh cover đầu card */}
+              <span className="size-11 shrink-0 overflow-hidden rounded-xl ring-1 ring-border">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={item.logo}
+                  alt=""
+                  className="size-full object-cover"
+                />
+              </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                   <p className="flex flex-wrap items-center gap-x-2 font-medium">
