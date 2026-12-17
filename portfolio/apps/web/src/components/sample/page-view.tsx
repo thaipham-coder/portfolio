@@ -21,10 +21,12 @@ export function SamplePageView({
   posts,
   onSectionChange,
   onAskAgent,
+  onOpenBooking,
 }: {
   posts: Post[];
   onSectionChange: (id: SiteSectionId) => void;
   onAskAgent: () => void;
+  onOpenBooking: () => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ container: scrollRef });
@@ -68,7 +70,7 @@ export function SamplePageView({
           <SampleResearchSection />
           <SampleEducationSection />
           <SampleSkillsSection />
-          <SampleContactSection />
+          <SampleContactSection onOpenBooking={onOpenBooking} />
 
           <SamplePageFooter onAskAgent={onAskAgent} />
         </div>

@@ -101,7 +101,12 @@ export function SampleAppShell({ profile, posts }: { profile: Profile; posts: Po
             transition={transition}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <SamplePageView posts={posts} onSectionChange={setActiveSection} onAskAgent={() => setMode('agent')} />
+            <SamplePageView
+              posts={posts}
+              onSectionChange={setActiveSection}
+              onAskAgent={() => setMode('agent')}
+              onOpenBooking={() => setBookingOpen(true)}
+            />
           </motion.div>
 
           {/* Both surfaces stay mounted and cross-fade: unmounting the agent on a

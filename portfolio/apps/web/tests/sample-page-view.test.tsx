@@ -21,7 +21,12 @@ afterEach(cleanup);
 
 it('render hero, đủ 8 section (gồm blog) và footer trong vùng cuộn riêng', () => {
   const { container } = render(
-    <SamplePageView posts={posts} onSectionChange={() => {}} onAskAgent={() => {}} />,
+    <SamplePageView
+      posts={posts}
+      onSectionChange={() => {}}
+      onAskAgent={() => {}}
+      onOpenBooking={() => {}}
+    />,
   );
   for (const section of SITE_SECTIONS) {
     expect(container.ownerDocument.getElementById(section.id)).toBeTruthy();
