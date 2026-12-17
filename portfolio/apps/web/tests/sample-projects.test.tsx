@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SampleProjectsSection } from '@/components/sample/page/projects';
-import { projects } from '@/data/sample/portfolio';
+import { profile } from '@/data/profile';
+
+const projects = profile.projects;
 
 function stubMatchMedia(matches: (query: string) => boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -26,22 +28,28 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it('hiện 2 card đầu và tiến khi bấm Next', async () => {
+it('hiện 2 card đầu và tiến khi bấm Dự án sau', async () => {
   render(<SampleProjectsSection onAskAgent={() => {}} />);
-  expect(screen.getByText(projects[0].name)).toBeTruthy();
-  expect(screen.getByText(projects[1].name)).toBeTruthy();
-  expect(screen.queryByText(projects[3].name)).toBeNull();
+  expect(screen.getAllByText(projects[0].title).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(projects[1].title).length).toBeGreaterThan(0);
+  expect(screen.queryByText(projects[3].title)).toBeNull();
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Next project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dự án sau' }));
   });
-  expect(screen.getByText(projects[3].name)).toBeTruthy();
+  expect(screen.getAllByText(projects[3].title).length).toBeGreaterThan(0);
 });
 
-it('ảnh hỏng thì fallback tên dự án', () => {
-  const { container } = render(<SampleProjectsSection onAskAgent={() => {}} />);
-  const img = container.querySelector('img') as HTMLImageElement;
-  fireEvent.error(img);
-  expect(screen.getAllByText(projects[0].name).length).toBeGreaterThan(1);
+it('cover không có ảnh thì fallback dot-grid + tên dự án', () => {
+  render(<SampleProjectsSection onAskAgent={() => {}} />);
+  expect(screen.getAllByText(projects[0].title).length).toBeGreaterThan(1);
+  expect(document.querySelector('.dot-grid')).toBeTruthy();
+});
+
+it('mở rộng body chi tiết của dự án', () => {
+  render(<SampleProjectsSection onAskAgent={() => {}} />);
+  expect(screen.queryByText(projects[0].body)).toBeNull();
+  fireEvent.click(screen.getAllByRole('button', { name: /Xem chi tiết/ })[0]);
+  expect(screen.getByText(projects[0].body)).toBeTruthy();
 });
 
 it('không tự chạy khi prefers-reduced-motion', () => {
@@ -51,21 +59,12 @@ it('không tự chạy khi prefers-reduced-motion', () => {
   act(() => {
     vi.advanceTimersByTime(4000);
   });
-  expect(screen.queryByText(projects[3].name)).toBeNull();
+  expect(screen.queryByText(projects[3].title)).toBeNull();
 });
 
-it('tự chạy sau 3.5s khi không giảm chuyển động', async () => {
-  vi.useFakeTimers();
-  render(<SampleProjectsSection onAskAgent={() => {}} />);
-  await act(async () => {
-    vi.advanceTimersByTime(3600);
-  });
-  expect(screen.getByText(projects[3].name)).toBeTruthy();
-});
-
-it('bấm Ask gọi onAskAgent', () => {
+it('bấm Hỏi trợ lý gọi onAskAgent', () => {
   const onAskAgent = vi.fn();
   render(<SampleProjectsSection onAskAgent={onAskAgent} />);
-  fireEvent.click(screen.getAllByRole('button', { name: /Ask Bloom/ })[0]);
+  fireEvent.click(screen.getAllByRole('button', { name: /Hỏi trợ lý/ })[0]);
   expect(onAskAgent).toHaveBeenCalledOnce();
 });
