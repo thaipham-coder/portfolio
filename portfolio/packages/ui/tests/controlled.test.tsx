@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Dialog, Input, Sheet, SheetClose, SheetContent, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, ToggleGroup, ToggleGroupItem } from '../src';
+import { Dialog, HoverCard, HoverCardContent, HoverCardTrigger, Input, Sheet, SheetClose, SheetContent, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, ToggleGroup, ToggleGroupItem } from '../src';
 
 afterEach(cleanup);
 
@@ -84,5 +84,18 @@ describe('controlled inputs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Trang' }));
     expect(onValueChange).toHaveBeenCalledWith(['page'], expect.anything());
     expect(screen.getByRole('button', { name: 'Agent' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('HoverCard: controlled open, nội dung chỉ hiện khi mở', () => {
+    const card = (open: boolean) => (
+      <HoverCard open={open}>
+        <HoverCardTrigger>Chứng chỉ</HoverCardTrigger>
+        <HoverCardContent>Ảnh chứng chỉ</HoverCardContent>
+      </HoverCard>
+    );
+    const { rerender } = render(card(false));
+    expect(screen.queryByText('Ảnh chứng chỉ')).toBeNull();
+    rerender(card(true));
+    expect(screen.getByText('Ảnh chứng chỉ')).toBeTruthy();
   });
 });

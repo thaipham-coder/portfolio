@@ -2,11 +2,10 @@
 
 import { Avatar, AvatarFallback } from '@thaipham-coder/ui/components/avatar';
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@thaipham-coder/ui/components/tooltip';
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from '@thaipham-coder/ui/components/hover-card';
 import { certificatePreviews, educationGroups } from '@/data/sample/portfolio';
 import { BlurFade } from '../motion';
 import { SampleReferenceFan } from './reference-fan';
@@ -15,8 +14,7 @@ import { SampleSection } from './section';
 export function SampleEducationSection() {
   return (
     <SampleSection id="education" index={4} title="Education & certificates">
-      <TooltipProvider>
-        <div className="grid gap-10 sm:grid-cols-2 sm:gap-8">
+      <div className="grid gap-10 sm:grid-cols-2 sm:gap-8">
           {educationGroups.map((group, groupIndex) => (
             <div key={group.label}>
               <BlurFade inView delay={groupIndex * 0.05}>
@@ -56,19 +54,19 @@ export function SampleEducationSection() {
                         className="relative pb-6 pl-7 last:pb-0"
                       >
                         {preview ? (
-                          <Tooltip>
-                            <TooltipTrigger render={link} />
-                            <TooltipContent className="max-w-[340px] bg-transparent p-0">
+                          <HoverCard>
+                            <HoverCardTrigger render={link} />
+                            <HoverCardContent className="w-auto p-1">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={preview.src}
                                 alt=""
                                 width={preview.width}
                                 height={preview.height}
-                                className="h-auto w-full rounded-xl border border-border"
+                                className="h-auto w-[340px] rounded-lg"
                               />
-                            </TooltipContent>
-                          </Tooltip>
+                            </HoverCardContent>
+                          </HoverCard>
                         ) : (
                           link
                         )}
@@ -80,7 +78,6 @@ export function SampleEducationSection() {
             </div>
           ))}
         </div>
-      </TooltipProvider>
 
       <div id="references" className="mt-14 scroll-mt-24">
         <BlurFade inView>
