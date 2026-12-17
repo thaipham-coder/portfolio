@@ -15,7 +15,7 @@ export function SampleResearchSection() {
         {publications.map((publication, index) => (
           <BlurFade inView delay={index * 0.06} key={publication.title}>
             <a href={publication.href} target="_blank" rel="noreferrer" className="group block">
-              <Card className="gap-0 transition-colors group-hover:border-border-strong">
+              <Card className="gap-0 p-5 transition-colors group-hover:border-border-strong">
                 <div className="flex items-center justify-between gap-3">
                   <Badge variant="outline" className="gap-1.5">
                     <span
