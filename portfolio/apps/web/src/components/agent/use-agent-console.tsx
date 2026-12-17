@@ -137,6 +137,50 @@ function sameMessages(
   return next.every((message, index) => message === previous[index]);
 }
 
+/** Automatic follow-ups one user message may trigger in a row. */
+export const AUTO_SEND_CAP = 3;
+
+/** Shown when the cap stops the tool loop and the last turn said nothing. */
+export const AUTO_SEND_CLOSING =
+  'Mình dừng ở đây để tránh lặp thao tác. Bạn muốn tiếp tục không?';
+
+/** One run of automatic sends, counted per user message. */
+export type AutoSendTally = { key: string | undefined; count: number };
+
+/** The user message an automatic follow-up belongs to; a fresh prompt starts a fresh run. */
+export function autoSendCapKey(messages: readonly ChatMessageLike[]): string | undefined {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index].role === 'user') return messages[index].id;
+  }
+  return undefined;
+}
+
+/**
+ * Counts one automatic follow-up against the cap of its user message and
+ * decides whether it may be sent. Pure: the caller stores the next tally.
+ */
+export function tallyAutoSend(
+  tally: AutoSendTally,
+  messages: readonly ChatMessageLike[],
+  cap: number = AUTO_SEND_CAP,
+): { tally: AutoSendTally; send: boolean } {
+  const key = autoSendCapKey(messages);
+  if (key === undefined) return { tally, send: true };
+  const count = key === tally.key ? tally.count : 0;
+  if (count >= cap) return { tally: { key, count }, send: false };
+  return { tally: { key, count: count + 1 }, send: true };
+}
+
+/**
+ * Whether a capped turn ended without assistant text, so the console appends
+ * its closing note instead of leaving the person with a silent stop.
+ */
+export function needsAutoSendClosing(messages: readonly ChatMessageLike[]): boolean {
+  const last = messages[messages.length - 1];
+  if (!last || last.role !== 'assistant') return true;
+  return !last.parts.some((part) => part.type === 'text' && (part.text ?? '').trim() !== '');
+}
+
 /**
  * Mirrors the live model messages into the thread: a new message is appended
  * once, and a streamed message keeps updating under its id.
@@ -183,6 +227,10 @@ export function AgentConsoleProvider({
   const [activeId, setActiveId] = useState<string | null>(null);
   const nextEntryId = useRef(0);
   const addToolOutput = useRef<ChatLike['addToolOutput']>(() => {});
+  // Consecutive automatic follow-ups, counted per user message, and the user
+  // message whose capped turn already got the closing note.
+  const autoSendTally = useRef<AutoSendTally>({ key: undefined, count: 0 });
+  const autoSendClosingFor = useRef<string | undefined>(undefined);
   const setChatMessages = useRef<ChatLike['setMessages']>(() => {});
 
   /**
@@ -242,8 +290,32 @@ export function AgentConsoleProvider({
         addToolOutput: addToolOutput.current,
       });
     },
-    sendAutomaticallyWhen: ({ messages }) =>
-      lastAssistantMessageIsCompleteWithToolCalls({ messages }),
+    sendAutomaticallyWhen: ({ messages }) => {
+      if (!lastAssistantMessageIsCompleteWithToolCalls({ messages })) return false;
+
+      const { tally, send } = tallyAutoSend(autoSendTally.current, messages);
+      autoSendTally.current = tally;
+      if (send) return true;
+
+      // The cap stopped a turn that produced no assistant text: ask the
+      // person once, so the loop ends with a question instead of silence.
+      if (
+        tally.key !== undefined &&
+        autoSendClosingFor.current !== tally.key &&
+        needsAutoSendClosing(messages)
+      ) {
+        autoSendClosingFor.current = tally.key;
+        setChatMessages.current([
+          ...messages,
+          {
+            id: `auto-send-cap:${tally.key}`,
+            role: 'assistant',
+            parts: [{ type: 'text', text: AUTO_SEND_CLOSING }],
+          },
+        ]);
+      }
+      return false;
+    },
   });
 
   const activeChat: ChatLike = chat ?? {

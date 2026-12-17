@@ -4,7 +4,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AgentConsole, type ChatLike, type ChatMessageLike } from '@/components/agent-console';
 import { STARTER_PROMPTS } from '@/components/agent/starter-prompts';
-import { AgentConsoleProvider } from '@/components/agent/use-agent-console';
+import {
+  AgentConsoleProvider,
+  AUTO_SEND_CAP,
+  AUTO_SEND_CLOSING,
+} from '@/components/agent/use-agent-console';
 import { availability } from '@/config/availability';
 import { profile } from '@/data/profile';
 
@@ -374,6 +378,54 @@ it('sendAutomaticallyWhen chỉ dựa trên tool call đã hoàn tất', () => {
   expect(options.sendAutomaticallyWhen({ messages: messages('output-error') })).toBe(true);
   expect(options.sendAutomaticallyWhen({ messages: messages('approval-responded') })).toBe(false);
   expect(options.sendAutomaticallyWhen({ messages: messages('input-available') })).toBe(false);
+});
+
+it('sendAutomaticallyWhen dừng sau AUTO_SEND_CAP lượt liên tiếp cho cùng một câu hỏi', () => {
+  renderConsole(<AgentConsole />);
+  const options = lastUseChatOptions();
+  const messages = (): ChatMessageLike[] => [
+    { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'hỏi' }] },
+    {
+      id: 'm1',
+      role: 'assistant',
+      parts: [{ type: 'tool-get_profile', toolCallId: 'call-1', state: 'output-available' }],
+    },
+  ];
+
+  const results = Array.from({ length: AUTO_SEND_CAP + 1 }, () =>
+    options.sendAutomaticallyWhen({ messages: messages() }),
+  );
+
+  expect(results).toEqual([...Array.from({ length: AUTO_SEND_CAP }, () => true), false]);
+});
+
+it('cap thêm câu chốt khi lượt cuối không có text, và reset khi có câu hỏi mới', () => {
+  const setMessages = vi.fn();
+  renderConsole(<AgentConsole />, { chat: fakeChat({ setMessages }) });
+  const options = lastUseChatOptions();
+  const messages = (userId: string): ChatMessageLike[] => [
+    { id: userId, role: 'user', parts: [{ type: 'text', text: 'hỏi' }] },
+    {
+      id: 'm1',
+      role: 'assistant',
+      parts: [{ type: 'tool-get_profile', toolCallId: 'call-1', state: 'output-available' }],
+    },
+  ];
+
+  for (let index = 0; index < AUTO_SEND_CAP; index += 1) {
+    options.sendAutomaticallyWhen({ messages: messages('u1') });
+  }
+  expect(options.sendAutomaticallyWhen({ messages: messages('u1') })).toBe(false);
+  expect(setMessages).toHaveBeenCalledWith([
+    ...messages('u1'),
+    expect.objectContaining({
+      role: 'assistant',
+      parts: [{ type: 'text', text: AUTO_SEND_CLOSING }],
+    }),
+  ]);
+
+  // A fresh user message starts a fresh run.
+  expect(options.sendAutomaticallyWhen({ messages: messages('u2') })).toBe(true);
 });
 
 it('không đọc id của useChat khi dựng adapter chat', () => {
