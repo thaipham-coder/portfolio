@@ -50,6 +50,37 @@ it('ô nhập chiếm hết bề ngang khung composer', () => {
   expect(textarea.parentElement?.className).toContain('w-full');
 });
 
+it('chỉ tool cuối có widget mới render card', () => {
+  const base = { slug: 'alpha', description: 'x', tags: [], body: 'y' };
+  const project = { ...base, title: 'Alpha' };
+  const other = { ...base, slug: 'beta', title: 'Beta' };
+  render(
+    <SampleChatTurn
+      message={{
+        id: 'm1',
+        role: 'assistant',
+        parts: [
+          {
+            type: 'tool-get_projects',
+            state: 'output-available',
+            output: { kind: 'projects', items: [project] },
+          },
+          { type: 'text', text: 'Hai dự án.' },
+          {
+            type: 'tool-get_projects',
+            state: 'output-available',
+            output: { kind: 'projects', items: [other] },
+          },
+        ],
+      }}
+      lastAssistant
+      busy={false}
+    />,
+  );
+  expect(screen.getByText(other.title)).toBeTruthy();
+  expect(screen.queryByText(project.title)).toBeNull();
+});
+
 it('text đang streaming chờ nhịp thinking rồi mới hiện', () => {
   vi.useFakeTimers();
   try {

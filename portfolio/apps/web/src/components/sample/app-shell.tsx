@@ -10,7 +10,7 @@ import {
 } from '@thaipham-coder/ui/components/avatar';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@thaipham-coder/ui/components/sidebar';
 import { AgentConsoleProvider } from '@/components/agent/use-agent-console';
-import type { ShellMode } from '@/components/mode-switch';
+import type { ShellMode } from './mode-switch';
 import { ThemeToggle } from '@/components/theme-toggle';
 import type { Profile } from '@/data/profile';
 import { SITE, type SiteSectionId } from '@/data/site';

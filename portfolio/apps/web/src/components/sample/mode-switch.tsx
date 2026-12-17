@@ -4,7 +4,9 @@ import { motion, useReducedMotion } from 'motion/react';
 import { LayoutGrid } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@thaipham-coder/ui/components/toggle-group';
 import { Mark } from '@/components/agent/mark';
-import type { ShellMode } from '@/components/mode-switch';
+
+/** The shell has two views: the assistant surface and the regular page. */
+export type ShellMode = 'agent' | 'page';
 
 const SPRING = { type: 'spring', bounce: 0.18, duration: 0.5 } as const;
 

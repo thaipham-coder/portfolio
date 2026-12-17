@@ -25,7 +25,7 @@ import {
 } from '@thaipham-coder/ui/components/sidebar';
 import { Mark } from '@/components/agent/mark';
 import { useAgentConsole } from '@/components/agent/use-agent-console';
-import type { ShellMode } from '@/components/mode-switch';
+import type { ShellMode } from './mode-switch';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { profile } from '@/data/profile';
