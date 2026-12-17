@@ -20,6 +20,17 @@ it('bấm Ask Bloom gọi onAskAgent', () => {
   expect(onAskAgent).toHaveBeenCalledOnce();
 });
 
+it('không nhét khoảng trắng vào cuối span inline-block (bị trim khi render)', () => {
+  render(<SampleHero onAskAgent={() => {}} />);
+  const heading = screen.getByRole('heading', { level: 1 });
+  const words = [...heading.querySelectorAll('span[aria-hidden]')];
+  expect(words.length).toBeGreaterThan(1);
+  for (const word of words) {
+    expect(word.textContent).toBe(word.textContent?.trim());
+  }
+  expect(heading.textContent).toContain("Hi, I'm Aayan");
+});
+
 it('section đánh số 2 chữ số và render children', () => {
   render(
     <SampleSection id="experience" index={1} title="Experience & events">

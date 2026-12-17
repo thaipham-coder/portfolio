@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { Fragment } from 'react';
 import { motion } from 'motion/react';
 
 export const ease = [0.21, 0.47, 0.32, 0.98] as const;
@@ -57,17 +58,20 @@ export function TextReveal({
   return (
     <span className={className} aria-label={text}>
       {words.map((word, index) => (
-        <motion.span
-          key={index}
-          aria-hidden
-          className="inline-block"
-          initial={{ opacity: 0, filter: 'blur(8px)', y: 6 }}
-          animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
-          transition={{ duration: 0.6, delay: delay + index * 0.07, ease }}
-        >
-          {word}
-          {index < words.length - 1 ? ' ' : ''}
-        </motion.span>
+        // Khoảng trắng là text node GIỮA các span inline-block: đặt trong span
+        // thì bị trim ở cuối hộp và các từ dính liền khi render.
+        <Fragment key={index}>
+          <motion.span
+            aria-hidden
+            className="inline-block"
+            initial={{ opacity: 0, filter: 'blur(8px)', y: 6 }}
+            animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
+            transition={{ duration: 0.6, delay: delay + index * 0.07, ease }}
+          >
+            {word}
+          </motion.span>
+          {index < words.length - 1 ? ' ' : null}
+        </Fragment>
       ))}
     </span>
   );

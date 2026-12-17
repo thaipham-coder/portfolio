@@ -21,3 +21,11 @@ it('skills hiện nhóm và từng skill', () => {
     for (const s of list) expect(screen.getAllByText(s).length).toBeGreaterThan(0);
   }
 });
+
+it('mỗi skill là một hover card, không có "Used in my projects"', () => {
+  render(<SampleSkillsSection />);
+  expect(document.querySelectorAll('[data-slot="hover-card-trigger"]')).toHaveLength(
+    Object.values(skills).flat().length,
+  );
+  expect(screen.queryByText(/Used in my projects/i)).toBeNull();
+});
