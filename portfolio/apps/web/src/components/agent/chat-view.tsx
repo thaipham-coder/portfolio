@@ -273,7 +273,7 @@ export function ChatView({
     <MessageScrollerProvider autoScroll>
       <MessageScroller>
         <MessageScrollerViewport aria-label="Hội thoại">
-          <MessageScrollerContent className="gap-3 p-2 text-xs">
+          <MessageScrollerContent className="mx-auto w-full max-w-2xl gap-3 p-2 text-xs">
             {items.length === 0 ? (
               <Empty>
                 <EmptyHeader>

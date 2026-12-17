@@ -222,3 +222,20 @@ test('5. Stop while streaming hides the status row', async ({ page }) => {
 
   await expect(status).toBeHidden();
 });
+
+test('6. thread and pinned composer stay within a readable column', async ({ page }) => {
+  await page.route('**/api/agent-chat', (route) =>
+    fulfillStream(route, textResponse('Câu trả lời để đo chiều rộng.')),
+  );
+
+  await openConsole(page);
+  await sendPrompt(page, 'Chào agent');
+  await expect(page.getByText('Câu trả lời để đo chiều rộng.')).toBeVisible();
+
+  const MAX_COLUMN = 673; // max-w-2xl (672px) + 1px rounding
+  const thread = await page.locator('[data-slot="message-scroller-content"]').boundingBox();
+  expect(thread?.width).toBeLessThanOrEqual(MAX_COLUMN);
+
+  const composer = await page.getByRole('form', { name: 'Console lệnh' }).boundingBox();
+  expect(composer?.width).toBeLessThanOrEqual(MAX_COLUMN);
+});

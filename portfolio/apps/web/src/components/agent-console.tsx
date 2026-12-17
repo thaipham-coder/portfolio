@@ -90,7 +90,7 @@ export function AgentConsole() {
             />
           </div>
           <Separator />
-          {promptInput}
+          <div className="mx-auto w-full max-w-2xl">{promptInput}</div>
         </>
       )}
     </div>
