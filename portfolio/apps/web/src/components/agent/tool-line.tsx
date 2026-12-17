@@ -40,7 +40,7 @@ const TONE_DOT = {
  * Approval requests stay outside `Trace` as an `Item` without Approve/Deny
  * buttons: the AlertDialog is the only gate.
  */
-export function ToolLine({ part, streaming }: { part: ChatPartLike; streaming: boolean }) {
+export function ToolLine({ part }: { part: ChatPartLike }) {
   if (part.state === 'approval-requested') {
     return (
       <Item variant="muted" size="sm">
@@ -69,7 +69,7 @@ export function ToolLine({ part, streaming }: { part: ChatPartLike; streaming: b
   if (part.state === 'output-available') {
     return (
       <Trace>
-        <TraceCollapsible defaultOpen={streaming}>
+        <TraceCollapsible defaultOpen={false}>
           <TraceCollapsibleTrigger>
             <TraceLine>
               <TraceIcon>{dot}</TraceIcon>
