@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import type { Post } from '@thaipham-coder/blog';
 import {
@@ -62,7 +62,10 @@ export function SampleAppShell({ profile, posts }: { profile: Profile; posts: Po
       posts={posts}
       onOpenBooking={() => setBookingOpen(true)}
     >
-      <SidebarProvider className="h-dvh overflow-hidden">
+      <SidebarProvider
+        className="h-dvh overflow-hidden"
+        style={{ '--sidebar-width': '17rem' } as CSSProperties}
+      >
         <SampleSidebar
           mode={mode}
           onModeChange={setMode}

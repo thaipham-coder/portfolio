@@ -37,12 +37,13 @@ export function ThemeSwitch() {
     <ToggleGroup
       aria-label="Giao diện"
       value={[current]}
+      spacing={0}
       onValueChange={(next) => {
         const picked = next[0];
         // Bấm lại item đang chọn trả về []: giữ nguyên theme, đừng để pill biến mất.
         if (picked) setTheme(picked);
       }}
-      className="relative grid grid-cols-3 rounded-lg bg-muted p-0.5 text-xs"
+      className="relative grid w-full grid-cols-3 rounded-lg bg-muted p-0.5 text-xs"
     >
       {OPTIONS.map((option) => {
         const active = current === option.id;
@@ -51,7 +52,7 @@ export function ThemeSwitch() {
           <ToggleGroupItem
             key={option.id}
             value={option.id}
-            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 font-medium transition-colors ${
+            className={`relative z-10 flex min-w-0 items-center justify-center gap-1 rounded-md px-0 py-1.5 text-xs font-medium transition-colors group-data-[spacing=0]/toggle-group:px-0 ${
               active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
