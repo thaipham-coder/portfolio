@@ -126,7 +126,8 @@ Sample mode vẫn nằm trong `SidebarProvider`; `SampleSidebar` tự bọc `Sid
 - **Education & certificates**: 2 cột; cột certificates là timeline có logo chấm; chỗ trống hiện ô dashed "Coming soon"; hover ảnh chứng chỉ dùng `Tooltip` chứa ảnh; dưới là fan 3 reference card mờ (card giữa lớn hơn, hơi xoay).
 - **Skills**: nhóm + `Badge` outline cho từng skill.
 - **Contact**: `Card` lớn có dot-grid, tiêu đề, mô tả, nút mạng xã hội (X/GitHub/LinkedIn/Hugging Face — không email).
-- **Footer mẫu**: © năm + nút "Prefer to just ask? Chat with Bloom" → chuyển sang Agent và focus ô nhập. Khi ở sample mode, `SiteFooter` cũ không render (footer nằm trong page view).
+- **Footer mẫu**: © năm + nút "Prefer to just ask? Chat with Bloom" → chuyển sang Agent. Khi ở sample mode, `SiteFooter` cũ không render (footer nằm trong page view).
+- **CTA chuyển chế độ** (quyết định của người dùng, 2026-12-17): giữ nhãn như mẫu; bấm **chỉ chuyển sang tab Agent**, không tự gửi câu hỏi và **không focus ô nhập** — người dùng tự bấm vào ô khi cần nhắn. Áp cho mọi CTA của bề mặt mẫu (hero, card dự án, footer).
 
 ### 5.5 Tab Agent
 
@@ -136,6 +137,7 @@ Sample mode vẫn nằm trong `SidebarProvider`; `SampleSidebar` tự bọc `Sid
 - **Thread**: `MessageScroller` shadcn, cột `max-w-2xl gap-8`; user message là `Bubble` bo 20/br-md; assistant có cột `Mark` avatar trạng thái, các part hiện có (`ReasoningLine`, `Markdown`, `ToolLine`, `ToolWidget`), dòng activity, actions row (Copy + thumbs chỉ đổi trạng thái cục bộ như mẫu) và follow-up pill (`Button` outline rounded-full + icon `CornerDownRight`).
 - **Composer**: `InputGroup` shadcn style `rounded-[22px] border bg-surface shadow`; placeholder xoay vòng (danh sách tiếng Việt của người dùng); nút tròn gửi/dừng (`InputGroupButton` rounded-full size-8, icon `ArrowUp`/`Square`).
 - Giữ dòng trạng thái ("Đang suy nghĩ…" + Mark), nhịp thinking và follow-ups của người dùng.
+- **Nút "Mở form đặt lịch"** trong widget booking (call của tôi): mở `Sheet` shadcn chứa `BookingSection` thay vì điều hướng tới `#book` — trang mẫu không có section `book`. Agent giữ nguyên khả năng đặt lịch, trang mẫu vẫn sạch.
 - **Không** photo input, không regenerate (store không có), không lưu thumbs.
 
 ### 5.6 Chuyển chế độ
@@ -164,6 +166,7 @@ Sample mode vẫn nằm trong `SidebarProvider`; `SampleSidebar` tự bọc `Sid
 ## 7. Điểm lệch có chủ ý so với mẫu
 
 - Không email/phone; **bỏ nút Resume** (PDF chứa liên hệ cá nhân).
+- **Brand mark** (call của tôi): icon mạng xã hội tự vẽ bằng SVG path (như `brand-icons.tsx` hiện có, thêm X/LinkedIn/Hugging Face); logo tổ chức trong timeline chứng chỉ dùng `Avatar` chữ viết tắt thay vì `simple-icons` — không thêm dependency cho bản tạm thời.
 - Không port glossary/term popover, skill info popover, project modal, photo input, blog/playground links ở sidebar (route không tồn tại), privacy/terms.
 - Lời chào agent, starter prompt, follow-up, trạng thái: tiếng Việt của người dùng, không lấy nội dung mẫu.
 - Vẫn một route `/`; không tạo route riêng cho từng section.
