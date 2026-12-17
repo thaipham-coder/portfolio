@@ -33,6 +33,28 @@ function isStreaming(part: ChatPartLike): boolean {
 
 const RUNNING_TOOL_STATES = new Set(['input-streaming', 'input-available']);
 
+/** Tool parts that still need a result before the turn can be called done. */
+const PENDING_TOOL_STATES = new Set([
+  'input-streaming',
+  'input-available',
+  'approval-requested',
+  'approval-responded',
+]);
+
+/**
+ * A message is done only when no part is still arriving or waiting on a tool.
+ * The AI SDK streams a tool call and its final answer into one message, so
+ * checking individual parts (not the whole chat) is what keeps cards and
+ * follow-ups off the screen until the answer they belong to has finished.
+ */
+function isSettled(message: ChatMessageLike): boolean {
+  return !message.parts.some((part) => {
+    if (part.type === 'text' || part.type === 'reasoning') return part.state === 'streaming';
+    if (part.type.startsWith('tool-')) return PENDING_TOOL_STATES.has(part.state ?? '');
+    return false;
+  });
+}
+
 /** Label + mascot state for the in-thread status row; null when idle. */
 function statusFor(
   items: readonly ThreadItem[],
@@ -83,10 +105,14 @@ function ChatTurn({
 }) {
   const isUser = message.role === 'user';
   const firstTextIndex = message.parts.findIndex((part) => part.type === 'text' && part.text);
+  // Cards and chips are the tail of a finished answer, not live progress. Wait
+  // for every part to settle so neither appears while the tool runs or the
+  // text is still streaming in.
+  const settled = !isUser && isSettled(message);
   // Only the newest assistant turn offers follow-ups, derived from the tools
   // it ran; the chips send a fresh message into the same thread.
   const followUps =
-    lastAssistant && !isUser && onFollowUp
+    lastAssistant && settled && onFollowUp
       ? followUpsFor(
           message.parts.flatMap((part) =>
             part.type.startsWith('tool-') ? [part.type.slice('tool-'.length)] : [],
@@ -94,16 +120,16 @@ function ChatTurn({
         )
       : [];
   // One card per answer: the last tool that returned something renderable.
-  const widgetPart = isUser
-    ? undefined
-    : [...message.parts]
+  const widgetPart = settled
+    ? [...message.parts]
         .reverse()
         .find(
           (part) =>
             part.type.startsWith('tool-') &&
             part.state === 'output-available' &&
             widgetForOutput(part.output) !== undefined,
-        );
+        )
+    : undefined;
 
   return (
     <Message align={isUser ? 'end' : 'start'}>
