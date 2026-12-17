@@ -82,7 +82,7 @@ export function SampleComposer({
 
   return (
     <InputGroup className="relative rounded-[22px] border-border bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)] transition-[border-color,box-shadow] duration-200 focus-within:border-border-strong">
-      <div className="relative">
+      <div className="relative flex w-full min-w-0 flex-1 flex-col">
         <InputGroupTextarea
           ref={textareaRef}
           aria-label="Lệnh"

@@ -35,6 +35,14 @@ it('khi busy hiện nút dừng và gọi onStop', () => {
   expect(onStop).toHaveBeenCalledOnce();
 });
 
+it('ô nhập chiếm hết bề ngang khung composer', () => {
+  render(<SampleComposer value="" onValueChange={() => {}} onSubmit={() => {}} busy={false} />);
+  const textarea = screen.getByLabelText('Lệnh');
+  // jsdom không có layout: pin hợp đồng class - InputGroup xếp con theo items-center
+  // nên wrapper của textarea phải tự kéo full width.
+  expect(textarea.parentElement?.className).toContain('w-full');
+});
+
 it('text đang streaming chờ nhịp thinking rồi mới hiện', () => {
   vi.useFakeTimers();
   try {
