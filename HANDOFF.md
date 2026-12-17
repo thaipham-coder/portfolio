@@ -30,7 +30,7 @@ Cập nhật 12/12/2026. File này dành cho agent hoặc người mới tiếp 
 
 ## 3. Lệnh thường dùng
 
-Chạy từ `C:\Users\hongthai\portfolio\portfolio` (gốc monorepo):
+Chạy từ `C:\Users\admin\portfolio\portfolio` (gốc monorepo):
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -78,9 +78,9 @@ pnpm turbo run lint typecheck test build    # đúng lệnh CI chạy
 ## 8. Kiểm tra sau mỗi thay đổi
 
 ```powershell
-cd C:\Users\hongthai\portfolio\portfolio
+cd C:\Users\admin\portfolio\portfolio
 pnpm turbo run lint typecheck test build
-git -C C:\Users\hongthai\portfolio status --short
+git -C C:\Users\admin\portfolio status --short
 curl.exe -I https://www.phamhongthai.cv/how-it-works
 curl.exe "https://www.phamhongthai.cv/api/availability?date=2026-12-12"
 curl.exe -I https://cdn.phamhongthai.cv/blog/hello-world/cover.png
@@ -100,5 +100,5 @@ Phát triển trên nhánh `feature/sections-consolidation`. Không đổi deplo
 - **Agent console / WebMCP:** `apps/web/src/agent/` (policy → confirm → primitives, console parser, WebMCP registrar). Console hỗ trợ `/snapshot`, `/query`, `/go home|experience|blog|book|how-it-works`, `/go post|project <slug>`, `/open github|notion|meeting`, `/act theme|filter|book ...`, `/help`, `/clear`; `/open meeting` mở link cuộc họp của lần đặt lịch gần nhất và `/act book reset` xóa draft, slot cùng link đó. Console render theo pattern shadcn AI Elements: một thread `MessageScroller` với `Message`/`Bubble`, `PromptInput`, `Trace`/`CodeBlock`, `Confirmation Item` (pattern compose ở `apps/web/src/components/agent/`; `Card`/`Badge`/`Separator` dùng cho khung console và nhãn lệnh). `/clear` xóa cả thread: tin model (`setMessages([])`) lẫn log lệnh. `motion` (animation item, `MESSAGE_ANIMATIONS` ở `src/lib/message-animations.ts`) và `streamdown` (markdown reply) là dependency của `apps/web`; `packages/ui/src/styles/globals.css` có `@source` tới `streamdown/dist/*.js`. Điều hướng qua `SiteNavBridge` gọi `onNavigate` (cuộn tới section / mở chi tiết tại chỗ) và mở link ngoài ở tab mới; không dùng router. WebMCP (`document.modelContext`) là API draft: đăng ký 4 tool (act, query, snapshot, navigate_section) khi browser hỗ trợ và luôn từ chối bước cần confirm. Docs: `apps/web/src/agent/README.md`.
 - **Ngoại lệ approval:** `AlertDialog` (`requestConfirmation` → `ConfirmProvider`) vẫn là gate duy nhất; `Item` "Chờ xác nhận" chỉ hiển thị trạng thái, **không có nút Approve/Deny** (tránh hai bề mặt duyệt cho cùng một hành động). Hướng nâng cấp nếu sau này bỏ `AlertDialog` cho path model: `addToolApprovalResponse` + `sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses`, bật `needsApproval` trên tool.
 - **Agent console một bề mặt:** chế độ Agent render inline (chat-first, starter prompts, dot-grid); chế độ Trang không còn console thứ hai (không sheet, không nút nổi, không `Ctrl/Cmd+Shift+A`) — footer có "Chat với agent" để chuyển sang Agent và focus ô nhập. Mỗi lệnh hiện Trace line hoạt động (`collecting`, `preparing`, `rendering`, `done`, `error`) trong cùng thread với hội thoại model. Ô nhập nhận lệnh `/...` chạy cục bộ hoặc câu hỏi gửi model. Tool đã chạy có card tóm tắt (`tool-card.tsx`) + follow-up chips (`follow-ups.ts`); reply theo nhịp thinking tối thiểu ~600ms (`use-thinking-pace.ts`, tôn trọng reduced motion).
-- **Model bridge:** `apps/web/src/agent/model/` (`provider.ts`, `tools.ts`, `tool-activity.ts`) + `POST /api/agent-chat`; 8 tool `snapshot|query|go|open|theme|filter|book|book_submit` map về đúng lệnh console qua `toConsoleCommand`, `book_submit` vẫn qua hộp thoại xác nhận. Env server-side `AGENT_MODEL_PROVIDER` (OpenRouter model id, ví dụ `openai/gpt-5-mini`) và `OPENROUTER_API_KEY`; chưa set thì console vẫn chạy chế độ gõ tay. **Provider:** OpenRouter (`@openrouter/ai-sdk-provider@3.1.0`); cần set `OPENROUTER_API_KEY` + `AGENT_MODEL_PROVIDER` (vd `openai/gpt-5-mini`) và gate `/api/agent-chat` ở tầng deployment trước khi bật key.
+- **Model bridge:** `apps/web/src/agent/model/` (`provider.ts`, `tools.ts`, `tool-activity.ts`) + `POST /api/agent-chat`; 8 tool `snapshot|query|go|open|theme|filter|book|book_submit` map về đúng lệnh console qua `toConsoleCommand`, `book_submit` vẫn qua hộp thoại xác nhận. Env server-side `AGENT_MODEL_PROVIDER` (model id do Sandbase phục vụ) và `SANDBASE_API_KEY`; chưa set thì console vẫn chạy chế độ gõ tay. **Provider:** Sandbase OpenAI-compatible (`@ai-sdk/openai-compatible`, `https://api.sandbase.ai/v1`); cần set `SANDBASE_API_KEY` + `AGENT_MODEL_PROVIDER` và gate `/api/agent-chat` ở tầng deployment trước khi bật key.
 - **Test riêng:** `pnpm --filter @thaipham-coder/ui test`, `pnpm --filter web test`; full vẫn là `pnpm turbo run lint typecheck test build`.
