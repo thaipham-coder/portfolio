@@ -8,14 +8,21 @@ import type { ThreadItem } from '@/components/agent/types';
 
 afterEach(cleanup);
 
-it('welcome hiện lời chào của agent người dùng và gửi starter', () => {
+it('welcome hiện lời chào của trợ lý và gửi starter', () => {
   const onSubmit = vi.fn();
   render(<SampleWelcome onSubmit={onSubmit} />);
   expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(
-    'Xin chào, mình là agent của Hồng Thái.',
+    'Xin chào, mình là trợ lý của Hồng Thái.',
   );
   fireEvent.click(screen.getByRole('button', { name: STARTER_PROMPTS[0].label }));
   expect(onSubmit).toHaveBeenCalledWith(STARTER_PROMPTS[0].label);
+});
+
+it('hint bàn phím bằng tiếng Việt', () => {
+  render(<SampleWelcome onSubmit={() => {}} />);
+  const hint = screen.getByText(/để nhập/);
+  expect(hint.textContent).toContain('⌘B');
+  expect(hint.textContent).toContain('để mở/đóng sidebar');
 });
 
 it('composer gửi khi Enter, giữ Shift+Enter xuống dòng', () => {

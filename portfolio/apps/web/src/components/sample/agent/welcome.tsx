@@ -10,7 +10,7 @@ import {
 import { Button } from '@thaipham-coder/ui/components/button';
 import { Mark } from '@/components/agent/mark';
 import { STARTER_PROMPTS, type StarterPromptIcon } from '@/components/agent/starter-prompts';
-import { profile } from '@/data/sample/portfolio';
+import { SITE } from '@/data/site';
 import { TextReveal } from '../motion';
 
 const ICONS: Record<StarterPromptIcon, typeof Briefcase> = {
@@ -40,8 +40,8 @@ export function SampleWelcome({
       <div className="relative z-10 m-auto flex w-full max-w-2xl flex-col items-center">
         <div className="relative mb-6">
           <Avatar className="size-16 ring-1 ring-border">
-            <AvatarImage src={profile.avatar} alt="" />
-            <AvatarFallback>AM</AvatarFallback>
+            <AvatarImage src={SITE.avatar} alt="" />
+            <AvatarFallback>PT</AvatarFallback>
           </Avatar>
           <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-accent text-accent-foreground ring-[3px] ring-background">
             <Mark state="idle" className="size-4" />
@@ -49,7 +49,7 @@ export function SampleWelcome({
         </div>
 
         <h1 className="text-center text-3xl font-semibold tracking-tight text-balance sm:text-[2.5rem] sm:leading-[1.1]">
-          <TextReveal text="Xin chào, mình là agent của Hồng Thái." delay={0.1} />
+          <TextReveal text="Xin chào, mình là trợ lý của Hồng Thái." delay={0.1} />
         </h1>
         <p className="mt-3 max-w-md text-center text-[15px] leading-6 text-muted-foreground">
           Hỏi mình về kinh nghiệm, dự án hay bài viết của Hồng Thái.
@@ -77,8 +77,7 @@ export function SampleWelcome({
         </div>
 
         <p className="mt-6 text-xs text-subtle">
-          Press <kbd className={KBD}>/</kbd> to type · <kbd className={KBD}>⌘B</kbd> to toggle the
-          sidebar
+          Gõ <kbd className={KBD}>/</kbd> để nhập · <kbd className={KBD}>⌘B</kbd> để mở/đóng sidebar
         </p>
       </div>
     </div>
