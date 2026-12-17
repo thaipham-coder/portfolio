@@ -2,14 +2,11 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SidebarProvider } from '@thaipham-coder/ui/components/sidebar';
 import { SampleSidebar } from '@/components/sample/sidebar';
-import { SAMPLE_SECTIONS } from '@/data/sample/sections';
+import { SITE_SECTIONS } from '@/data/site';
 
-// SessionsList và rail cần AgentConsoleProvider; test này chỉ quan tâm bố cục sidebar.
-vi.mock('@/components/sidebar', () => ({
-  SessionsList: () => <p>sessions</p>,
-}));
+// Rail cần AgentConsoleProvider; test này chỉ quan tâm bố cục sidebar.
 vi.mock('@/components/agent/use-agent-console', () => ({
-  useAgentConsole: () => ({ newChat: vi.fn() }),
+  useAgentConsole: () => ({ sessions: [], activeId: null, newChat: vi.fn(), selectChat: vi.fn(), deleteChat: vi.fn() }),
 }));
 
 beforeEach(() => {
@@ -44,21 +41,21 @@ function renderSidebar(mode: 'agent' | 'page' = 'page', onModeChange = vi.fn(), 
   );
 }
 
-it('hiện identity mẫu và pill Agent/Trang', () => {
+it('hiện identity thật và pill Trợ lý/Trang', () => {
   renderSidebar();
-  expect(screen.getByText('Aayan Mishra')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Agent' })).toBeTruthy();
+  expect(screen.getByText('Phạm Hồng Thái')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Trợ lý' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Trang' })).toBeTruthy();
 });
 
-it('page mode liệt kê 7 section mẫu và điều hướng khi bấm', () => {
+it('page mode liệt kê 8 section thật và điều hướng khi bấm', () => {
   const onNavigate = vi.fn();
   renderSidebar('page', vi.fn(), onNavigate);
   const sidebar = document.querySelector('[data-slot="sidebar"]') as HTMLElement;
-  for (const section of SAMPLE_SECTIONS) {
+  for (const section of SITE_SECTIONS) {
     expect(within(sidebar).getByText(section.label)).toBeTruthy();
   }
-  fireEvent.click(within(sidebar).getByText('Projects'));
+  fireEvent.click(within(sidebar).getByText('Dự án'));
   expect(onNavigate).toHaveBeenCalledWith('projects');
 });
 

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
-import type { SampleSectionId } from '@/data/sample/sections';
+import type { SiteSectionId } from '@/data/site';
 import { BlurFade, ease } from '../motion';
 
 /** One numbered section of the sample page: `01` + title + an animated rule. */
@@ -12,7 +12,7 @@ export function SampleSection({
   title,
   children,
 }: {
-  id: SampleSectionId;
+  id: SiteSectionId;
   index: number;
   title: string;
   children: ReactNode;

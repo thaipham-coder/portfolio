@@ -13,8 +13,7 @@ import { AgentConsoleProvider } from '@/components/agent/use-agent-console';
 import type { ShellMode } from '@/components/mode-switch';
 import { ThemeToggle } from '@/components/theme-toggle';
 import type { Profile } from '@/data/profile';
-import { profile as sampleProfile } from '@/data/sample/portfolio';
-import type { SampleSectionId } from '@/data/sample/sections';
+import { SITE, type SiteSectionId } from '@/data/site';
 import { SampleAgentConsole } from './agent/console';
 import { SampleBookingSheet } from './booking-sheet';
 import { ease } from './motion';
@@ -30,9 +29,9 @@ import { SampleSidebar } from './sidebar';
  */
 export function SampleAppShell({ profile, posts }: { profile: Profile; posts: Post[] }) {
   const [mode, setMode] = useState<ShellMode>('agent');
-  const [activeSection, setActiveSection] = useState<SampleSectionId>('about');
+  const [activeSection, setActiveSection] = useState<SiteSectionId>('about');
   const [focusTick, setFocusTick] = useState(0);
-  const pendingSection = useRef<SampleSectionId | null>(null);
+  const pendingSection = useRef<SiteSectionId | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
   const reduceMotion = useReducedMotion();
 
@@ -46,7 +45,7 @@ export function SampleAppShell({ profile, posts }: { profile: Profile; posts: Po
     pendingSection.current = null;
   }, [mode, focusTick]);
 
-  const navigate = (section: SampleSectionId) => {
+  const navigate = (section: SiteSectionId) => {
     pendingSection.current = section;
     setMode('page');
     setFocusTick((tick) => tick + 1);
@@ -78,11 +77,11 @@ export function SampleAppShell({ profile, posts }: { profile: Profile; posts: Po
           <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3 md:hidden">
             <SidebarTrigger aria-label="Mở menu" />
             <Avatar className="size-7 ring-1 ring-border">
-              <AvatarImage src={sampleProfile.avatar} alt="" />
-              <AvatarFallback>AM</AvatarFallback>
+              <AvatarImage src={SITE.avatar} alt="" />
+              <AvatarFallback>PT</AvatarFallback>
             </Avatar>
             <span className="hidden min-w-0 flex-1 truncate text-sm font-medium min-[400px]:inline">
-              {sampleProfile.firstName}
+              {SITE.firstName}
             </span>
             <div className="ml-auto">
               <ThemeToggle />
@@ -102,7 +101,7 @@ export function SampleAppShell({ profile, posts }: { profile: Profile; posts: Po
             transition={transition}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <SamplePageView onSectionChange={setActiveSection} onAskAgent={() => setMode('agent')} />
+            <SamplePageView posts={posts} onSectionChange={setActiveSection} onAskAgent={() => setMode('agent')} />
           </motion.div>
 
           {/* Both surfaces stay mounted and cross-fade: unmounting the agent on a

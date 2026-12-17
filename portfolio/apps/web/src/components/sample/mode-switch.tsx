@@ -18,7 +18,7 @@ export function SampleModeSwitch({
 }) {
   const reduceMotion = useReducedMotion();
   const options = [
-    { id: 'agent' as const, label: 'Agent', Icon: Mark },
+    { id: 'agent' as const, label: 'Trợ lý', Icon: Mark },
     { id: 'page' as const, label: 'Trang', Icon: LayoutGrid },
   ];
 

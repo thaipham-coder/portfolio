@@ -2,7 +2,9 @@
 
 import { useEffect, useRef } from 'react';
 import { motion, useScroll, useSpring } from 'motion/react';
-import { SAMPLE_SECTIONS, type SampleSectionId } from '@/data/sample/sections';
+import type { Post } from '@thaipham-coder/blog';
+import { SITE_SECTIONS, type SiteSectionId } from '@/data/site';
+import { SampleBlogSection } from './page/blog';
 import { SampleContactSection, SamplePageFooter } from './page/contact';
 import { SampleEducationSection } from './page/education';
 import { SampleExperienceSection } from './page/experience';
@@ -12,15 +14,16 @@ import { SampleResearchSection } from './page/research';
 import { SampleSkillsSection } from './page/skills';
 
 /**
- * The sample's classic view: one scrollable document with a reading progress
- * bar, a scrollspy that feeds the sidebar, and every section stacked in the
- * sample's order.
+ * The site's page view: one scrollable document with a reading progress bar,
+ * a scrollspy that feeds the sidebar, and every section stacked in order.
  */
 export function SamplePageView({
+  posts,
   onSectionChange,
   onAskAgent,
 }: {
-  onSectionChange: (id: SampleSectionId) => void;
+  posts: Post[];
+  onSectionChange: (id: SiteSectionId) => void;
   onAskAgent: () => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -36,11 +39,11 @@ export function SamplePageView({
         const hit = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (hit) onSectionChange(hit.target.id as SampleSectionId);
+        if (hit) onSectionChange(hit.target.id as SiteSectionId);
       },
       { root, rootMargin: '-30% 0px -60% 0px' },
     );
-    for (const section of SAMPLE_SECTIONS) {
+    for (const section of SITE_SECTIONS) {
       const el = document.getElementById(section.id);
       if (el) io.observe(el);
     }
@@ -61,6 +64,7 @@ export function SamplePageView({
 
           <SampleExperienceSection />
           <SampleProjectsSection onAskAgent={onAskAgent} />
+          <SampleBlogSection posts={posts} />
           <SampleResearchSection />
           <SampleEducationSection />
           <SampleSkillsSection />

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import { LayoutGrid, PanelLeft, PanelLeftOpen, Plus } from 'lucide-react';
+import { LayoutGrid, PanelLeft, PanelLeftOpen, Plus, X } from 'lucide-react';
 import {
   Avatar,
   AvatarFallback,
@@ -18,6 +18,7 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
@@ -25,14 +26,13 @@ import {
 import { Mark } from '@/components/agent/mark';
 import { useAgentConsole } from '@/components/agent/use-agent-console';
 import type { ShellMode } from '@/components/mode-switch';
-import { SessionsList } from '@/components/sidebar';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { profile } from '@/data/sample/portfolio';
-import { SAMPLE_SECTIONS, type SampleSectionId } from '@/data/sample/sections';
+import { profile } from '@/data/profile';
+import { SITE, SITE_SECTIONS, type SiteSectionId, type SocialIcon } from '@/data/site';
 import {
+  FacebookIcon,
   GithubIcon,
-  HuggingFaceIcon,
   LinkedinIcon,
   XIcon,
 } from './brand-icons';
@@ -40,18 +40,18 @@ import { SampleModeSwitch } from './mode-switch';
 
 const RAIL_SPRING = { type: 'spring', bounce: 0.18, duration: 0.5 } as const;
 
-const SOCIALS = [
-  { href: profile.links.github, label: 'GitHub', Icon: GithubIcon },
-  { href: profile.links.x, label: 'X', Icon: XIcon },
-  { href: profile.links.linkedin, label: 'LinkedIn', Icon: LinkedinIcon },
-  { href: profile.links.huggingface, label: 'Hugging Face', Icon: HuggingFaceIcon },
-];
+const SOCIAL_ICONS: Record<SocialIcon, typeof GithubIcon> = {
+  github: GithubIcon,
+  x: XIcon,
+  linkedin: LinkedinIcon,
+  facebook: FacebookIcon,
+};
 
 /** One role at a time on a single line, sliding up with a soft blur. */
 function RotatingRole() {
   const [index, setIndex] = useState(0);
   useEffect(() => {
-    const timer = setInterval(() => setIndex((i) => (i + 1) % profile.roles.length), 2800);
+    const timer = setInterval(() => setIndex((i) => (i + 1) % SITE.roles.length), 2800);
     return () => clearInterval(timer);
   }, []);
 
@@ -71,7 +71,7 @@ function RotatingRole() {
           transition={{ type: 'spring', bounce: 0.15, duration: 0.6 }}
           className="block truncate"
         >
-          {profile.roles[index]}
+          {SITE.roles[index]}
         </motion.span>
       </AnimatePresence>
     </span>
@@ -133,7 +133,7 @@ function SampleRail({
       </Button>
       <Separator className="my-1 data-horizontal:w-8" />
       <LayoutGroup id="sample-rail-mode">
-        <RailModeButton active={mode === 'agent'} label="Agent" onClick={() => onModeChange('agent')}>
+        <RailModeButton active={mode === 'agent'} label="Trợ lý" onClick={() => onModeChange('agent')}>
           <Mark className="size-4" />
         </RailModeButton>
         <RailModeButton active={mode === 'page'} label="Trang" onClick={() => onModeChange('page')}>
@@ -141,37 +141,40 @@ function SampleRail({
         </RailModeButton>
       </LayoutGroup>
       {mode === 'agent' && (
-        <Button type="button" variant="ghost" size="icon" aria-label="New chat" onClick={newChat}>
+        <Button type="button" variant="ghost" size="icon" aria-label="Cuộc trò chuyện mới" onClick={newChat}>
           <Plus />
         </Button>
       )}
       <div className="flex-1" />
       <ThemeToggle />
       <Avatar className="mt-1 size-8">
-        <AvatarImage src={profile.avatar} alt="" />
-        <AvatarFallback>AM</AvatarFallback>
+        <AvatarImage src={SITE.avatar} alt="" />
+        <AvatarFallback>PT</AvatarFallback>
       </Avatar>
     </div>
   );
 }
 
-/** "On this page" for the sample sections: reports the active one and navigates on click. */
+/** "Trong trang này": reports the active section and navigates on click. */
 export function SampleSectionList({
   activeSection,
   onNavigate,
 }: {
-  activeSection: SampleSectionId;
-  onNavigate: (id: SampleSectionId) => void;
+  activeSection: SiteSectionId;
+  onNavigate: (id: SiteSectionId) => void;
 }) {
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>On this page</SidebarGroupLabel>
+      <SidebarGroupLabel>Trong trang này</SidebarGroupLabel>
       <SidebarMenu>
-        {SAMPLE_SECTIONS.map((section) => {
+        {SITE_SECTIONS.map((section) => {
           const Icon = section.icon;
           return (
             <SidebarMenuItem key={section.id}>
-              <SidebarMenuButton isActive={activeSection === section.id} onClick={() => onNavigate(section.id)}>
+              <SidebarMenuButton
+                isActive={activeSection === section.id}
+                onClick={() => onNavigate(section.id)}
+              >
                 <Icon />
                 <span>{section.label}</span>
               </SidebarMenuButton>
@@ -183,10 +186,55 @@ export function SampleSectionList({
   );
 }
 
+/** Chat sessions: start a new one, switch between them, or delete one. */
+export function SampleSessionsList() {
+  const { sessions, activeId, newChat, selectChat, deleteChat } = useAgentConsole();
+
+  return (
+    <>
+      <SidebarGroup>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={newChat}>
+              <Plus />
+              <span>Cuộc trò chuyện mới</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarGroup>
+
+      <SidebarGroup>
+        <SidebarGroupLabel>Lịch sử trò chuyện</SidebarGroupLabel>
+        <SidebarMenu>
+          {sessions.map((session) => (
+            <SidebarMenuItem key={session.id}>
+              <SidebarMenuButton
+                isActive={session.id === activeId}
+                onClick={() => selectChat(session.id)}
+              >
+                <span>{session.title}</span>
+              </SidebarMenuButton>
+              <SidebarMenuAction
+                aria-label={`Xóa ${session.title}`}
+                onClick={() => deleteChat(session.id)}
+              >
+                <X />
+              </SidebarMenuAction>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+        {sessions.length === 0 ? (
+          <p className="px-2 py-1.5 text-sm text-muted-foreground">Chưa có hội thoại.</p>
+        ) : null}
+      </SidebarGroup>
+    </>
+  );
+}
+
 /**
- * The sample's navigation surface: identity, mode switch, the contextual list
- * (agent sessions or sample sections), socials and theme. The shadcn Sidebar
- * still owns the mobile sheet and the icon collapse.
+ * The site's navigation surface: identity, mode switch, the contextual list
+ * (assistant sessions or page sections), socials and theme. The shadcn Sidebar
+ * owns the mobile sheet and the icon collapse.
  */
 export function SampleSidebar({
   mode,
@@ -196,8 +244,8 @@ export function SampleSidebar({
 }: {
   mode: ShellMode;
   onModeChange: (mode: ShellMode) => void;
-  activeSection: SampleSectionId;
-  onNavigate: (id: SampleSectionId) => void;
+  activeSection: SiteSectionId;
+  onNavigate: (id: SiteSectionId) => void;
 }) {
   const { isMobile, state, toggleSidebar, setOpenMobile } = useSidebar();
 
@@ -210,8 +258,8 @@ export function SampleSidebar({
           <SidebarHeader>
             <div className="flex items-center gap-2.5 px-1 pt-1 pb-2 select-none">
               <Avatar className="size-9 ring-1 ring-border">
-                <AvatarImage src={profile.avatar} alt="" />
-                <AvatarFallback>AM</AvatarFallback>
+                <AvatarImage src={SITE.avatar} alt="" />
+                <AvatarFallback>PT</AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
                 <p className="truncate text-sm leading-5 font-medium">{profile.name}</p>
@@ -239,7 +287,7 @@ export function SampleSidebar({
 
           <SidebarContent>
             {mode === 'agent' ? (
-              <SessionsList />
+              <SampleSessionsList />
             ) : (
               <SampleSectionList
                 activeSection={activeSection}
@@ -255,18 +303,21 @@ export function SampleSidebar({
 
           <SidebarFooter>
             <div className="flex items-center gap-0.5">
-              {SOCIALS.map(({ href, label, Icon }) => (
-                <Button
-                  key={label}
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={label}
-                  onClick={() => window.open(href, '_blank', 'noopener,noreferrer')}
-                >
-                  <Icon />
-                </Button>
-              ))}
+              {SITE.socials.map(({ href, label, icon }) => {
+                const Icon = SOCIAL_ICONS[icon];
+                return (
+                  <Button
+                    key={label}
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={label}
+                    onClick={() => window.open(href, '_blank', 'noopener,noreferrer')}
+                  >
+                    <Icon />
+                  </Button>
+                );
+              })}
             </div>
             <div className="group-data-[collapsible=icon]:hidden">
               <ThemeSwitch />

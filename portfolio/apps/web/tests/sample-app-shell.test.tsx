@@ -40,7 +40,7 @@ function sidebar() {
 
 it('mặc định chạy bề mặt mẫu khi cờ bật', () => {
   render(<AppShell profile={profile} posts={posts} />);
-  expect(within(sidebar()).getByText('Aayan Mishra')).toBeTruthy();
+  expect(within(sidebar()).getByText('Phạm Hồng Thái')).toBeTruthy();
 });
 
 it('presentation default giữ bề mặt cũ', () => {
