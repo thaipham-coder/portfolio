@@ -76,6 +76,8 @@ test('1. a normal prompt renders the assistant markdown', async ({ page }) => {
   await expect(
     page.locator('[data-streamdown="strong"]').filter({ hasText: 'agent' }),
   ).toBeVisible();
+
+  await expect(page.getByText(/Đã xong · .* công cụ/)).toBeVisible();
 });
 
 test('2. a tool part with output renders a Trace row with its output', async ({ page }) => {
@@ -221,4 +223,44 @@ test('5. Stop while streaming hides the status row', async ({ page }) => {
   await page.getByRole('button', { name: 'Dừng' }).click();
 
   await expect(status).toBeHidden();
+});
+
+test('6. thread and pinned composer stay within a readable column', async ({ page }) => {
+  await page.route('**/api/agent-chat', (route) =>
+    fulfillStream(route, textResponse('Câu trả lời để đo chiều rộng.')),
+  );
+
+  await openConsole(page);
+  await sendPrompt(page, 'Chào agent');
+  await expect(page.getByText('Câu trả lời để đo chiều rộng.')).toBeVisible();
+
+  const MAX_COLUMN = 673; // max-w-2xl (672px) + 1px rounding
+  const thread = await page.locator('[data-slot="message-scroller-content"]').boundingBox();
+  expect(thread?.width).toBeLessThanOrEqual(MAX_COLUMN);
+
+  const composer = await page.getByRole('form', { name: 'Console lệnh' }).boundingBox();
+  expect(composer?.width).toBeLessThanOrEqual(MAX_COLUMN);
+});
+
+test('7. scroll-to-bottom button returns a scrolled-up thread to the end', async ({ page }) => {
+  const line = 'Dòng nội dung dài để cuộn.';
+  await page.route('**/api/agent-chat', (route) =>
+    fulfillStream(route, textResponse(Array.from({ length: 200 }, () => line).join('\n\n'))),
+  );
+
+  await openConsole(page);
+  await sendPrompt(page, 'Chào agent');
+  await expect(page.getByText(line).first()).toBeVisible();
+
+  const viewport = page.getByLabel('Hội thoại');
+  await viewport.hover();
+  await page.mouse.wheel(0, -4000);
+
+  const button = page.getByRole('button', { name: 'Cuộn xuống dưới cùng' });
+  await expect(button).toHaveAttribute('data-active', 'true');
+  await button.click();
+
+  await expect
+    .poll(() => viewport.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight))
+    .toBeLessThan(96);
 });
