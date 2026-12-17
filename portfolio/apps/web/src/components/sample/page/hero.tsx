@@ -33,7 +33,7 @@ export function SampleHero({ onAskAgent }: { onAskAgent: () => void }) {
             </motion.span>
           </h1>
           <BlurFade delay={0.25}>
-            <p className="mt-3 text-lg text-muted-foreground" aria-label={profile.role}>
+            <p className="mt-3 text-lg text-muted-foreground" aria-label={SITE.roles.join(' · ')}>
               {SITE.roles.map((role, index) => (
                 <span key={role} aria-hidden>
                   <span className="whitespace-nowrap">

@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Post } from '@thaipham-coder/blog';
 import { afterEach, expect, it } from 'vitest';
 import { SamplePageView } from '@/components/sample/page-view';
@@ -13,7 +13,7 @@ const posts = [
     publishedAt: '2026-12-11T00:00:00.000Z',
     excerpt: 'Bài đầu',
     coverR2Url: null,
-    blocks: [],
+    blocks: [{ type: 'paragraph', text: 'Nội dung mở rộng' }],
   },
 ] as Post[];
 
@@ -34,4 +34,18 @@ it('render hero, đủ 8 section (gồm blog) và footer trong vùng cuộn riê
   expect(container.querySelector('[data-sample-progress]')).toBeTruthy();
   expect(container.querySelector('[data-sample-scroll]')).toBeTruthy();
   expect(container.textContent).toContain('Xin chào thế giới');
+});
+
+it('mở rộng bài viết trong blog section', () => {
+  render(
+    <SamplePageView
+      posts={posts}
+      onSectionChange={() => {}}
+      onAskAgent={() => {}}
+      onOpenBooking={() => {}}
+    />,
+  );
+  expect(screen.queryByText('Nội dung mở rộng')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /Xin chào thế giới/ }));
+  expect(screen.getByText('Nội dung mở rộng')).toBeTruthy();
 });

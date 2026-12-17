@@ -86,7 +86,7 @@ function Actions({ text }: { text: string }) {
         type="button"
         variant="ghost"
         size="icon-sm"
-        aria-label={copied ? 'Đã copy' : 'Copy'}
+        aria-label={copied ? 'Đã sao chép' : 'Sao chép'}
         className={iconButton}
         onClick={() => {
           void navigator.clipboard?.writeText(text);

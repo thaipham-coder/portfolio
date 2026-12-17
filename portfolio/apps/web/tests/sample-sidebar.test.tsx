@@ -4,9 +4,17 @@ import { SidebarProvider } from '@thaipham-coder/ui/components/sidebar';
 import { SampleSidebar } from '@/components/sample/sidebar';
 import { SITE_SECTIONS } from '@/data/site';
 
-// Rail cần AgentConsoleProvider; test này chỉ quan tâm bố cục sidebar.
+const agent = vi.hoisted(() => ({
+  sessions: [{ id: 's1', title: 'Bài cũ' }],
+  activeId: 's1',
+  newChat: vi.fn(),
+  selectChat: vi.fn(),
+  deleteChat: vi.fn(),
+}));
+
+// Rail và sessions list cần AgentConsoleProvider; test này chỉ quan tâm bố cục sidebar.
 vi.mock('@/components/agent/use-agent-console', () => ({
-  useAgentConsole: () => ({ sessions: [], activeId: null, newChat: vi.fn(), selectChat: vi.fn(), deleteChat: vi.fn() }),
+  useAgentConsole: () => agent,
 }));
 
 beforeEach(() => {
@@ -70,4 +78,14 @@ it('thu gọn hiện rail mẫu', () => {
   renderSidebar();
   fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
   expect(document.querySelector('[data-testid="sample-sidebar-rail"]')).toBeTruthy();
+});
+
+it('sessions: mới, chọn và xoá gọi đúng hành động', () => {
+  renderSidebar('agent');
+  fireEvent.click(screen.getByText('Cuộc trò chuyện mới'));
+  expect(agent.newChat).toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Bài cũ'));
+  expect(agent.selectChat).toHaveBeenCalledWith('s1');
+  fireEvent.click(screen.getByRole('button', { name: 'Xóa Bài cũ' }));
+  expect(agent.deleteChat).toHaveBeenCalledWith('s1');
 });

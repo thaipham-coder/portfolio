@@ -36,9 +36,17 @@ function useMedia(query: string, serverValue: boolean) {
   );
 }
 
-function ProjectCard({ project, onAskAgent }: { project: Project; onAskAgent: () => void }) {
-  const [open, setOpen] = useState(false);
-
+function ProjectCard({
+  project,
+  onAskAgent,
+  open,
+  onToggle,
+}: {
+  project: Project;
+  onAskAgent: () => void;
+  open: boolean;
+  onToggle: () => void;
+}) {
   return (
     <Card className="group relative flex h-full flex-col gap-0 overflow-hidden rounded-2xl p-0 transition-[border-color,box-shadow] duration-300 hover:border-border-strong hover:shadow-[0_16px_40px_-24px_rgba(0,0,0,0.35)]">
       {/* No cover image in the real data: the sample's failed-image state is the cover. */}
@@ -65,7 +73,7 @@ function ProjectCard({ project, onAskAgent }: { project: Project; onAskAgent: ()
             variant="ghost"
             size="xs"
             aria-expanded={open}
-            onClick={() => setOpen((value) => !value)}
+            onClick={onToggle}
             className="text-muted-foreground"
           >
             <ChevronDown className={cn('transition-transform', open && 'rotate-180')} />
@@ -102,6 +110,9 @@ export function SampleProjectsSection({ onAskAgent }: { onAskAgent: () => void }
   const loops = n > 2; // two or fewer always fit, so they just sit side by side
 
   const [pos, setPos] = useState(0); // first visible card; counts up/down forever
+  // Which project's detail is open. Lifted out of the card because carousel
+  // steps remount the slides; the carousel also pauses while one is open.
+  const [openSlug, setOpenSlug] = useState<string | null>(null);
   const track = useRef<HTMLDivElement>(null);
   const moving = useRef(false);
 
@@ -111,7 +122,7 @@ export function SampleProjectsSection({ onAskAgent }: { onAskAgent: () => void }
   // jsdom has no IntersectionObserver: treat the section as on screen there.
   const [onScreen, setOnScreen] = useState(() => typeof IntersectionObserver === 'undefined');
   const [tabVisible, setTabVisible] = useState(true);
-  const paused = hovered || focused || !onScreen || !tabVisible || reduceMotion;
+  const paused = hovered || focused || !onScreen || !tabVisible || reduceMotion || openSlug !== null;
 
   const go = useCallback(
     async (dir: 1 | -1) => {
@@ -185,11 +196,18 @@ export function SampleProjectsSection({ onAskAgent }: { onAskAgent: () => void }
   // swipe on touch screens
   const touchX = useRef<number | null>(null);
 
+  const cardProps = (project: Project) => ({
+    project,
+    onAskAgent,
+    open: openSlug === project.slug,
+    onToggle: () => setOpenSlug((slug) => (slug === project.slug ? null : project.slug)),
+  });
+
   const content = !loops ? (
     <div className="grid gap-4 sm:grid-cols-2">
       {projects.map((project, index) => (
         <BlurFade inView delay={index * 0.08} key={project.slug}>
-          <ProjectCard project={project} onAskAgent={onAskAgent} />
+          <ProjectCard {...cardProps(project)} />
         </BlurFade>
       ))}
     </div>
@@ -237,7 +255,7 @@ export function SampleProjectsSection({ onAskAgent }: { onAskAgent: () => void }
                   aria-label={`${mod(k, n) + 1} / ${n}`}
                 >
                   <div className="w-full">
-                    <ProjectCard project={project} onAskAgent={onAskAgent} />
+                    <ProjectCard {...cardProps(project)} />
                   </div>
                 </div>
               );

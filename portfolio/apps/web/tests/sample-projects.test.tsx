@@ -52,6 +52,17 @@ it('mở rộng body chi tiết của dự án', () => {
   expect(screen.getByText(projects[0].body)).toBeTruthy();
 });
 
+it('giữ chi tiết đang mở khi carousel định chuyển', async () => {
+  vi.useFakeTimers();
+  render(<SampleProjectsSection onAskAgent={() => {}} />);
+  fireEvent.click(screen.getAllByRole('button', { name: /Xem chi tiết/ })[0]);
+  expect(screen.getByText(projects[0].body)).toBeTruthy();
+  await act(async () => {
+    vi.advanceTimersByTime(4000);
+  });
+  expect(screen.getByText(projects[0].body)).toBeTruthy();
+});
+
 it('không tự chạy khi prefers-reduced-motion', () => {
   stubMatchMedia((q) => q.includes('prefers-reduced-motion'));
   vi.useFakeTimers();
