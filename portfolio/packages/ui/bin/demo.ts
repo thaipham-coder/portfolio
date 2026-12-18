@@ -38,6 +38,7 @@ const DEMO_PACKAGE_JSON = `${JSON.stringify(
     },
     dependencies: {
       '@thaipham-coder/ui': 'latest',
+      motion: '^15',
       react: '^19',
       'react-dom': '^19',
     },

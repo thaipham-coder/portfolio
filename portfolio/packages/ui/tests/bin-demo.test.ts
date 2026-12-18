@@ -37,6 +37,7 @@ describe('runDemo', () => {
 
     const manifest = JSON.parse(readFileSync(join(targetDir, 'package.json'), 'utf8'));
     expect(manifest.scripts.dev).toBeTruthy();
+    expect(manifest.dependencies.motion).toBeTruthy();
 
     const readme = readFileSync(join(targetDir, 'README.md'), 'utf8');
     expect(readme).toContain('@thaipham-coder/ui');
