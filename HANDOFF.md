@@ -57,6 +57,7 @@ pnpm turbo run lint typecheck test build    # đúng lệnh CI chạy
 | GitHub Variables | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` |
 | Vercel Project → Environment Variables (Production) | `CALCOM_API_KEY`, `CALCOM_EVENT_TYPE_ID`, `REVALIDATE_SECRET` |
 | Local `.env` ở gốc monorepo (đã gitignore) | `R2_*`, `R2_BUCKET=phamhongthai-assets` dùng cho `scripts/upload-r2.ts` và `scripts/sync-blog-r2.ts` |
+| Vercel Blob (ảnh site) | store `portfolio-assets` (public, region `hkg1`) → `https://688o8ykoeywjb4eh.public.blob.vercel-storage.com/images/v1`; base URL trong `apps/web/src/data/assets.ts`; upload bằng Vercel CLI (`.env.local` gốc repo có `BLOB_READ_WRITE_TOKEN`) |
 | Cal.com API | `cal-api-version: 2026-06-12`; endpoints `GET /v2/slots?format=range`, `POST /v2/bookings` |
 
 ## 6. Quyết định đã chốt — KHÔNG làm lại
