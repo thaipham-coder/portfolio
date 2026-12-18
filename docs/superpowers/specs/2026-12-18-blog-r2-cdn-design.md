@@ -74,8 +74,8 @@ Chọn **A**. B và C lần lượt vi phạm “không đụng mã nguồn” h
 Notion (Published posts + Cover)
         │  sync-blog.yml — cron 30 phút / workflow_dispatch
         ▼
-packages/blog: fetchPublishedPosts() → Post[]
-        │  serialize thành một object JSON duy nhất
+scripts/sync-blog-r2.ts  (orchestrator: gọi packages/blog + scripts/upload-r2.ts)
+        │  fetchPublishedPosts() → Post[] → gán coverR2Url → serialize posts.json
         ▼
 R2 bucket phamhongthai-assets
   ├── blog/posts.json                 (danh sách bài, thay content/blog/*.json)
@@ -91,15 +91,17 @@ apps/web/src/lib/posts.ts  (async, 'use cache' + cacheTag('posts'))
 ### 6.2 Nội dung và ảnh trên R2
 
 - File phát hành duy nhất: `blog/posts.json`, chứa mảng `Post[]` có cùng shape với `packages/blog/src/types.ts` (`slug`, `title`, `status`, `tags`, `publishedAt`, `excerpt`, `coverR2Url`, `blocks`). Ghi một file duy nhất giúp phát hành nguyên tử; không cần nhiều file + index.
-- `packages/blog`: giữ `fetchPublishedPosts()` và `sanitizeSlug()`; thêm hàm serialize `Post[]` thành chuỗi JSON (dùng chung cho file và test). Giữ `writePosts()` nếu vẫn có chỗ dùng; nếu không còn, xoá kèm test theo nguyên tắc không dead code.
-- `scripts/upload-r2.ts`: mở rộng `buildR2Key()` để nhận các key cố định nằm trong `blog/` (`blog/posts.json`, `blog/<slug>/cover.<ext>`), vẫn chặn path traversal (`sanitizeSlug`, `basename`). Cập nhật `upload-r2.test.ts`.
-- Ảnh bìa: đọc từ property `Cover` của Notion (`notion.ts:readCover` hỗ trợ `url` lẫn `files`). Nếu là file của Notion → tải bytes, upload lên `blog/<slug>/cover.<ext>`, gán `coverR2Url = https://cdn.phamhongthai.cv/blog/<slug>/cover.<ext>`. Nếu đã là URL của CDN này → giữ nguyên. Nếu tải/upload lỗi → log cảnh báo, để `coverR2Url = null` nhưng **vẫn phát hành bài**; cron sau sẽ thử lại (upload idempotent).
-- Workflow `sync-blog.yml`: bỏ bước `peter-evans/create-pull-request` và `add-paths`; thay bằng bước upload R2 (dùng secrets sẵn có). Sau upload, gọi `POST ${SITE_URL}/api/revalidate` với header `x-revalidate-secret: ${{ secrets.REVALIDATE_SECRET }}`; nếu thiếu `SITE_URL`/secret thì log cảnh báo và vẫn hoàn tất sync (cache ngắn là fallback).
+- **Quyết định chỗ đặt glue (call của mình):** orchestrator là file mới `scripts/sync-blog-r2.ts` ở gốc monorepo — nơi duy nhất ghép `fetchPublishedPosts()`/`serializePosts()` từ `@thaipham-coder/blog` với helper upload của `scripts/upload-r2.ts`. `packages/blog` vẫn thuần (không import S3/credentials); việc rewrite `coverR2Url` nằm ở orchestrator, không đưa vào `notion.ts` (kẻo kéo secret vào test của package). Workflow chạy `node scripts/sync-blog-r2.ts` với env Notion + R2.
+- `packages/blog`: giữ `fetchPublishedPosts()` và `sanitizeSlug()`; thêm hàm `serializePosts()` trả chuỗi JSON (dùng chung cho file và test). Giữ `writePosts()` nếu vẫn có chỗ dùng; nếu không còn, xoá kèm test theo nguyên tắc không dead code.
+- `scripts/upload-r2.ts`: mở rộng `buildR2Key()` để nhận các key cố định nằm trong `blog/` (`blog/posts.json`, `blog/<slug>/cover.<ext>`), vẫn chặn path traversal (`sanitizeSlug`, `basename`). Helper upload nhận thêm `Cache-Control` theo từng object. Cập nhật `upload-r2.test.ts`.
+- **Cache-Control trên R2 (call của mình):** `posts.json` upload với `Cache-Control: no-cache` để Cloudflare revalidate mỗi lần đọc (kiểm tra thực tế object hiện tại trả `cf-cache-status: DYNAMIC`); ảnh bìa upload với `Cache-Control: public, max-age=300` để vẫn có giới hạn cũ khi bị ghi đè. Không cần purge Cloudflare; `revalidateTag('posts')` chỉ lo cache của Next.
+- Ảnh bìa: đọc từ property `Cover` của Notion (`notion.ts:readCover` hỗ trợ `url` lẫn `files`). Mọi URL `https://` **không** phải của `cdn.phamhongthai.cv` (file Notion lẫn external như Unsplash) đều được tải và mirror vào `blog/<slug>/cover.<ext>`, rồi `coverR2Url = https://cdn.phamhongthai.cv/blog/<slug>/cover.<ext>`; URL đã thuộc CDN này thì giữ nguyên. Từ chối URL không phải https hoặc ảnh quá lớn (ngưỡng cụ thể để builder chọn, đề xuất 10 MB). Nếu tải/upload lỗi → log cảnh báo, để `coverR2Url = null` nhưng **vẫn phát hành bài**; cron sau thử lại (upload idempotent).
+- Workflow `sync-blog.yml`: bỏ bước `peter-evans/create-pull-request` và `add-paths`; thay bằng bước chạy orchestrator upload R2 (dùng secrets sẵn có). Sau upload, gọi `POST ${SITE_URL}/api/revalidate` với header `x-revalidate-secret: ${{ secrets.REVALIDATE_SECRET }}`. `SITE_URL` mặc định `https://www.phamhongthai.cv`, có thể override bằng GitHub Variable `vars.SITE_URL` (call của mình — không bắt buộc tạo biến mới); nếu thiếu secret thì log cảnh báo và vẫn hoàn tất sync (cache ngắn là fallback).
 - `content/blog/*.json` bị xoá khỏi repo; fixture test nếu cần thì chuyển vào thư mục fixture của test. Không tạo file nội dung mới trong repo từ workflow.
 
 ### 6.3 Web đọc dữ liệu
 
-- `apps/web/src/lib/posts.ts`: `getAllPosts()` trở thành `async`, có `'use cache'`, `cacheTag('posts')` và `cacheLife('minutes')`; fetch `process.env.BLOG_CONTENT_URL ?? 'https://cdn.phamhongthai.cv/blog/posts.json'`, kiểm tra `response.ok` và shape tối thiểu, lọc `status === 'Published'`, sort `publishedAt` mới nhất trước. `getPostBySlug()` trở thành async wrapper (hiện chưa có chỗ dùng; builder có thể xoá nếu `rg` xác nhận không ai import).
+- `apps/web/src/lib/posts.ts`: `getAllPosts()` trở thành `async`, có `'use cache'`, `cacheTag('posts')` và `cacheLife('minutes')`; fetch `process.env.BLOG_CONTENT_URL ?? 'https://cdn.phamhongthai.cv/blog/posts.json'`. Shape tối thiểu (call của mình): response phải OK, JSON phải là mảng, mỗi entry có `slug` và `title` là string không rỗng; nếu vi phạm mức payload thì throw lỗi rõ ràng (fail loudly), nếu chỉ một entry hỏng thì `console.warn` và bỏ entry đó. Sau đó lọc `status === 'Published'`, sort `publishedAt` mới nhất trước. `getPostBySlug()` trở thành async wrapper (hiện chưa có chỗ dùng; builder có thể xoá nếu `rg` xác nhận không ai import).
 - `app/page.tsx` và `app/llms.txt/route.ts`: `await getAllPosts()`. `/` và `/llms.txt` từ `○ Static` chuyển sang ISR/dynamic theo cache scope — đây là hệ quả tất yếu và được chấp nhận. Phần còn lại của shell/agent giữ nguyên.
 - `app/api/revalidate/route.ts`: giữ kiểm tra `REVALIDATE_SECRET` bằng `timingSafeEqual`; thay `revalidatePath("/blog")` bằng `revalidateTag('posts')`, kèm `revalidatePath('/')` và `revalidatePath('/llms.txt')` nếu cần để làm mới cache của route; cập nhật comment. Trả `{ revalidated: true }` như cũ, `401` khi sai secret.
 
@@ -112,7 +114,7 @@ apps/web/src/lib/posts.ts  (async, 'use cache' + cacheTag('posts'))
 
 - `tests/posts.test.ts`: đổi từ mock `node:fs` sang mock `global.fetch`, kiểm tra URL mặc định/có env, lọc Published, sort, và ném lỗi khi CDN trả lỗi.
 - `tests/llms-txt.test.ts`: chuyển sang async do `getAllPosts()` async.
-- Test mới: `api/revalidate` gọi `revalidateTag('posts')` và từ chối sai secret; `PostList` có ảnh khi `coverR2Url` và không có `<img>` khi null; serialize `posts.json` ở `packages/blog`; key R2 mới ở `scripts/upload-r2.test.ts`.
+- Test mới: `api/revalidate` gọi `revalidateTag('posts')` và từ chối sai secret; `PostList` có ảnh khi `coverR2Url` và không có `<img>` khi null; serialize `posts.json` ở `packages/blog`; key R2 + `Cache-Control` ở `scripts/upload-r2.test.ts`; orchestrator mirror ảnh external/Notion thành URL CDN và gán `coverR2Url` (mock fetch + upload).
 - Xoá `content/blog/hello-world.json` và mọi import/dead code còn lại; cập nhật `portfolio/README.md`, `HANDOFF.md`, spec `2026-12-15-sections-consolidation-design.md` (phần mô tả “đồng bộ về JSON trong repo”) cho đúng luồng R2.
 - Kiểm chứng: full gate `pnpm turbo run lint typecheck test build`; local không cần secret R2 vì test mock fetch; nghiệm thu tay (cần chủ site): tạo một bài Published + Cover trên Notion, đợi ≤30 phút, thấy bài và ảnh trên trang `/` mà **không có deploy nào**, và `/llms.txt` có bài mới.
 
@@ -120,7 +122,7 @@ apps/web/src/lib/posts.ts  (async, 'use cache' + cacheTag('posts'))
 
 | Rủi ro | Xử lý |
 |---|---|
-| CDN cache trả bài cũ | `cacheLife('minutes')` + `revalidateTag('posts')` ngay sau upload; fallback TTL ngắn |
+| CDN/R2 cache trả bài cũ | `posts.json` upload với `Cache-Control: no-cache` (Cloudflare revalidate); Next dùng `cacheLife('minutes')` + `revalidateTag('posts')` ngay sau upload; ảnh có `max-age=300` |
 | Thiếu/sai R2 secrets trong Actions | Dùng GitHub Secrets hiện có; workflow log rõ lỗi, không tạo PR im lặng |
 | Notion rate limit / Cover tải lỗi | Sync vẫn phát hành text; ảnh thử lại ở cron sau; log cảnh báo |
 | `/` mất prerender tĩnh | Chấp nhận; phần tĩnh còn lại vẫn qua shell, `/llms.txt` vẫn phục vụ agent |
@@ -130,6 +132,7 @@ apps/web/src/lib/posts.ts  (async, 'use cache' + cacheTag('posts'))
 ## 8. Việc để builder tự quyết
 
 - Con số cụ thể của `cacheLife` trong nhóm “minutes” (vd. `stale: 60`, `revalidate: 60`, `expire: 300`) và có cần giữ `next: { revalidate }` trên `fetch` hay không.
+- Ngưỡng kích thước ảnh bìa tối đa khi mirror (đề xuất 10 MB).
 - Tên file ảnh bìa cụ thể (`cover.jpg`/`cover.png` theo content-type) và cách lấy extension từ response.
 - Có giữ `getPostBySlug()` async dù chưa ai dùng hay xoá (quy tắc: `rg` trước, xoá nếu không còn import).
 - Chi tiết class Tailwind/alt text của ảnh bìa và vị trí fixture test.
