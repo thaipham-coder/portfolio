@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { postBlockText } from '@/lib/post-blocks';
+import { postBlockImage, postBlockText } from '@/lib/post-blocks';
 import { PIPELINES } from '@/data/pipelines';
 
 describe('postBlockText', () => {
@@ -10,6 +10,35 @@ describe('postBlockText', () => {
   it('bỏ block không có text', () => {
     expect(postBlockText(null)).toBeNull();
     expect(postBlockText({ foo: 1 })).toBeNull();
+  });
+  it('trả caption cho block ảnh', () => {
+    expect(
+      postBlockText({
+        type: 'image',
+        src: 'https://cdn.phamhongthai.cv/blog/hello-world/x.jpg',
+        alt: 'caption',
+      }),
+    ).toBe('caption');
+  });
+});
+
+describe('postBlockImage', () => {
+  it('trả src và alt cho block ảnh', () => {
+    expect(
+      postBlockImage({
+        type: 'image',
+        src: 'https://cdn.phamhongthai.cv/blog/hello-world/x.jpg',
+        alt: 'caption',
+      }),
+    ).toEqual({
+      src: 'https://cdn.phamhongthai.cv/blog/hello-world/x.jpg',
+      alt: 'caption',
+    });
+  });
+  it('bỏ block không phải ảnh', () => {
+    expect(postBlockImage({ text: 'x' })).toBeNull();
+    expect(postBlockImage({ type: 'image' })).toBeNull();
+    expect(postBlockImage(null)).toBeNull();
   });
 });
 

@@ -238,7 +238,7 @@ test('6. thread and pinned composer stay within a readable column', async ({ pag
   const thread = await page.locator('[data-slot="message-scroller-content"]').boundingBox();
   expect(thread?.width).toBeLessThanOrEqual(MAX_COLUMN);
 
-  const composer = await page.getByRole('form', { name: 'Console lệnh' }).boundingBox();
+  const composer = await page.getByRole('textbox', { name: 'Lệnh' }).boundingBox();
   expect(composer?.width).toBeLessThanOrEqual(MAX_COLUMN);
 });
 

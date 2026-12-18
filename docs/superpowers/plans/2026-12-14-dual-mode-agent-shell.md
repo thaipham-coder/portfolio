@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Chạy mọi lệnh từ `C:\Users\hongthai\portfolio\portfolio` (gốc monorepo pnpm).
+- Chạy mọi lệnh từ `C:\Users\admin\portfolio\portfolio` (gốc monorepo pnpm).
 - Làm trên nhánh mới `feature/agent-first-shell`; không commit thẳng `main`.
 - Không đổi `.github/workflows/*`, credentials, DNS, Vercel, luồng publish; không commit `.env`.
 - Repo Git SHA-256: clone bằng `git clone`, workflow dùng `actions/checkout@v6`.

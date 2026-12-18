@@ -4,7 +4,7 @@ Ngày: 2026-12-14. Trạng thái: **đã phê duyệt và triển khai**.
 
 Spec này **override** `2026-12-14-dual-mode-agent-shell-design.md` §6.2 (header hiện cả hai chế độ) và phần "Agent console hai bề mặt" ở HANDOFF §9. Các quyết định khác của spec cũ (mode là view state, children mounted-hidden ở chế độ Agent, session trong memory, palette tạm) vẫn giữ.
 
-Repo mẫu tham khảo: `C:\Users\hongthai\AppData\Local\Temp\opencode\www.aayanmishra.com` (chỉ để học, không copy code).
+Repo mẫu tham khảo: `C:\Users\admin\AppData\Local\Temp\opencode\www.aayanmishra.com` (chỉ để học, không copy code).
 
 ## 1. Ý định và lý do
 
@@ -35,7 +35,7 @@ Về điểm 3, người dùng đã đổi quyết định: ban đầu chọn h�
 ## 4. Ràng buộc
 
 - Không hiển thị email/phone trên website (HANDOFF §6). Social chỉ GitHub + Notion (+ link nội bộ).
-- Chạy từ `C:\Users\hongthai\portfolio\portfolio`; kiểm tra bằng `pnpm turbo run lint typecheck test build`.
+- Chạy từ `C:\Users\admin\portfolio\portfolio`; kiểm tra bằng `pnpm turbo run lint typecheck test build`.
 - Thêm component theo `packages/ui/CONTRIBUTING.md`: generate bằng shadcn CLI từ `apps/web`, sửa import `cn` nếu cần, khai báo dependency trong `packages/ui/package.json`, export trong `src/index.ts`, cập nhật `pnpm-lock.yaml`.
 - Không sửa style gốc của component `packages/ui` chỉ để phục vụ một chỗ dùng; wrap hoặc truyền `className`.
 - Giữ `children` mounted (`hidden` + `inert`) ở chế độ Agent để SEO/ISR và primitive vẫn query được.

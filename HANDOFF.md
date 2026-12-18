@@ -11,7 +11,7 @@ Cập nhật 12/12/2026. File này dành cho agent hoặc người mới tiếp 
 - GitHub: https://github.com/thaipham-coder/portfolio, branch `main`, **object format SHA-256**.
 - Vercel project: `hongthai/portfolio`, Root Directory `portfolio/apps/web`, Node 26.
 - Cal.com event type: `Portfolio chat`, ID `8252731`, 30 phút, mỗi ngày 19:00–23:00.
-- Notion database blog: sync mỗi 30 phút qua workflow, sinh `content/blog/*.json`.
+- Notion database blog: workflow sync mỗi 30 phút đẩy `blog/posts.json` + ảnh lên R2 (CDN), web đọc lúc runtime rồi gọi revalidate.
 
 ## 2. Cấu trúc
 
@@ -22,7 +22,6 @@ Cập nhật 12/12/2026. File này dành cho agent hoặc người mới tiếp 
 └── portfolio/               # gốc pnpm workspaces
     ├── apps/web/            # Next.js 16.5.1 (do pnpm create next-app sinh)
     ├── packages/{ui,blog,scheduling}/
-    ├── content/blog/        # JSON sync từ Notion (commit)
     ├── config/packages.json
     ├── scripts/upload-r2.ts
     └── docs/branch-protection.md
@@ -57,7 +56,7 @@ pnpm turbo run lint typecheck test build    # đúng lệnh CI chạy
 | GitHub Secrets | `VERCEL_TOKEN`, `NOTION_TOKEN`, `NOTION_DATABASE_ID`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CALCOM_API_KEY`, `CALCOM_EVENT_TYPE_ID`, `REVALIDATE_SECRET` |
 | GitHub Variables | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` |
 | Vercel Project → Environment Variables (Production) | `CALCOM_API_KEY`, `CALCOM_EVENT_TYPE_ID`, `REVALIDATE_SECRET` |
-| Local `.env` ở gốc monorepo (đã gitignore) | `R2_*`, `R2_BUCKET=phamhongthai-assets` dùng cho `scripts/upload-r2.ts` |
+| Local `.env` ở gốc monorepo (đã gitignore) | `R2_*`, `R2_BUCKET=phamhongthai-assets` dùng cho `scripts/upload-r2.ts` và `scripts/sync-blog-r2.ts` |
 | Cal.com API | `cal-api-version: 2026-06-12`; endpoints `GET /v2/slots?format=range`, `POST /v2/bookings` |
 
 ## 6. Quyết định đã chốt — KHÔNG làm lại

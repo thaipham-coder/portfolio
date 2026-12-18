@@ -16,6 +16,10 @@ export function sanitizeSlug(input: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+export function serializePosts(posts: Post[]): string {
+  return `${JSON.stringify(posts, null, 2)}\n`;
+}
+
 export async function writePosts(posts: Post[], outDir: string): Promise<string[]> {
   await mkdir(outDir, { recursive: true });
 

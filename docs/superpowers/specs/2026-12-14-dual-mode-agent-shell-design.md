@@ -2,7 +2,7 @@
 
 Ngày: 2026-12-14. Trạng thái: **chờ phê duyệt** (chưa viết code).
 
-Repo mẫu tham khảo: `C:\Users\hongthai\AppData\Local\Temp\opencode\www.aayanmishra.com` (clone từ `Aayan-Mishra/www.aayanmishra.com`, chỉ để học). Không copy code hay dữ liệu của repo đó vào dự án; chỉ học ngôn ngữ thị giác và cơ chế agent.
+Repo mẫu tham khảo: `C:\Users\admin\AppData\Local\Temp\opencode\www.aayanmishra.com` (clone từ `Aayan-Mishra/www.aayanmishra.com`, chỉ để học). Không copy code hay dữ liệu của repo đó vào dự án; chỉ học ngôn ngữ thị giác và cơ chế agent.
 
 ## 1. Ý định và lý do
 
@@ -49,7 +49,7 @@ Người dùng sau đó chọn rõ **phương án B**: dựng app-shell hai ch�
 
 ## 4. Ràng buộc
 
-- Chạy lệnh từ `C:\Users\hongthai\portfolio\portfolio`; kiểm tra bằng `pnpm turbo run lint typecheck test build`.
+- Chạy lệnh từ `C:\Users\admin\portfolio\portfolio`; kiểm tra bằng `pnpm turbo run lint typecheck test build`.
 - Repo Git **SHA-256**: clone bằng `git clone`, workflow dùng `actions/checkout@v6`; Node 26, pnpm 9 (`--frozen-lockfile`).
 - `apps/web/AGENTS.md` được `next dev` tạo lại; đọc guide trong `node_modules/next/dist/docs/` nếu chạm API Next.
 - `@ui-sdk/core`/`@ui-sdk/react` pinned `0.1.0-beta.25`, phải cùng version.

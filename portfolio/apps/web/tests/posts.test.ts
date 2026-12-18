@@ -1,114 +1,145 @@
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cacheLife, cacheTag } from "next/cache";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("node:fs", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:fs")>();
-  return { ...actual, readdirSync: vi.fn(), readFileSync: vi.fn() };
-});
+vi.mock("next/cache", () => ({ cacheTag: vi.fn(), cacheLife: vi.fn() }));
 
 import { getAllPosts, getPostBySlug } from "@/lib/posts";
 
-const CONTENT_DIR = path.resolve(process.cwd(), "../../content/blog");
+const DEFAULT_URL = "https://cdn.phamhongthai.cv/blog/posts.json";
 
-const published = {
+const fetchMock = vi.fn();
+vi.stubGlobal("fetch", fetchMock);
+
+/** The approved Hello World sample from the design spec (§11). */
+const helloWorld = {
   slug: "hello-world",
   title: "Xin chào thế giới",
   status: "Published",
-  tags: ["blog"],
-  publishedAt: "2026-12-11T00:00:00.000Z",
-  excerpt: "Bài viết đầu tiên",
-  coverR2Url: null,
-  blocks: [],
-};
-
-const draft = {
-  ...published,
-  slug: "ban-nhap",
-  title: "Bản nháp",
-  status: "Draft",
+  tags: ["blog", "gioi-thieu", "nextjs"],
+  publishedAt: "2026-12-18T00:00:00.000Z",
+  excerpt:
+    "Bài mở đầu của blog: cách mình viết trên Notion và phát hành lên web mà không cần deploy lại.",
+  coverR2Url: "https://cdn.phamhongthai.cv/blog/hello-world/cover.jpg",
+  blocks: [
+    { type: "heading_2", text: "Chào mừng bạn đến với blog" },
+    {
+      type: "image",
+      src: "https://cdn.phamhongthai.cv/blog/hello-world/hello-world-1.jpg",
+      alt: "Minh hoạ: bàn làm việc với code",
+    },
+  ],
 };
 
 beforeEach(() => {
-  vi.mocked(readdirSync).mockReset();
-  vi.mocked(readFileSync).mockReset();
+  fetchMock.mockReset();
+  vi.mocked(cacheTag).mockClear();
+  vi.mocked(cacheLife).mockClear();
+  vi.unstubAllEnvs();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 describe("getAllPosts", () => {
-  it("reads the content directory relative to the web app (cwd = apps/web)", () => {
-    vi.mocked(readdirSync).mockReturnValue([]);
+  it("fetches the CDN URL by default and honors BLOG_CONTENT_URL", async () => {
+    fetchMock.mockImplementation(
+      async () => new Response(JSON.stringify([])),
+    );
 
-    getAllPosts();
+    await getAllPosts();
+    expect(fetchMock).toHaveBeenCalledWith(DEFAULT_URL);
 
-    expect(readdirSync).toHaveBeenCalledWith(CONTENT_DIR);
-    expect(CONTENT_DIR).toBe(
-      path.join(process.cwd(), "..", "..", "content", "blog"),
+    vi.stubEnv("BLOG_CONTENT_URL", "https://cdn.example.com/posts.json");
+    await getAllPosts();
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "https://cdn.example.com/posts.json",
     );
   });
 
-  it("skips non-json files and keeps only Published posts", () => {
-    vi.mocked(readdirSync).mockReturnValue([
-      "hello-world.json",
-      "ban-nhap.json",
-      "notes.txt",
-    ] as never);
-    vi.mocked(readFileSync).mockImplementation((file) => {
-      const name = path.basename(String(file));
-      return name === "hello-world.json"
-        ? JSON.stringify(published)
-        : JSON.stringify(draft);
-    });
-
-    expect(getAllPosts()).toEqual([published]);
-  });
-
-  it("returns the newest post first", () => {
+  it("keeps Published posts newest-first and skips malformed entries", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const older = {
-      ...published,
+      ...helloWorld,
       slug: "cu-hon",
       publishedAt: "2026-01-01T00:00:00.000Z",
     };
     const newer = {
-      ...published,
+      ...helloWorld,
       slug: "moi-hon",
       publishedAt: "2026-06-01T00:00:00.000Z",
     };
-    vi.mocked(readdirSync).mockReturnValue([
-      "cu-hon.json",
-      "moi-hon.json",
-    ] as never);
-    vi.mocked(readFileSync).mockImplementation((file) =>
-      JSON.stringify(
-        path.basename(String(file)) === "cu-hon.json" ? older : newer,
+    const draft = { ...helloWorld, slug: "ban-nhap", status: "Draft" };
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify([older, { title: "" }, newer, draft]),
       ),
     );
 
-    expect(getAllPosts().map((post) => post.slug)).toEqual([
-      "moi-hon",
-      "cu-hon",
-    ]);
+    const posts = await getAllPosts();
+
+    expect(posts.map((post) => post.slug)).toEqual(["moi-hon", "cu-hon"]);
+    expect(warn).toHaveBeenCalled();
   });
 
-  it("returns an empty list when there are no json files", () => {
-    vi.mocked(readdirSync).mockReturnValue(["README.md"] as never);
+  it("warns and returns [] for non-ok responses, including 403 from CI egress", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    fetchMock.mockResolvedValueOnce(new Response("boom", { status: 500 }));
+    fetchMock.mockResolvedValueOnce(new Response("forbidden", { status: 403 }));
 
-    expect(getAllPosts()).toEqual([]);
-    expect(readFileSync).not.toHaveBeenCalled();
+    await expect(getAllPosts()).resolves.toEqual([]);
+    await expect(getAllPosts()).resolves.toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("500"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("403"));
+  });
+
+  it("warns and returns [] when the CDN fetch itself fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    fetchMock.mockRejectedValueOnce(new Error("network down"));
+
+    await expect(getAllPosts()).resolves.toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("network down"));
+  });
+
+  it("throws when the CDN returns a non-array payload", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({})));
+
+    await expect(getAllPosts()).rejects.toThrow(/posts\.json/);
+  });
+
+  it("returns an empty list when the CDN object is not published yet", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    fetchMock.mockResolvedValueOnce(new Response("not found", { status: 404 }));
+
+    await expect(getAllPosts()).resolves.toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("404"));
+  });
+
+  it("tags the cache as posts and sets a short remote lifetime", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify([])));
+
+    await getAllPosts();
+
+    expect(cacheTag).toHaveBeenCalledWith("posts");
+    expect(cacheLife).toHaveBeenCalledWith({
+      stale: 60,
+      revalidate: 60,
+      expire: 3600,
+    });
   });
 });
 
 describe("getPostBySlug", () => {
-  it("returns undefined for an unknown slug", () => {
-    vi.mocked(readdirSync).mockReturnValue(["hello-world.json"] as never);
-    vi.mocked(readFileSync).mockReturnValue(JSON.stringify(published));
+  it("returns undefined for an unknown slug", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify([helloWorld])));
 
-    expect(getPostBySlug("khong-co")).toBeUndefined();
+    await expect(getPostBySlug("khong-co")).resolves.toBeUndefined();
   });
 
-  it("returns the matching Published post", () => {
-    vi.mocked(readdirSync).mockReturnValue(["hello-world.json"] as never);
-    vi.mocked(readFileSync).mockReturnValue(JSON.stringify(published));
+  it("returns the matching Published post", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify([helloWorld])));
 
-    expect(getPostBySlug("hello-world")).toEqual(published);
+    await expect(getPostBySlug("hello-world")).resolves.toEqual(helloWorld);
   });
 });

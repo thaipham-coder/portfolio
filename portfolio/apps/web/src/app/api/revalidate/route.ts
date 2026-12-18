@@ -1,10 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 /**
- * On-demand revalidation for the blog. The GitHub sync workflow (or any
- * operator) calls this after new posts are deployed; the shared secret proves
- * the caller is allowed to flush the cache.
+ * On-demand revalidation for the blog. Called after each R2 sync (the sync
+ * workflow or any operator) so the CDN content is picked up; the shared secret
+ * proves the caller is allowed to flush the cache.
  */
 export async function POST(request: Request) {
   const secret = process.env.REVALIDATE_SECRET ?? "";
@@ -22,6 +22,8 @@ export async function POST(request: Request) {
     return Response.json({ revalidated: false }, { status: 401 });
   }
 
-  revalidatePath("/blog");
+  revalidateTag("posts", { expire: 0 });
+  revalidatePath("/");
+  revalidatePath("/llms.txt");
   return Response.json({ revalidated: true });
 }

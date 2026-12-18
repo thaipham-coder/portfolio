@@ -21,9 +21,9 @@ export const PIPELINES: Pipeline[] = [
   {
     title: '2. Notion → blog',
     diagram:
-      'Notion database → GitHub Actions sync → content/blog/*.json → Next.js /blog',
+      'Notion database → GitHub Actions sync → R2 blog/posts.json + ảnh → CDN → Next.js /',
     description:
-      'Nội dung được viết trên Notion, đồng bộ về file JSON trong repo qua GitHub Actions. Web đọc nội dung lúc build, và endpoint revalidate làm mới trang khi Notion thay đổi.',
+      'Notion là nguồn chân lý cho nội dung. GitHub Actions đồng bộ bài viết và ảnh lên Cloudflare R2 (blog/posts.json + ảnh), web đọc từ CDN lúc runtime với cache ngắn, và endpoint revalidate làm mới trang sau mỗi lần đồng bộ.',
     href: `${REPO_URL}/tree/main/portfolio/packages/blog`,
     linkLabel: 'Notion sync & blog workspace',
   },

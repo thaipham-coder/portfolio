@@ -6,6 +6,6 @@ afterEach(cleanup);
 
 it.each(['idle', 'thinking', 'writing', 'stopped'] as const)('render state %s với nhãn a11y', (state) => {
   const { getByRole } = render(<Mark state={state} />);
-  const mark = getByRole('img', { name: `Agent ${state}` });
+  const mark = getByRole('img', { name: `Trợ lý ${state}` });
   expect(mark.getAttribute('data-state')).toBe(state);
 });

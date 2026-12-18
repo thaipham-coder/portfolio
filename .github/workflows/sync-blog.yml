@@ -6,8 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: sync-blog
@@ -36,19 +35,20 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Sync Published posts from Notion
+      - name: Publish posts and images to R2
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
-        run: pnpm --filter @thaipham-coder/blog sync
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: node scripts/sync-blog-r2.ts
 
-      - name: Open pull request with the synced content
-        uses: peter-evans/create-pull-request@v7
-        with:
-          commit-message: "content: sync blog posts from Notion"
-          title: "content: sync blog posts from Notion"
-          body: Automated sync of Published posts from the Notion blog database.
-          branch: blog-sync
-          base: main
-          delete-branch: true
-          add-paths: portfolio/content/blog
+      - name: Revalidate the site
+        env:
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://www.phamhongthai.cv' }}
+        run: |
+          curl -fsS -X POST "$SITE_URL/api/revalidate" \
+            -H "x-revalidate-secret: $REVALIDATE_SECRET"

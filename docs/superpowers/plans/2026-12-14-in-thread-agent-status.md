@@ -18,7 +18,7 @@
 - Không email/phone trên site.
 - Không thêm dependency; không đổi model/tool/policy.
 - `Mark` đã tôn trọng `prefers-reduced-motion`; không thêm animation mới.
-- CI: `pnpm turbo run lint typecheck test build` từ `C:\Users\hongthai\portfolio\portfolio` (hoặc worktree tương ứng).
+- CI: `pnpm turbo run lint typecheck test build` từ `C:\Users\admin\portfolio\portfolio` (hoặc worktree tương ứng).
 
 ## Review Focus
 

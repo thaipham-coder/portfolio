@@ -13,7 +13,7 @@ export function Mark({ state = 'idle', className }: { state?: MarkState; classNa
   return (
     <svg
       role="img"
-      aria-label={`Agent ${state}`}
+      aria-label={`Trợ lý ${state}`}
       data-state={state}
       viewBox="0 0 48 48"
       fill="none"

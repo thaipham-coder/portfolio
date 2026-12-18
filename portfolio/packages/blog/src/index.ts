@@ -1,3 +1,3 @@
 export type { Post, PostStatus } from "./types.js";
 export { fetchPublishedPosts } from "./notion.js";
-export { sanitizeSlug, writePosts } from "./sync.js";
+export { sanitizeSlug, serializePosts, writePosts } from "./sync.js";
