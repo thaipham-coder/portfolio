@@ -117,3 +117,18 @@ Thứ tự đề xuất: `dropdown-menu` → `select` → `hover-card` → `shee
 - Spring cụ thể (stiffness/damping) cho popup.
 - Có cần prop `animate?: boolean` để tắt animation theo component không (mặc định không thêm; chỉ thêm nếu consumer cần).
 - Có giữ CSS exit cho tooltip nếu Motion gây nhấp nháy không.
+
+## 9. Pilot pattern đã chốt (dùng cho rollout)
+
+Đã kiểm chứng qua Dialog + Tooltip; mỗi component tiếp theo lặp lại đúng các bước sau:
+
+1. **Dependency:** `motion` là peerDependency + devDependency của `packages/ui` (range khớp bản web dùng); không thêm vào `dependencies`.
+2. **Presets:** dùng `useMotionPresets()` (`src/lib/motion.ts`) cho variants/transitions; không tạo variants cục bộ nếu presets đã có. Object presets là hằng module-level (reference ổn định giữa các render).
+3. **Root wrapper mirror `open`:** destructure `open`, `defaultOpen`, `onOpenChange`; `open = openProp ?? uncontrolledOpen`.
+4. **`onOpenChange`:** gọi handler của consumer TRƯỚC, rồi mới cập nhật state nội bộ và chỉ khi `!details.isCanceled` (để `details.cancel()` còn tác dụng).
+5. **Content:** `AnimatePresence` bọc `Portal keepMounted`, render có điều kiện theo `open`; motion gắn vào **chính** Popup/Backdrop qua `render` prop (không bọc wrapper con) vì Base UI dò animation bằng `element.getAnimations()` trên popup ref.
+6. **Exit animation** chỉ animate `opacity`/`transform`/`filter`/`clipPath` (hardware-accelerated) để `getAnimations()` thấy được.
+7. **Transform props của Motion** (`x`, `y`, `scale`…) đặt trong `style` (Motion 15 gom chúng vào `MotionStyle`), không phải prop top-level.
+8. **Xoá toàn bộ CSS animation classes** của component đã chuyển (tránh double animation).
+9. **Reduced motion:** chỉ qua `useReducedMotion()` trong presets; không dùng `MotionConfig` toàn cục.
+10. **Test tối thiểu:** controlled giữ open, `defaultOpen`, content còn trong DOM lúc exit, reduced motion gỡ ngay, nested đóng con không mất cha, mở lại giữa lúc exit, `details.cancel()` chặn đóng.
