@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { revalidatePath } = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
+const { revalidateTag, revalidatePath } = vi.hoisted(() => ({
+  revalidateTag: vi.fn(),
+  revalidatePath: vi.fn(),
+}));
 
-vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/cache", () => ({ revalidateTag, revalidatePath }));
 
 import { POST } from "@/app/api/revalidate/route";
 
@@ -18,6 +21,7 @@ function request(secret?: string) {
 
 beforeEach(() => {
   vi.stubEnv("REVALIDATE_SECRET", SECRET);
+  revalidateTag.mockClear();
   revalidatePath.mockClear();
 });
 
@@ -30,6 +34,7 @@ describe("POST /api/revalidate", () => {
     const response = await POST(request("sai-secret"));
 
     expect(response.status).toBe(401);
+    expect(revalidateTag).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
@@ -37,6 +42,7 @@ describe("POST /api/revalidate", () => {
     const response = await POST(request("x".repeat(SECRET.length)));
 
     expect(response.status).toBe(401);
+    expect(revalidateTag).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
@@ -44,6 +50,7 @@ describe("POST /api/revalidate", () => {
     const response = await POST(request());
 
     expect(response.status).toBe(401);
+    expect(revalidateTag).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
@@ -53,13 +60,16 @@ describe("POST /api/revalidate", () => {
     const response = await POST(request(SECRET));
 
     expect(response.status).toBe(401);
+    expect(revalidateTag).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("revalidates /blog and returns 200 when the secret matches", async () => {
+  it("invalidates the posts tag and both ISR paths when the secret matches", async () => {
     const response = await POST(request(SECRET));
 
     expect(response.status).toBe(200);
-    expect(revalidatePath).toHaveBeenCalledWith("/blog");
+    expect(revalidateTag).toHaveBeenCalledWith("posts", { expire: 0 });
+    expect(revalidatePath).toHaveBeenCalledWith("/");
+    expect(revalidatePath).toHaveBeenCalledWith("/llms.txt");
   });
 });
