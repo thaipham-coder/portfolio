@@ -1,7 +1,6 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SITE, SITE_SECTIONS, SKILL_GROUPS, SKILL_INFO } from '@/data/site';
+import { BLOB_ASSETS_BASE } from '@/data/assets';
+import { CERTIFICATIONS, SITE, SITE_SECTIONS, SKILL_GROUPS, SKILL_INFO } from '@/data/site';
 
 describe('dữ liệu trình bày', () => {
   it('có 8 section tiếng Việt đúng thứ tự', () => {
@@ -18,9 +17,17 @@ describe('dữ liệu trình bày', () => {
     expect(SITE_SECTIONS[0].label).toBe('Giới thiệu');
   });
 
-  it('avatar và socials trỏ nguồn thật, không email', () => {
-    expect(SITE.avatar.startsWith('/images/')).toBe(true);
-    expect(existsSync(join(process.cwd(), 'public', SITE.avatar))).toBe(true);
+  it('avatar, QR và chứng chỉ trỏ Blob store bất biến', () => {
+    expect(BLOB_ASSETS_BASE).toMatch(
+      /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/images\/v1$/,
+    );
+    expect(SITE.avatar).toBe(`${BLOB_ASSETS_BASE}/avatar.png`);
+    expect(SITE.zaloQr.src).toBe(`${BLOB_ASSETS_BASE}/zalo-qr.jpg`);
+    expect(typeof SITE.zaloQr.width).toBe('number');
+    for (const cert of CERTIFICATIONS) {
+      expect(cert.pdf.startsWith(`${BLOB_ASSETS_BASE}/certificates/`)).toBe(true);
+      expect(cert.preview.startsWith(`${BLOB_ASSETS_BASE}/certificates/previews/`)).toBe(true);
+    }
     expect(SITE.socials.map((s) => s.icon)).toEqual(['github', 'x', 'linkedin', 'facebook']);
     expect(SITE.roles.length).toBeGreaterThan(1);
   });

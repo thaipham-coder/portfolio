@@ -28,8 +28,6 @@ portfolio/                     # gốc monorepo (mọi lệnh pnpm chạy tại 
 │   │   │                      #   markdown.tsx, reasoning-line.tsx, tool-line.tsx, activity-summary.ts,
 │   │   │                      #   starter-prompts.ts, use-thinking-pace.ts, types.ts
 │   │   └── presentational/    # post-list, project-cards, experience-list, booking-summary
-│   └── public/images/         # avatar.png, logos/{d2dhome,beyours}.png, certificates/*.pdf (16) +
-│                              #   certificates/previews/*.jpg (16), zalo-qr.jpg (840×1280)
 ├── packages/
 │   ├── ui/                    # component + theme + CLI demo (shadcn/Base UI)
 │   ├── blog/                  # types, Notion client, sync, CLI init
@@ -80,6 +78,7 @@ Copy `portfolio/.env.example` thành `apps/web/.env.local` (web app tự nạp) 
 
 - **Blog (Notion → R2):** Notion database là nguồn chân lý. Workflow `sync-blog.yml` chạy mỗi 30 phút: `node scripts/sync-blog-r2.ts` lấy các bài Published (kèm block) từ Notion, mirror ảnh lên Cloudflare R2 và publish `blog/posts.json`, rồi gọi `POST /api/revalidate` (header `x-revalidate-secret`). Web đọc `blog/posts.json` từ CDN lúc runtime qua Vercel Runtime Cache (`use cache: remote`) — nội dung blog không còn commit vào repo. Chạy tay từ gốc monorepo: `node --env-file=.env scripts/sync-blog-r2.ts`.
 - **Asset (Cloudflare R2):** `node --env-file=.env scripts/upload-r2.ts <slug> <file>` upload lên bucket `phamhongthai-assets`, phục vụ công khai qua `https://cdn.phamhongthai.cv` (đã cấu hình trong `apps/web/next.config.ts`).
+- **Ảnh của site (Vercel Blob):** avatar, QR Zalo, logo công ty và 16 chứng chỉ (PDF + preview) nằm trong Blob store public `portfolio-assets` (region `hkg1`), prefix `images/v1/**`; base URL ở `apps/web/src/data/assets.ts`. Blob là bất biến: đổi ảnh = upload bộ mới dưới `images/v2/**` bằng `vercel blob put <file> --pathname images/v2/<path> --access public --cache-control-max-age 31536000`, bump `BLOB_ASSETS_VERSION`, rồi deploy. Không dùng `next/image` cho các asset này (tránh phí Image Optimization).
 - **Đặt lịch (Cal.com):** `/book` gọi `/api/availability` và `/api/book`; Cal.com là nguồn chân lý cho slot trống và xử lý booking thật, sau đó trả file `.ics`.
 
 ## CI/CD & hạ tầng

@@ -7,6 +7,7 @@ import {
   AvatarImage,
 } from '@thaipham-coder/ui/components/avatar';
 import { Card } from '@thaipham-coder/ui/components/card';
+import { asset } from '@/data/assets';
 import { profile } from '@/data/profile';
 import { EXPERIENCE_BADGES } from '@/data/site';
 import { BlurFade } from '../motion';
@@ -14,8 +15,8 @@ import { SampleSection } from './section';
 
 /** Company marks downloaded from the companies' own sites; others fall back to initials. */
 const LOGOS: Readonly<Record<string, string | undefined>> = {
-  D2DHOME: '/images/logos/d2dhome.png',
-  BFI: '/images/logos/beyours.png',
+  D2DHOME: asset('logos/d2dhome.png'),
+  BFI: asset('logos/beyours.png'),
 };
 
 function CompanyLogo({ company }: { company: string }) {
