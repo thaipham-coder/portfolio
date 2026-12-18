@@ -82,11 +82,29 @@ R2 bucket phamhongthai-assets
   └── blog/<slug>/cover.<ext>         (ảnh bìa, nếu Notion có)
         │  CDN: https://cdn.phamhongthai.cv/...
         ▼
-apps/web/src/lib/posts.ts  (async, 'use cache' + cacheTag('posts'))
+apps/web/src/lib/posts.ts  (async, 'use cache: remote' + cacheTag('posts'))
         ├── app/page.tsx → AppShell → SampleBlogSection → PostList
         ├── app/llms.txt/route.ts → buildLlmsTxt
-        └── POST /api/revalidate → revalidateTag('posts') sau khi sync upload
+        └── POST /api/revalidate → revalidateTag('posts', { expire: 0 }) sau upload
 ```
+
+### 6.1.1 Cách viết bài trên Notion (làm rõ)
+
+Database Notion `Blogs` là nơi soạn: **mỗi hàng = một bài**, các cột là property — **không thêm cột mới cho mỗi bài**. Property code đang đọc (`packages/blog/src/notion.ts`):
+
+| Property | Loại | Ý nghĩa |
+|---|---|---|
+| `Title` | title | Tiêu đề |
+| `Slug` | rich_text | Slug, dùng làm tên key/tránh trùng |
+| `Status` | select/status | Chỉ `Published` mới lên web |
+| `Tags` | multi_select | Nhãn |
+| `PublishedAt` | date | Ngày đăng, dùng sort |
+| `Excerpt` | rich_text | Mô tả ngắn |
+| `Cover` | url hoặc files | Ảnh bìa; orchestrator mirror sang R2 |
+
+**Nội dung bài nằm ở thân page (Notion blocks), không phải một cột.** Hiện `mapPageToPost()` gán `blocks: []` — bài mới từ Notion sẽ chỉ có tiêu đề/excerpt, **không có nội dung** (file `hello-world.json` hiện có blocks là do seed tay). Đây là lỗi phải sửa trong đợt này: `fetchPublishedPosts()` nhận option `includeBlocks` (workflow truyền `true`), dùng `page.id` để gọi `GET /v1/blocks/{id}/children` có phân trang, chuyển block có `rich_text` thành `{ type: <block.type>, text: <plain_text> }` — khớp `postBlockText()` ở `apps/web/src/lib/post-blocks.ts`. `Post` type không đổi. Block không có text (divider, image…) được bỏ qua.
+
+Thiếu `Title`/`Slug` → bỏ bài đó và log cảnh báo, không làm hỏng `posts.json`. Với luồng mới, người dùng chỉ cần **tạo một hàng mới**, điền property, viết nội dung trong page và set `Status = Published`; không sửa code, không deploy.
 
 ### 6.2 Nội dung và ảnh trên R2
 
@@ -101,9 +119,10 @@ apps/web/src/lib/posts.ts  (async, 'use cache' + cacheTag('posts'))
 
 ### 6.3 Web đọc dữ liệu
 
-- `apps/web/src/lib/posts.ts`: `getAllPosts()` trở thành `async`, có `'use cache'`, `cacheTag('posts')` và `cacheLife('minutes')`; fetch `process.env.BLOG_CONTENT_URL ?? 'https://cdn.phamhongthai.cv/blog/posts.json'`. Shape tối thiểu (call của mình): response phải OK, JSON phải là mảng, mỗi entry có `slug` và `title` là string không rỗng; nếu vi phạm mức payload thì throw lỗi rõ ràng (fail loudly), nếu chỉ một entry hỏng thì `console.warn` và bỏ entry đó. Sau đó lọc `status === 'Published'`, sort `publishedAt` mới nhất trước. `getPostBySlug()` trở thành async wrapper (hiện chưa có chỗ dùng; builder có thể xoá nếu `rg` xác nhận không ai import).
-- `app/page.tsx` và `app/llms.txt/route.ts`: `await getAllPosts()`. `/` và `/llms.txt` từ `○ Static` chuyển sang ISR/dynamic theo cache scope — đây là hệ quả tất yếu và được chấp nhận. Phần còn lại của shell/agent giữ nguyên.
-- `app/api/revalidate/route.ts`: giữ kiểm tra `REVALIDATE_SECRET` bằng `timingSafeEqual`; thay `revalidatePath("/blog")` bằng `revalidateTag('posts')`, kèm `revalidatePath('/')` và `revalidatePath('/llms.txt')` nếu cần để làm mới cache của route; cập nhật comment. Trả `{ revalidated: true }` như cũ, `401` khi sai secret.
+- `apps/web/src/lib/posts.ts`: `getAllPosts()` trở thành `async`, dùng **`'use cache: remote'`** (không phải `'use cache'` thường), `cacheTag('posts')`, `cacheLife({ stale: 60, revalidate: 60, expire: 3600 })`; fetch `process.env.BLOG_CONTENT_URL ?? 'https://cdn.phamhongthai.cv/blog/posts.json'` — **đọc env theo tên** để cache key tồn tại qua deploy (điều kiện của Vercel: Next 16.5+, Turbopack, code không đọc `process.env` động). Shape tối thiểu (call của mình): response phải OK, JSON phải là mảng, mỗi entry có `slug` và `title` là string không rỗng; vi phạm mức payload thì throw rõ ràng (fail loudly), entry hỏng thì `console.warn` và bỏ. Sau đó lọc `status === 'Published'`, sort `publishedAt` mới nhất trước. `getPostBySlug()` trở thành async wrapper (hiện chưa có chỗ dùng; builder có thể xoá nếu `rg` xác nhận không ai import).
+- **Vì sao chọn `use cache: remote` trên Vercel (đã đọc docs Next 16.5 + Vercel 18/12):** `'use cache'` thường lưu **in-memory, ephemeral theo instance** → hit rate thấp trên serverless; `fetch` với `next.revalidate/tags` là Data Cache cũ, Vercel đang gộp vào Runtime Cache và khuyến cáo không dùng cho code Cache Components mới. `'use cache: remote'` map tới **Vercel Runtime Cache** (regional, chia sẻ giữa function, tự động có sẵn — không cần custom `cacheHandlers`), và với Next 16.5.1 + Turbopack + env đọc theo tên thì entry **sống qua deploy**. `cacheLife` ở trên giữ bài vào được static shell (stale ≥ 30s, expire ≥ 5m) nhưng fallback tối đa 1 phút nếu chưa kịp revalidate.
+- `app/page.tsx` và `app/llms.txt/route.ts`: `await getAllPosts()`. `/` và `/llms.txt` từ `○ Static` chuyển sang ISR/dynamic theo cache scope — hệ quả tất yếu, được chấp nhận. Phần còn lại của shell/agent giữ nguyên.
+- `app/api/revalidate/route.ts`: giữ kiểm tra `REVALIDATE_SECRET` bằng `timingSafeEqual`; thay `revalidatePath("/blog")` bằng **`revalidateTag('posts', { expire: 0 })`** (single-arg đã deprecated; `updateTag` chỉ dùng trong Server Action, không dùng được ở Route Handler) để request sau upload **không nhận bản cũ**, kèm `revalidatePath('/')` và `revalidatePath('/llms.txt')` vì trên Vercel **Runtime Cache và ISR là hai lớp riêng**. Cập nhật comment. Trả `{ revalidated: true }` như cũ, `401` khi sai secret. Mỗi lần sync chỉ gọi một lần — thấp hơn nhiều giới hạn 50 lần/giây của Hobby.
 
 ### 6.4 Giao diện Blog
 
@@ -114,7 +133,7 @@ apps/web/src/lib/posts.ts  (async, 'use cache' + cacheTag('posts'))
 
 - `tests/posts.test.ts`: đổi từ mock `node:fs` sang mock `global.fetch`, kiểm tra URL mặc định/có env, lọc Published, sort, và ném lỗi khi CDN trả lỗi.
 - `tests/llms-txt.test.ts`: chuyển sang async do `getAllPosts()` async.
-- Test mới: `api/revalidate` gọi `revalidateTag('posts')` và từ chối sai secret; `PostList` có ảnh khi `coverR2Url` và không có `<img>` khi null; serialize `posts.json` ở `packages/blog`; key R2 + `Cache-Control` ở `scripts/upload-r2.test.ts`; orchestrator mirror ảnh external/Notion thành URL CDN và gán `coverR2Url` (mock fetch + upload).
+- Test mới: `api/revalidate` gọi `revalidateTag('posts', { expire: 0 })` + `revalidatePath` và từ chối sai secret; `posts.json` fetch có `use cache: remote`/`cacheTag` (mock Next cache) và trả bài theo shape; `PostList` có ảnh khi `coverR2Url` và không có `<img>` khi null; serialize `posts.json` ở `packages/blog`; key R2 + `Cache-Control` ở `scripts/upload-r2.test.ts`; `fetchPublishedPosts({ includeBlocks: true })` chuyển Notion blocks thành `blocks` của `Post`; orchestrator mirror ảnh external/Notion thành URL CDN và gán `coverR2Url`.
 - Xoá `content/blog/hello-world.json` và mọi import/dead code còn lại; cập nhật `portfolio/README.md`, `HANDOFF.md`, spec `2026-12-15-sections-consolidation-design.md` (phần mô tả “đồng bộ về JSON trong repo”) cho đúng luồng R2.
 - Kiểm chứng: full gate `pnpm turbo run lint typecheck test build`; local không cần secret R2 vì test mock fetch; nghiệm thu tay (cần chủ site): tạo một bài Published + Cover trên Notion, đợi ≤30 phút, thấy bài và ảnh trên trang `/` mà **không có deploy nào**, và `/llms.txt` có bài mới.
 
@@ -122,16 +141,16 @@ apps/web/src/lib/posts.ts  (async, 'use cache' + cacheTag('posts'))
 
 | Rủi ro | Xử lý |
 |---|---|
-| CDN/R2 cache trả bài cũ | `posts.json` upload với `Cache-Control: no-cache` (Cloudflare revalidate); Next dùng `cacheLife('minutes')` + `revalidateTag('posts')` ngay sau upload; ảnh có `max-age=300` |
+| CDN/R2 cache trả bài cũ | `posts.json` upload với `Cache-Control: no-cache` (Cloudflare revalidate); Vercel Runtime Cache dùng `use cache: remote` + `cacheLife({ stale: 60, revalidate: 60, expire: 3600 })` + `revalidateTag('posts', { expire: 0 })`; ISR của `/` và `/llms.txt` làm mới bằng `revalidatePath`; ảnh có `max-age=300` |
 | Thiếu/sai R2 secrets trong Actions | Dùng GitHub Secrets hiện có; workflow log rõ lỗi, không tạo PR im lặng |
 | Notion rate limit / Cover tải lỗi | Sync vẫn phát hành text; ảnh thử lại ở cron sau; log cảnh báo |
 | `/` mất prerender tĩnh | Chấp nhận; phần tĩnh còn lại vẫn qua shell, `/llms.txt` vẫn phục vụ agent |
 | Không còn lịch sử nội dung trong git | Notion là nguồn chân lý theo yêu cầu; không lưu bản sao trong repo |
 | Thay đổi shape `posts.json` làm web hỏng | Validate tối thiểu trong `lib/posts.ts`; test fixture shape |
+| Notion thiếu property hoặc không đọc được blocks | Bỏ bài lỗi + log; test mock phân trang blocks; nghiệm thu với một bài thật có nội dung |
 
 ## 8. Việc để builder tự quyết
 
-- Con số cụ thể của `cacheLife` trong nhóm “minutes” (vd. `stale: 60`, `revalidate: 60`, `expire: 300`) và có cần giữ `next: { revalidate }` trên `fetch` hay không.
 - Ngưỡng kích thước ảnh bìa tối đa khi mirror (đề xuất 10 MB).
 - Tên file ảnh bìa cụ thể (`cover.jpg`/`cover.png` theo content-type) và cách lấy extension từ response.
 - Có giữ `getPostBySlug()` async dù chưa ai dùng hay xoá (quy tắc: `rg` trước, xoá nếu không còn import).
@@ -139,3 +158,9 @@ apps/web/src/lib/posts.ts  (async, 'use cache' + cacheTag('posts'))
 - Giữ hay xoá `writePosts()` trong `packages/blog` sau khi không còn sync về repo.
 
 Sau khi chủ site phê duyệt thiết kế này, bước tiếp theo là plan triển khai (`writing-plans`), rồi mới viết code theo plan.
+
+## 10. Tài liệu caching đã đọc khi chốt (2026-12-18)
+
+- Next 16.5.1 (docs cài đặt trong `apps/web/node_modules/next/dist/docs/`): `app/getting-started/caching.md` (mục “Where cached content is stored”), `app/api-reference/directives/use-cache-remote.md` (mục “Persistence across deploys”), `app/api-reference/functions/cacheLife.md` (bảng preset + “Prerendering behavior”), `app/api-reference/functions/revalidateTag.md` (chữ ký 2 tham số, `expire: 0`), `app/api-reference/config/next-config-js/cacheHandlers.md` (distributed tags).
+- Vercel: [Runtime Cache](https://vercel.com/docs/runtime-cache) — bảng “Next.js 16 and above”, `use cache: remote`, điều kiện sống qua deploy (Next 16.5 + Turbopack + env đọc theo tên), Runtime Cache và ISR là hai lớp riêng, giới hạn purge; [Data Cache](https://vercel.com/docs/runtime-cache/data-cache) — revalidation lan tới mọi region trong ~300 ms, đang gộp vào Runtime Cache; [CDN Cache](https://vercel.com/docs/caching/cdn-cache).
+- Kết luận áp dụng: dùng `'use cache: remote'` + `cacheTag` + `cacheLife` tùy biến, `revalidateTag('posts', { expire: 0 })` kèm `revalidatePath`, không custom cache handler, không dùng `fetch`/`next.revalidate` kiểu cũ.
