@@ -29,6 +29,11 @@ export async function getAllPosts(): Promise<Post[]> {
   const url = process.env.BLOG_CONTENT_URL ?? DEFAULT_CONTENT_URL;
   const response = await fetch(url);
 
+  if (response.status === 404) {
+    console.warn(`Blog posts are not published yet at ${url} (404)`);
+    return [];
+  }
+
   if (!response.ok) {
     throw new Error(
       `Failed to load blog posts from ${url}: ${response.status} ${response.statusText}`,

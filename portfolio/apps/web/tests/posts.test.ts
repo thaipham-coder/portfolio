@@ -93,6 +93,14 @@ describe("getAllPosts", () => {
     await expect(getAllPosts()).rejects.toThrow(/posts\.json/);
   });
 
+  it("returns an empty list when the CDN object is not published yet", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    fetchMock.mockResolvedValueOnce(new Response("not found", { status: 404 }));
+
+    await expect(getAllPosts()).resolves.toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("404"));
+  });
+
   it("tags the cache as posts and sets a short remote lifetime", async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify([])));
 
