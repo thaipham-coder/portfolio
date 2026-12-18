@@ -1,8 +1,16 @@
 'use client';
 
-import { CalendarDays } from 'lucide-react';
+import { useState } from 'react';
+import { CalendarDays, QrCode } from 'lucide-react';
 import { Button, buttonVariants } from '@thaipham-coder/ui/components/button';
 import { Card } from '@thaipham-coder/ui/components/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@thaipham-coder/ui/components/dialog';
 import { Mark } from '@/components/agent/mark';
 import { profile } from '@/data/profile';
 import { SITE, type SocialIcon } from '@/data/site';
@@ -21,6 +29,8 @@ const SOCIAL_ICONS: Record<SocialIcon, typeof GithubIcon> = {
 const YEAR = new Date().getFullYear();
 
 export function SampleContactSection({ onOpenBooking }: { onOpenBooking: () => void }) {
+  const [zaloOpen, setZaloOpen] = useState(false);
+
   return (
     <SampleSection id="contact" index={7} title="Liên hệ">
       <BlurFade inView>
@@ -56,13 +66,39 @@ export function SampleContactSection({ onOpenBooking }: { onOpenBooking: () => v
                   </a>
                 );
               })}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setZaloOpen(true)}
+                className="rounded-full"
+              >
+                <QrCode className="size-4" /> Zalo
+              </Button>
               <Button type="button" variant="outline" onClick={onOpenBooking} className="rounded-full">
-                <CalendarDays /> Đặt lịch trò chuyện
+                <CalendarDays className="size-4" /> Đặt lịch trò chuyện
               </Button>
             </div>
           </div>
         </Card>
       </BlurFade>
+      <Dialog open={zaloOpen} onOpenChange={setZaloOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Liên hệ qua Zalo</DialogTitle>
+            <DialogDescription>
+              Quét mã bằng ứng dụng Zalo để kết bạn với {profile.name}.
+            </DialogDescription>
+          </DialogHeader>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={SITE.zaloQr.src}
+            alt={`Mã QR Zalo của ${profile.name}`}
+            width={SITE.zaloQr.width}
+            height={SITE.zaloQr.height}
+            className="mx-auto h-auto max-h-[62vh] w-auto max-w-full rounded-lg ring-1 ring-border"
+          />
+        </DialogContent>
+      </Dialog>
     </SampleSection>
   );
 }

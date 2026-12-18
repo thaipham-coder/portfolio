@@ -33,11 +33,11 @@ describe('controlled inputs', () => {
       <Dialog open onOpenChange={onOpenChange}>
         <Dialog.Content aria-describedby={undefined}>
           <Dialog.Title>Xác nhận</Dialog.Title>
-          <Dialog.Close>Đóng</Dialog.Close>
+          <Dialog.Close>Đóng thử</Dialog.Close>
         </Dialog.Content>
       </Dialog>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng thử' }));
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
@@ -48,7 +48,7 @@ describe('controlled inputs', () => {
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent>
           Nội dung
-          <SheetClose>Đóng</SheetClose>
+          <SheetClose>Đóng thử</SheetClose>
         </SheetContent>
       </Sheet>
     );
@@ -56,7 +56,7 @@ describe('controlled inputs', () => {
     expect(screen.queryByText('Nội dung')).toBeNull();
     rerender(sheet(true));
     expect(screen.getByText('Nội dung')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng thử' }));
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
   });
 

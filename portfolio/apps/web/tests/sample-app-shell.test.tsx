@@ -66,11 +66,11 @@ it('CTA Hỏi trợ lý không focus lại ô nhập khi focusToken đã dùng t
   expect(document.activeElement).not.toBe(screen.getByLabelText('Lệnh'));
 });
 
-it('booking sheet mở được trong chế độ mẫu và đóng bằng nút Close', () => {
+it('booking sheet mở được trong chế độ mẫu và đóng bằng nút Đóng', () => {
   const onOpenChange = vi.fn();
   render(<SampleBookingSheet open onOpenChange={onOpenChange} />);
   expect(screen.getByRole('dialog')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
   // Base UI gọi onOpenChange(open, eventDetails): chỉ cần tham số đầu.
   expect(onOpenChange).toHaveBeenCalled();
   expect(onOpenChange.mock.calls[0][0]).toBe(false);
