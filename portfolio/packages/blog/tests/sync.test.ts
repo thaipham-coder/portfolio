@@ -5,10 +5,11 @@ import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { fetchPublishedPosts } from '../src/notion';
-import { sanitizeSlug, writePosts } from '../src/sync';
+import { sanitizeSlug, serializePosts, writePosts } from '../src/sync';
 import type { Post } from '../src/types';
 
 const NOTION_QUERY_URL = 'https://api.notion.com/v1/databases/db-123/query';
+const NOTION_BLOCKS_URL = 'https://api.notion.com/v1/blocks/page-published/children';
 
 interface PageFixture {
   id: string;
@@ -57,6 +58,30 @@ function pageFixture(fixture: PageFixture) {
   };
 }
 
+function notionBlocks() {
+  return [
+    {
+      object: 'block',
+      type: 'heading_2',
+      heading_2: { rich_text: [{ type: 'text', plain_text: 'Chào mừng bạn đến với blog' }] },
+    },
+    {
+      object: 'block',
+      type: 'paragraph',
+      paragraph: { rich_text: [{ type: 'text', plain_text: 'Đây là bài đầu tiên.' }] },
+    },
+    {
+      object: 'block',
+      type: 'image',
+      image: {
+        type: 'file',
+        file: { url: 'https://images.unsplash.com/photo-1' },
+        caption: [{ type: 'text', plain_text: 'Minh hoạ' }],
+      },
+    },
+  ];
+}
+
 function mockNotionFetch(pages: unknown[]) {
   const fetchMock = vi.fn(
     async (input: RequestInfo | URL, _init?: RequestInit): Promise<Response> => {
@@ -70,6 +95,18 @@ function mockNotionFetch(pages: unknown[]) {
       if (url === NOTION_QUERY_URL) {
         return new Response(
           JSON.stringify({ object: 'list', results: pages, has_more: false, next_cursor: null }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      if (url.startsWith(NOTION_BLOCKS_URL)) {
+        return new Response(
+          JSON.stringify({
+            object: 'list',
+            results: notionBlocks(),
+            has_more: false,
+            next_cursor: null,
+          }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         );
       }
@@ -260,6 +297,45 @@ describe('fetchPublishedPosts', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const secondBody = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
     expect(secondBody.start_cursor).toBe('cursor-2');
+  });
+
+  it('includeBlocks maps Notion rich_text and image blocks to Post blocks', async () => {
+    mockNotionFetch([
+      pageFixture({
+        id: 'page-published',
+        title: 'Hello World',
+        slug: 'hello-world',
+        status: 'Published',
+        tags: [],
+        publishedAt: null,
+        excerpt: '',
+        cover: null,
+      }),
+    ]);
+
+    const posts = await fetchPublishedPosts({
+      token: 'secret-token',
+      databaseId: 'db-123',
+      includeBlocks: true,
+    });
+
+    expect(posts[0].blocks).toEqual([
+      { type: 'heading_2', text: 'Chào mừng bạn đến với blog' },
+      { type: 'paragraph', text: 'Đây là bài đầu tiên.' },
+      { type: 'image', src: 'https://images.unsplash.com/photo-1', alt: 'Minh hoạ' },
+    ]);
+  });
+});
+
+describe('serializePosts', () => {
+  it('serializePosts writes the posts.json shape from spec §11.3', () => {
+    const json = serializePosts([makePost({ blocks: [{ type: 'paragraph', text: 'body' }] })]);
+
+    expect(json.endsWith('\n')).toBe(true);
+    expect(JSON.parse(json)[0]).toMatchObject({
+      slug: 'hello-world',
+      blocks: [{ type: 'paragraph', text: 'body' }],
+    });
   });
 });
 

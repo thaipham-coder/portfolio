@@ -7,6 +7,7 @@ const POST_STATUSES: readonly PostStatus[] = ['Idea', 'Draft', 'Published'];
 export interface FetchPublishedPostsInput {
   token: string;
   databaseId: string;
+  includeBlocks?: boolean;
 }
 
 interface NotionRichText {
@@ -16,6 +17,22 @@ interface NotionRichText {
 interface NotionFile {
   file?: { url?: string };
   external?: { url?: string };
+}
+
+interface NotionBlockData {
+  rich_text?: NotionRichText[];
+}
+
+interface NotionImageData extends NotionBlockData {
+  file?: { url?: string };
+  external?: { url?: string };
+  caption?: NotionRichText[];
+}
+
+interface NotionBlock {
+  type?: string;
+  image?: NotionImageData;
+  [blockType: string]: unknown;
 }
 
 interface NotionProperty {
@@ -37,6 +54,12 @@ interface NotionPage {
 
 interface NotionQueryResponse {
   results?: NotionPage[];
+  has_more?: boolean;
+  next_cursor?: string | null;
+}
+
+interface NotionBlocksResponse {
+  results?: NotionBlock[];
   has_more?: boolean;
   next_cursor?: string | null;
 }
@@ -88,9 +111,61 @@ function mapPageToPost(page: NotionPage): Post | null {
   };
 }
 
+function mapBlock(block: NotionBlock): Record<string, string> | null {
+  if (!block.type) return null;
+
+  if (block.type === 'image') {
+    const image = block.image;
+    const src = image?.file?.url ?? image?.external?.url;
+    if (!src) return null;
+    return { type: 'image', src, alt: plainText(image?.caption) };
+  }
+
+  const richText = (block[block.type] as NotionBlockData | undefined)?.rich_text;
+  if (!richText) return null;
+  return { type: block.type, text: plainText(richText) };
+}
+
+async function readPageBlocks(pageId: string, token: string): Promise<unknown[]> {
+  const blocks: NotionBlock[] = [];
+  let cursor: string | null = null;
+
+  do {
+    const params = new URLSearchParams({ page_size: '100' });
+    if (cursor) params.set('start_cursor', cursor);
+
+    const response = await fetch(
+      `${NOTION_API_BASE}/blocks/${pageId}/children?${params.toString()}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Notion-Version': NOTION_VERSION,
+        },
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        `Notion blocks fetch failed (${response.status} ${response.statusText}) for page ${pageId}`,
+      );
+    }
+
+    const data = (await response.json()) as NotionBlocksResponse;
+    if (Array.isArray(data.results)) blocks.push(...data.results);
+
+    cursor = data.has_more && data.next_cursor ? data.next_cursor : null;
+  } while (cursor);
+
+  return blocks.flatMap((block) => {
+    const mapped = mapBlock(block);
+    return mapped ? [mapped] : [];
+  });
+}
+
 export async function fetchPublishedPosts({
   token,
   databaseId,
+  includeBlocks = false,
 }: FetchPublishedPostsInput): Promise<Post[]> {
   const results: NotionPage[] = [];
   let cursor: string | null = null;
@@ -121,7 +196,17 @@ export async function fetchPublishedPosts({
     cursor = data.has_more && data.next_cursor ? data.next_cursor : null;
   } while (cursor);
 
-  return results
-    .map(mapPageToPost)
-    .filter((post): post is Post => post !== null && post.status === 'Published');
+  const published = results.flatMap((page) => {
+    const post = mapPageToPost(page);
+    return post && post.status === 'Published' ? [{ page, post }] : [];
+  });
+
+  if (!includeBlocks) return published.map(({ post }) => post);
+
+  return Promise.all(
+    published.map(async ({ page, post }) => {
+      if (!page.id) return post;
+      return { ...post, blocks: await readPageBlocks(page.id, token) };
+    }),
+  );
 }
