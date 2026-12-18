@@ -18,6 +18,9 @@ import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 import { sanitizeSlug } from '../packages/blog/src/sync.ts';
 
+/** Fixed object key for the published posts index. Always inside `blog/`. */
+const POSTS_KEY = 'blog/posts.json';
+
 const CONTENT_TYPES: Record<string, string> = {
   '.avif': 'image/avif',
   '.gif': 'image/gif',
@@ -49,6 +52,19 @@ export function buildR2Key(slug: string, filename: string): string {
   }
 
   return `blog/${safeSlug}/${safeFilename}`;
+}
+
+/** Key of the single published posts index, `blog/posts.json`. */
+export function buildBlogIndexKey(): typeof POSTS_KEY {
+  return POSTS_KEY;
+}
+
+/**
+ * Cache-Control for a blog object: the posts index must be revalidated on every
+ * read, while images are cached briefly so an overwritten asset refreshes soon.
+ */
+export function blogCacheControl(key: string): 'no-cache' | 'public, max-age=300' {
+  return key === POSTS_KEY ? 'no-cache' : 'public, max-age=300';
 }
 
 export interface R2Env {
@@ -90,6 +106,40 @@ export function createR2Client(config: R2Env): S3Client {
   });
 }
 
+export interface UploadObjectInput {
+  client: S3Client;
+  bucket: string;
+  key: string;
+  body: string | Uint8Array;
+  contentType: string;
+  cacheControl?: string;
+}
+
+/**
+ * Puts one object into the bucket and returns its key. Cache-Control defaults to
+ * `blogCacheControl(key)`, so the index is never cached and images expire fast.
+ */
+export async function uploadObject({
+  client,
+  bucket,
+  key,
+  body,
+  contentType,
+  cacheControl,
+}: UploadObjectInput): Promise<string> {
+  await client.send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      CacheControl: cacheControl ?? blogCacheControl(key),
+    }),
+  );
+
+  return key;
+}
+
 export interface UploadFilesInput {
   client: S3Client;
   bucket: string;
@@ -110,16 +160,15 @@ export async function uploadFiles({
     const key = buildR2Key(slug, file);
     const body = await readFile(file);
 
-    await client.send(
-      new PutObjectCommand({
-        Bucket: bucket,
-        Key: key,
-        Body: body,
-        ContentType: CONTENT_TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
+    uploaded.push(
+      await uploadObject({
+        client,
+        bucket,
+        key,
+        body,
+        contentType: CONTENT_TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
       }),
     );
-
-    uploaded.push(key);
   }
 
   return uploaded;
