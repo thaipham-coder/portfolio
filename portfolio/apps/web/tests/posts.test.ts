@@ -83,11 +83,26 @@ describe("getAllPosts", () => {
     expect(warn).toHaveBeenCalled();
   });
 
-  it("throws when the CDN responds with an error or non-array JSON", async () => {
+  it("warns and returns [] for non-ok responses, including 403 from CI egress", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     fetchMock.mockResolvedValueOnce(new Response("boom", { status: 500 }));
+    fetchMock.mockResolvedValueOnce(new Response("forbidden", { status: 403 }));
 
-    await expect(getAllPosts()).rejects.toThrow(/posts\.json.*500|500.*posts\.json/);
+    await expect(getAllPosts()).resolves.toEqual([]);
+    await expect(getAllPosts()).resolves.toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("500"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("403"));
+  });
 
+  it("warns and returns [] when the CDN fetch itself fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    fetchMock.mockRejectedValueOnce(new Error("network down"));
+
+    await expect(getAllPosts()).resolves.toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("network down"));
+  });
+
+  it("throws when the CDN returns a non-array payload", async () => {
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({})));
 
     await expect(getAllPosts()).rejects.toThrow(/posts\.json/);

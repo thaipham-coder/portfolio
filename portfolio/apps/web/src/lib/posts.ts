@@ -27,17 +27,21 @@ export async function getAllPosts(): Promise<Post[]> {
   cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
 
   const url = process.env.BLOG_CONTENT_URL ?? DEFAULT_CONTENT_URL;
-  const response = await fetch(url);
-
-  if (response.status === 404) {
-    console.warn(`Blog posts are not published yet at ${url} (404)`);
+  let response: Response;
+  try {
+    response = await fetch(url);
+  } catch (error) {
+    console.warn(
+      `Could not load blog posts from ${url}: ${error instanceof Error ? error.message : String(error)}`,
+    );
     return [];
   }
 
   if (!response.ok) {
-    throw new Error(
-      `Failed to load blog posts from ${url}: ${response.status} ${response.statusText}`,
+    console.warn(
+      `Could not load blog posts from ${url}: ${response.status} ${response.statusText}`,
     );
+    return [];
   }
 
   const data: unknown = await response.json();
