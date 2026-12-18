@@ -98,6 +98,11 @@ export {
   FieldSet,
   FieldTitle,
 } from './components/field.js';
+export {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from './components/hover-card.js';
 export { Input } from './components/input.js';
 export {
   InputGroup,

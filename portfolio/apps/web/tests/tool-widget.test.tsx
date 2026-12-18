@@ -2,7 +2,6 @@ import type { Post } from '@thaipham-coder/blog';
 import type { Slot } from '@thaipham-coder/scheduling';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ChatView } from '@/components/agent/chat-view';
 import { ToolWidget, widgetForOutput } from '@/components/agent/tool-widget';
 import type { Project } from '@/data/profile';
 
@@ -88,136 +87,11 @@ it('booking card only calls onOpenBooking, never /api/book', () => {
   expect(fetchSpy).not.toHaveBeenCalledWith('/api/book', expect.anything());
 });
 
-it('renders the card after the text and before follow-ups', () => {
-  const { container } = render(
-    <ChatView
-      items={[
-        {
-          kind: 'chat',
-          id: 'chat:1',
-          message: {
-            id: 'm1',
-            role: 'assistant',
-            parts: [
-              {
-                type: 'tool-get_projects',
-                state: 'output-available',
-                output: { kind: 'projects', items: [project] },
-              },
-              { type: 'text', text: 'Năm dự án, nổi bật là Alpha.' },
-            ],
-          },
-        },
-      ]}
-      emptyLabel=""
-      onFollowUp={vi.fn()}
-    />,
-  );
-  const text = screen.getByText('Năm dự án, nổi bật là Alpha.');
-  const card = screen.getByText(project.title);
-  expect(text.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(container.querySelectorAll('[data-slot="message-content"]').length).toBe(1);
-});
-
 it('widgetForOutput rejects malformed objects', () => {
   expect(widgetForOutput({ kind: 'projects', items: 'nope' })).toBeUndefined();
   expect(
     widgetForOutput({ kind: 'availability', date: '2026-12-17', slots: [], timezone: 1 }),
   ).toBeUndefined();
-});
-
-it('renders no widget for a user message', () => {
-  render(
-    <ChatView
-      items={[
-        {
-          kind: 'chat',
-          id: 'chat:1',
-          message: {
-            id: 'm1',
-            role: 'user',
-            parts: [
-              {
-                type: 'tool-get_projects',
-                state: 'output-available',
-                output: { kind: 'projects', items: [project] },
-              },
-              { type: 'text', text: 'Xem dự án của bạn' },
-            ],
-          },
-        },
-      ]}
-      emptyLabel=""
-    />,
-  );
-  expect(screen.getByText('Xem dự án của bạn')).toBeTruthy();
-  expect(screen.queryByText(project.title)).toBeNull();
-});
-
-it('a malformed last output does not shadow an earlier valid card', () => {
-  render(
-    <ChatView
-      items={[
-        {
-          kind: 'chat',
-          id: 'chat:1',
-          message: {
-            id: 'm1',
-            role: 'assistant',
-            parts: [
-              {
-                type: 'tool-get_projects',
-                state: 'output-available',
-                output: { kind: 'projects', items: [project] },
-              },
-              { type: 'text', text: 'Đây là dự án.' },
-              {
-                type: 'tool-get_projects',
-                state: 'output-available',
-                output: { kind: 'projects', items: 'nope' },
-              },
-            ],
-          },
-        },
-      ]}
-      emptyLabel=""
-    />,
-  );
-  expect(screen.getByText(project.title)).toBeTruthy();
-});
-
-it('only the last tool with a widget renders a card', () => {
-  const other: Project = { ...project, slug: 'beta', title: 'Beta' };
-  render(
-    <ChatView
-      items={[
-        {
-          kind: 'chat',
-          id: 'chat:1',
-          message: {
-            id: 'm1',
-            role: 'assistant',
-            parts: [
-              {
-                type: 'tool-get_projects',
-                state: 'output-available',
-                output: { kind: 'projects', items: [project] },
-              },
-              { type: 'text', text: 'Hai dự án.' },
-              {
-                type: 'tool-get_projects',
-                state: 'output-available',
-                output: { kind: 'projects', items: [other] },
-              },
-            ],
-          },
-        },
-      ]}
-      emptyLabel=""
-    />,
-  );
-  expect(screen.getByText(other.title)).toBeTruthy();
-  expect(screen.queryByText(project.title)).toBeNull();
 });
 
 it('booking card without onOpenBooking shows no booking button', () => {

@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Không hiển thị email/phone trên website; social chỉ GitHub và Notion (HANDOFF §6).
-- Chạy mọi lệnh từ `C:\Users\hongthai\portfolio\portfolio`. Lệnh CI đúng: `pnpm turbo run lint typecheck test build`.
+- Chạy mọi lệnh từ `C:\Users\admin\portfolio\portfolio`. Lệnh CI đúng: `pnpm turbo run lint typecheck test build`.
 - Không đổi deploy, credentials, DNS, Vercel, `.github/workflows/*` (HANDOFF §4–5).
 - Một `AgentConsoleProvider` duy nhất; thread không reset khi đổi mode. Nội dung trang vẫn mount ở chế độ Agent (`hidden` + `inert`).
 - Mode suy từ pathname khi mở/reload; chuyển tay không đổi URL.
@@ -105,7 +105,7 @@ Expected: không lỗi.
 
 - [ ] **Step 8: Commit**
 
-Từ `C:\Users\hongthai\portfolio`:
+Từ `C:\Users\admin\portfolio`:
 
 ```bash
 git add packages/ui apps/web
