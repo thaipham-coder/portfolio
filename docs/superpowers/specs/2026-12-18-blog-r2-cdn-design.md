@@ -90,7 +90,7 @@ apps/web/src/lib/posts.ts  (async, 'use cache: remote' + cacheTag('posts'))
 
 ### 6.1.1 Cách viết bài trên Notion (làm rõ)
 
-Database Notion `Blogs` là nơi soạn: **mỗi hàng = một bài**, các cột là property — **không thêm cột mới cho mỗi bài**. Property code đang đọc (`packages/blog/src/notion.ts`):
+Database Notion `Blogs` là nơi soạn: **mỗi hàng = một bài**, các cột là property — **không thêm cột mới cho mỗi bài**. Đã kiểm tra bằng ảnh chụp app Notion desktop ngày 18/12: database đang có 1 hàng `Hello World` (`Slug = hello-world`, `Status = Published`, `Tags = Tùy thích`, `PublishedAt = 11/12/2026`) và các cột nhìn thấy `Title`, `Slug`, `Status`, `Tags`, `PublishedAt`, `Excerpt` (cột `Cover` nằm ngoài vùng nhìn, vẫn do code đọc). Property code đang đọc (`packages/blog/src/notion.ts`):
 
 | Property | Loại | Ý nghĩa |
 |---|---|---|
