@@ -1,5 +1,5 @@
 import type { Post } from '@thaipham-coder/blog';
-import { postBlockText } from '@/lib/post-blocks';
+import { postBlockImage, postBlockText } from '@/lib/post-blocks';
 
 export interface PostListProps {
   posts: Post[];
@@ -34,9 +34,6 @@ export function PostList({ posts, expandedKey = null, onExpand }: PostListProps)
       {posts.map((post) => {
         const publishedAt = formatDate(post.publishedAt);
         const isOpen = expandedKey === `post:${post.slug}`;
-        const blocks = post.blocks
-          .map(postBlockText)
-          .filter((text): text is string => Boolean(text));
 
         const heading = (
           <>
@@ -74,6 +71,15 @@ export function PostList({ posts, expandedKey = null, onExpand }: PostListProps)
                 {heading}
               </div>
             )}
+            {post.coverR2Url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={post.coverR2Url}
+                alt={`Ảnh bìa: ${post.title}`}
+                loading="lazy"
+                className="mt-4 aspect-video w-full rounded-xl object-cover"
+              />
+            ) : null}
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               {post.excerpt}
             </p>
@@ -94,9 +100,23 @@ export function PostList({ posts, expandedKey = null, onExpand }: PostListProps)
                 id={`post-${post.slug}-content`}
                 className="mt-4 flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground"
               >
-                {blocks.map((text, index) => (
-                  <p key={`${text}-${index}`}>{text}</p>
-                ))}
+                {post.blocks.map((block, index) => {
+                  const image = postBlockImage(block);
+                  if (image) {
+                    return (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        key={`${image.src}-${index}`}
+                        src={image.src}
+                        alt={image.alt}
+                        loading="lazy"
+                        className="aspect-video w-full rounded-xl object-cover"
+                      />
+                    );
+                  }
+                  const text = postBlockText(block);
+                  return text ? <p key={`${text}-${index}`}>{text}</p> : null;
+                })}
               </div>
             ) : null}
           </li>
