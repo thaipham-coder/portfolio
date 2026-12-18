@@ -4,7 +4,7 @@ Ngày: 2026-12-14. Trạng thái: **đã phê duyệt và đã triển khai**.
 
 Nối tiếp `2026-12-14-shell-ui-refinement-design.md`. Spec này override phần sidebar/empty chat của spec đó.
 
-Repo mẫu: `C:\Users\hongthai\AppData\Local\Temp\opencode\www.aayanmishra.com` (chỉ học, không copy code).
+Repo mẫu: `C:\Users\admin\AppData\Local\Temp\opencode\www.aayanmishra.com` (chỉ học, không copy code).
 
 ## 1. Ý định và lý do
 

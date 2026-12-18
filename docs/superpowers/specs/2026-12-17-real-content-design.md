@@ -1,6 +1,6 @@
 # Thiết kế: Áp nội dung thật lên bề mặt mẫu
 
-Ngày: 2026-12-17 · Nhánh nối tiếp `feat/sample-presentation`
+Ngày: 2026-12-17 · Trạng thái: **đã triển khai** (cập nhật 2026-12-18) · Nhánh: `feat/sample-presentation`
 
 ## 1. Bối cảnh và mục tiêu
 
@@ -12,7 +12,8 @@ Agent vẫn là của chủ site: model, tools, dữ liệu và câu trả lời
 
 **Mục tiêu**
 
-- Trang hiển thị nội dung thật trong bố cục mẫu: hero, experience, projects, blog, research (placeholder), education & certificates (placeholder), skills, contact, footer.
+- Trang hiển thị nội dung thật trong bố cục mẫu: hero, experience, projects, blog, research (placeholder), education & certificates (học vấn + 16 chứng chỉ IBM), skills, contact, footer.
+- Chứng chỉ thật (16 mục IBM, PDF gốc + ảnh preview) và QR Zalo được bổ sung ngày 18/12 từ file người dùng cung cấp.
 - Toàn bộ nhãn khung và section bằng tiếng Việt.
 - Blog của chủ site vẫn tồn tại dưới dạng một section.
 - Xoá nội dung mẫu (`src/data/sample`, `public/sample`) và cờ `TEMPORARY_SAMPLE`.
@@ -38,9 +39,9 @@ Agent vẫn là của chủ site: model, tools, dữ liệu và câu trả lời
 | Ảnh đại diện | Lấy từ GitHub `thaipham-coder` |
 | Logo công ty | D2DHOME từ `d2dhome.vn`, BFI từ `beyours.vn`; Singita dùng chữ viết tắt |
 | Ảnh cover dự án | Không có → fallback dot-grid + tên dự án |
-| Mạng xã hội | X `hongthai_dev`, LinkedIn `thaipham-coder`, Facebook `dev.thaipham`; Zalo (QR) bổ sung sau |
+| Mạng xã hội | X `hongthai_dev`, LinkedIn `thaipham-coder`, Facebook `dev.thaipham`; Zalo qua QR (bổ sung 18/12) |
 | Kỹ năng | Tôi tự soạn theo nhóm, người dùng duyệt lại |
-| Chứng chỉ | Có trên LinkedIn, ảnh cung cấp sau → hiện placeholder |
+| Chứng chỉ | 16 chứng chỉ IBM theo thứ tự LinkedIn: tên, ngày cấp, link Coursera, PDF gốc + ảnh preview (bổ sung 18/12) |
 | Research/publication | Bỏ |
 | Sự kiện/hội thảo | Bỏ |
 | Roles xoay vòng | Tôi tự soạn, người dùng duyệt lại |
@@ -49,6 +50,10 @@ Agent vẫn là của chủ site: model, tools, dữ liệu và câu trả lời
 | Section rỗng | Giữ chỗ "Coming soon" |
 | Blog | Giữ lại |
 | Ngôn ngữ | Nhãn section tiếng Việt; "agent" → "trợ lý", "new chat" → "cuộc trò chuyện mới", "recent" → "lịch sử trò chuyện" |
+| location + timezone | Giữ, hiện trong card Liên hệ |
+| quote | Giữ, hiện trong card Liên hệ |
+| Project.body | Giữ, mở rộng ngay trong card dự án |
+| Section "Cách hoạt động" | Bỏ |
 | Trạng thái sau khi áp | Giao diện chính thức |
 
 ## 4. Phương án
@@ -73,20 +78,23 @@ Chọn **A**. Lý do B không còn phù hợp: người dùng đã chốt đây 
 | `projects` | Dự án | 4 dự án |
 | `blog` | Blog | danh sách bài viết + mở rộng |
 | `research` | Nghiên cứu | "Coming soon" |
-| `education` | Học vấn & chứng chỉ | 1 học vấn + placeholder chứng chỉ |
+| `education` | Học vấn & chứng chỉ | 1 học vấn + 16 chứng chỉ IBM (timeline) |
 | `skills` | Kỹ năng | nhóm kỹ năng + hover card |
-| `contact` | Liên hệ | card liên hệ + đặt lịch |
+| `contact` | Liên hệ | card liên hệ + Zalo QR + đặt lịch |
 
-Section đánh số 01–07 sau hero theo đúng thứ tự trên. Research và Education giữ ô dashed "Coming soon" như mẫu.
+Section đánh số 01–07 sau hero theo đúng thứ tự trên. Chỉ còn Research giữ ô dashed "Coming soon" như mẫu.
 
 ### 5.2 Dữ liệu
 
-- `src/data/profile.ts`: thêm `firstName: 'Thái'`, `avatar: string`, `roles: string[]` (xoay vòng), `socials: { label: string; href: string; icon: 'github' | 'x' | 'linkedin' | 'facebook' }[]`.
-- Roles nháp: `['Phát triển web', 'SEO & hiệu suất', 'AI & LLM', 'Vận hành hạ tầng']`.
-- `src/data/skills.ts` (mới): `SKILL_GROUPS: { group: string; skills: string[] }[]` + `SKILL_INFO: Record<string, { what: string; uses: string; href?: string; linkLabel?: string }>` (mô tả tiếng Việt). Nhóm nháp: Front-end, Nền tảng & framework, SEO & hiệu suất, Vận hành & hạ tầng, AI & nội dung, Công cụ & triển khai.
-- Nhãn loại kinh nghiệm nháp: D2DHOME "Toàn thời gian", Singita "Từ xa", BFI "Toàn thời gian" (thêm field `type` vào `Experience`).
-- Asset thật: `public/images/avatar.png` (tải từ GitHub), `public/images/logos/d2dhome.png`, `public/images/logos/beyours.png` (favicon trang chủ, tải khi làm; lỗi → fallback chữ viết tắt bằng `Avatar`).
-- Singita: `AvatarFallback` chữ "S".
+- `src/data/profile.ts` **giữ nguyên** (type được agent tools đọc). Toàn bộ dữ liệu chỉ để trình bày nằm ở `src/data/site.ts` (mới):
+  - `SITE`: `firstName: 'Thái'`, `avatar: '/images/avatar.png'`, `zaloQr: { src: '/images/zalo-qr.jpg', width: 840, height: 1280 }`, `roles` (4 vai trò xoay vòng), `socials` (GitHub, X, LinkedIn, Facebook).
+  - `CERTIFICATIONS`: 16 chứng chỉ IBM theo thứ tự LinkedIn — `{ title, issuer: 'IBM', date: 'YYYY-MM-DD', href (Coursera), pdf, preview }`.
+  - `EXPERIENCE_BADGES`: D2DHOME "Toàn thời gian", Singita "Từ xa", BFI "Toàn thời gian" (không thêm field vào `Experience`).
+  - `SITE_SECTIONS`: 8 section id + nhãn tiếng Việt + icon; `SKILL_GROUPS` + `SKILL_INFO` (mô tả tiếng Việt, link chính thức) — không tách `data/skills.ts`.
+- Asset thật:
+  - `public/images/avatar.png` (tải từ GitHub), `public/images/logos/d2dhome.png`, `public/images/logos/beyours.png` (favicon trang chủ); Singita dùng `AvatarFallback` chữ "S".
+  - `public/images/certificates/<id>.pdf` (16 PDF gốc) + `public/images/certificates/previews/<id>.jpg` (trang 1 render 800×618, JPEG quality 80, tổng ~1,05 MB).
+  - `public/images/zalo-qr.jpg` (thẻ Zalo 840×1280, không chứa email/phone).
 - Dự án: `Project` không có ảnh → card render fallback dot-grid + tên.
 
 ### 5.3 Bề mặt trang (Trang)
@@ -96,10 +104,11 @@ Section đánh số 01–07 sau hero theo đúng thứ tự trên. Research và 
 - Projects: carousel như hiện tại; bỏ period/link khi rỗng.
 - Blog: `SampleSection id="blog" index={3} title="Blog"` chứa `PostList` hiện có (accordion mở rộng), state cục bộ trong section.
 - Research: `SampleSection id="research" index={4} title="Nghiên cứu"` + ô "Coming soon".
-- Education: cột trái 1 mục học vấn; cột phải "Coming soon" (chứng chỉ); **bỏ** reference fan (không có dữ liệu, không phải section).
+- Education: cột trái 1 mục học vấn; cột phải timeline 16 chứng chỉ IBM (badge chữ "IBM" trên đường kẻ dọc): tiêu đề link Coursera, dòng "IBM · <ngày>" (vd. `18 tháng 2, 2024`), icon PDF mở bản gốc, `HoverCard` hiện ảnh preview 800×618; **bỏ** reference fan (không có dữ liệu, không phải section).
 - Skills: chip + hover card từ `SKILL_INFO`; không còn "Used in my projects".
-- Contact: card "Muốn trò chuyện?" với nút X, Facebook, GitHub, LinkedIn và nút "Đặt lịch trò chuyện" mở `SampleBookingSheet` (`SamplePageView` nhận thêm `onOpenBooking`). Không email.
+- Contact: card "Muốn trò chuyện?" với socials từ `SITE.socials` (GitHub, X, LinkedIn, Facebook), nút **Zalo** mở `Dialog` chứa thẻ QR 840×1280 (`SITE.zaloQr`, `max-h-[62vh]`, tiêu đề "Liên hệ qua Zalo") và nút "Đặt lịch trò chuyện" mở `SampleBookingSheet` (`SamplePageView` nhận thêm `onOpenBooking`). Không email.
 - Footer: © năm Phạm Hồng Thái + "Thích hỏi trực tiếp? Chat với trợ lý".
+- `packages/ui`: nút đóng ẩn (`sr-only`) và nút Close trong `Dialog`/`Sheet` dịch thành "Đóng".
 
 ### 5.4 Shell
 
@@ -131,9 +140,10 @@ Tên thư mục `components/sample/**` giữ nguyên trong đợt này để dif
 ## 6. Test và kiểm chứng
 
 - Test mới/cập nhật: hero dùng nội dung thật; 8 section render; blog hiện post thật; skills hover card dùng `SKILL_INFO`; contact không có `mailto:`; chuyển Trợ lý ↔ Trang; không còn import từ `data/sample`.
+- Bổ sung 18/12: test chứng chỉ (16 mục, thứ tự, link Coursera, PDF, ngày tiếng Việt) và test mở/đóng dialog QR Zalo; test nút "Đóng" của `Dialog`/`Sheet`.
 - Xoá test của bề mặt bị xoá ở 5.7.
 - `pnpm turbo run lint typecheck test build` xanh.
-- Thủ công trong browser: cả hai tab, light/dark, mobile drawer, rail, booking sheet, hover card, blog mở rộng.
+- Thủ công trong browser: cả hai tab, light/dark, mobile drawer, rail, booking sheet, hover card, blog mở rộng, hover chứng chỉ, dialog Zalo.
 
 ## 7. Rủi ro
 
@@ -141,10 +151,18 @@ Tên thư mục `components/sample/**` giữ nguyên trong đợt này để dif
 - Tải asset từ GitHub/website có thể lỗi → fallback `Avatar` chữ viết tắt / dot-grid.
 - Xoá nhầm component dùng chung → kiểm tra import bằng `rg` trước mỗi lần xoá, gate xanh sau từng nhóm.
 - Blog cần renderer blocks hiện có → tái dùng `PostList`, không viết lại.
-- Ảnh chứng chỉ/Zalo QR đến sau → placeholder/slot sẵn sàng.
+- Ảnh chứng chỉ/Zalo QR đến sau → đã nhận đủ 18/12 (16 PDF, 16 preview JPEG, `zalo-qr.jpg`); không còn placeholder ngoài Research.
 
 ## 8. Việc để builder tự quyết
 
 - Câu chữ tiếng Việt cụ thể của các nhãn nhỏ, mô tả skill, roles.
 - Danh sách kỹ năng chính xác và số lượng.
 - Có giữ các test cũ nào còn giá trị cho bề mặt mới.
+
+## 9. Kết quả triển khai (2026-12-18)
+
+- Nhánh `feat/sample-presentation` (36 commit trên `main`), đầu nhánh `80f4d3f`; chưa push/merge — chờ người dùng duyệt lại lần cuối.
+- Gate `pnpm turbo run lint typecheck test build`: 13/13 task xanh; web 189 test / 39 file; UI 25 test / 6 file.
+- Kiểm tra browser thật (desktop 1536×730, mobile 390×844): 16 chứng chỉ hiển thị đủ, hover preview đúng ảnh, link Coursera/PDF mở tab mới, nút Zalo mở dialog QR rồi đóng được, không có email/phone.
+- Asset mới trong `apps/web/public/images/`: `certificates/*.pdf` (16), `certificates/previews/*.jpg` (16, 800×618, ~1,05 MB), `zalo-qr.jpg` (840×1280).
+- Còn tồn ngoài đợt này: `HANDOFF.md` vẫn mô tả bề mặt cũ; minor đã hoãn (chiều cao card carousel, icon thừa, `SOCIAL_ICONS` lặp, avatar PNG 144 KB, `src/lib/resolve-slot.ts` mồ côi, comment "Temporary shell" trong `sample/app-shell.tsx`).

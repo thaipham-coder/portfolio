@@ -12,14 +12,14 @@
 
 ## Global Constraints
 
-- Chạy mọi lệnh từ monorepo root `C:\Users\hongthai\portfolio\portfolio`, trừ lệnh `shadcn add` phải chạy từ `apps/web`.
+- Chạy mọi lệnh từ monorepo root `C:\Users\admin\portfolio\portfolio`, trừ lệnh `shadcn add` phải chạy từ `apps/web`.
 - `ai` **7.1.5**, `@ai-sdk/react` **4.0.201**, `@openrouter/ai-sdk-provider` **3.1.0** — không nâng. Next **16.5.1**, React **19.3.1**, Tailwind **4.3.3**, pnpm **9.15.9**, Node **>= 22**.
 - `packages/ui`: style `base-nova`, `@base-ui/react` `^1.9.0`, **không** tạo `tailwind.config.*`, **không** import/khai báo `@ui-sdk/*`.
 - `apps/web` import component qua subpath `@thaipham-coder/ui/components/<tên>` và `@thaipham-coder/ui/lib/utils`; **không** import từ root `@thaipham-coder/ui`.
 - Sau khi sinh component: sửa import `cn`, giữ self-reference, thêm dependency thật vào `packages/ui/package.json`, export trong `src/index.ts` theo alphabet với đuôi `.js`.
 - `motion` và `streamdown` chỉ vào `apps/web/package.json`; `packages/ui` không phụ thuộc hai package này.
 - Ngôn ngữ UI/test là tiếng Việt như hiện tại. Nhãn `aria-label="Lệnh"` và role form `"Console lệnh"` phải giữ nguyên để test cũ tiếp tục dùng được.
-- Mỗi task commit riêng. Trước khi commit: `git -C C:\Users\hongthai\portfolio status --short`. Làm việc trên branch mới từ `main` đang sạch.
+- Mỗi task commit riêng. Trước khi commit: `git -C C:\Users\admin\portfolio status --short`. Làm việc trên branch mới từ `main` đang sạch.
 - Mỗi task chạy đúng lệnh kiểm chứng ghi trong task đó; Task 6 chạy `pnpm turbo run lint typecheck test build` cho toàn monorepo.
 
 ## Review Focus
@@ -409,7 +409,7 @@ Expected: PASS tất cả task. Nếu lỗi CSS/Streamdown, quay lại Step 3 Ta
 
 - [ ] **Step 3: Kiểm tra tree và commit**
 
-Run: `git -C C:\Users\hongthai\portfolio status --short`
+Run: `git -C C:\Users\admin\portfolio status --short`
 Expected: sạch (không có file sinh ngoài ý muốn, đặc biệt `apps/web/AGENTS.md` do Next tạo lại — giữ nguyên nếu xuất hiện).
 
 ```powershell
@@ -421,10 +421,10 @@ git commit -m "docs: update agent console AI Elements design notes"
 
 ## Bàn giao cho phiên làm việc mới
 
-Kế hoạch này được triển khai ở một phiên mới, không phải phiên lập kế hoạch. Mở phiên với working directory `C:\Users\hongthai\portfolio\portfolio` (gốc monorepo), rồi gửi prompt sau:
+Kế hoạch này được triển khai ở một phiên mới, không phải phiên lập kế hoạch. Mở phiên với working directory `C:\Users\admin\portfolio\portfolio` (gốc monorepo), rồi gửi prompt sau:
 
 ```text
-Đọc kỹ C:\Users\hongthai\portfolio\docs\superpowers\specs\2026-12-14-agent-console-ai-elements-design.md và C:\Users\hongthai\portfolio\docs\superpowers\plans\2026-12-14-agent-console-ai-elements.md (đã được chủ dự án duyệt). Dùng superpowers:subagent-driven-development để triển khai từng task theo đúng thứ tự, bắt đầu Task 1. Trước khi viết code: đọc C:\Users\hongthai\portfolio\HANDOFF.md và apps/web/AGENTS.md, tạo branch feature/agent-console-ai-elements từ main (tree đang sạch). Mọi lệnh pnpm chạy từ C:\Users\hongthai\portfolio\portfolio; riêng lệnh shadcn add chạy từ apps/web. Commit riêng sau mỗi task. Không đụng cấu hình deploy/credentials, không nâng phiên bản ai/@ai-sdk/react/Next.
+Đọc kỹ C:\Users\admin\portfolio\docs\superpowers\specs\2026-12-14-agent-console-ai-elements-design.md và C:\Users\admin\portfolio\docs\superpowers\plans\2026-12-14-agent-console-ai-elements.md (đã được chủ dự án duyệt). Dùng superpowers:subagent-driven-development để triển khai từng task theo đúng thứ tự, bắt đầu Task 1. Trước khi viết code: đọc C:\Users\admin\portfolio\HANDOFF.md và apps/web/AGENTS.md, tạo branch feature/agent-console-ai-elements từ main (tree đang sạch). Mọi lệnh pnpm chạy từ C:\Users\admin\portfolio\portfolio; riêng lệnh shadcn add chạy từ apps/web. Commit riêng sau mỗi task. Không đụng cấu hình deploy/credentials, không nâng phiên bản ai/@ai-sdk/react/Next.
 ```
 
 Nếu chọn chạy native thay vì subagent-driven, thay cụm `superpowers:subagent-driven-development` bằng `superpowers:executing-plans` trong prompt trên. Trong cả hai trường hợp, phiên mới phải đọc cả spec lẫn plan — plan argues từ spec, không thay thế spec.
