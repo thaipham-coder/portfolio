@@ -26,10 +26,10 @@ function DialogRoot({
         data-slot="dialog"
         open={open}
         onOpenChange={(nextOpen, details) => {
-          if (openProp === undefined) {
+          onOpenChange?.(nextOpen, details)
+          if (openProp === undefined && !details.isCanceled) {
             setUncontrolledOpen(nextOpen)
           }
-          onOpenChange?.(nextOpen, details)
         }}
         {...props}
       />

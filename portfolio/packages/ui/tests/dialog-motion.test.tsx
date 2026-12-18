@@ -80,6 +80,20 @@ describe('Dialog với Motion', () => {
     expect(screen.getByRole('dialog', { name: 'Con' })).toBeTruthy();
   });
 
+  it('uncontrolled: details.cancel() trong onOpenChange chặn đóng', async () => {
+    render(
+      <Dialog defaultOpen onOpenChange={(_open, details) => details.cancel()}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Chặn đóng</DialogTitle>
+          <Dialog.Close>Đóng thử</Dialog.Close>
+        </DialogContent>
+      </Dialog>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng thử' }));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(content()).not.toBeNull();
+  });
+
   it('mở lại giữa lúc exit: content không bị gỡ oan', async () => {
     reduced.current = false;
     const { rerender } = render(dialog(true));
