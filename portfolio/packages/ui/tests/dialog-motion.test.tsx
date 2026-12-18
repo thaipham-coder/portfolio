@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitForElementToBeRemoved } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const reduced = vi.hoisted(() => ({ current: true }));
@@ -9,7 +9,7 @@ vi.mock('motion/react', async (importOriginal) => {
   return { ...actual, useReducedMotion: () => reduced.current };
 });
 
-import { Dialog, DialogContent, DialogTitle } from '../src';
+import { Dialog, DialogContent, DialogOverlay, DialogPortal, DialogTitle } from '../src';
 
 afterEach(() => {
   cleanup();
@@ -62,22 +62,26 @@ describe('Dialog với Motion', () => {
     await waitForElementToBeRemoved(content);
   });
 
-  it('nested: dialog con không làm mất dialog cha', () => {
+  it('nested: đóng dialog con không làm mất dialog cha', async () => {
     render(
       <Dialog open>
         <DialogContent aria-describedby={undefined}>
           <DialogTitle>Cha</DialogTitle>
-          <Dialog open>
+          <Dialog defaultOpen>
             <DialogContent aria-describedby={undefined}>
               <DialogTitle>Con</DialogTitle>
+              <Dialog.Close>Đóng con</Dialog.Close>
             </DialogContent>
           </Dialog>
         </DialogContent>
       </Dialog>,
     );
-    // Base UI aria-hidden dialog cha khi dialog con modal mở, nên kiểm tra DOM thay vì role.
     expect(document.querySelectorAll('[data-slot="dialog-content"]')).toHaveLength(2);
-    expect(screen.getByRole('dialog', { name: 'Con' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng con' }));
+    await waitFor(() =>
+      expect(document.querySelectorAll('[data-slot="dialog-content"]')).toHaveLength(1),
+    );
+    expect(screen.getByText('Cha')).toBeTruthy();
   });
 
   it('uncontrolled: details.cancel() trong onOpenChange chặn đóng', async () => {
@@ -97,10 +101,26 @@ describe('Dialog với Motion', () => {
   it('mở lại giữa lúc exit: content không bị gỡ oan', async () => {
     reduced.current = false;
     const { rerender } = render(dialog(true));
+    const node = content();
     rerender(dialog(false));
     rerender(dialog(true));
-    expect(content()).not.toBeNull();
+    expect(content()).toBe(node);
     rerender(dialog(false));
     await waitForElementToBeRemoved(content, { timeout: 3000 });
+  });
+
+  it('overlay standalone: chạy về closed khi dialog đóng', async () => {
+    const overlay = () =>
+      document.querySelector('[data-slot="dialog-overlay"]') as HTMLElement;
+    const tree = (open: boolean) => (
+      <Dialog open={open}>
+        <DialogPortal keepMounted>
+          <DialogOverlay />
+        </DialogPortal>
+      </Dialog>
+    );
+    const { rerender } = render(tree(true));
+    rerender(tree(false));
+    await waitFor(() => expect(overlay().style.opacity).toBe('0'));
   });
 });

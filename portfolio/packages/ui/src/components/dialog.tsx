@@ -53,6 +53,7 @@ function DialogOverlay({
   className,
   ...props
 }: DialogPrimitive.Backdrop.Props) {
+  const open = React.useContext(DialogOpenContext)
   const presets = useMotionPresets()
 
   return (
@@ -66,7 +67,7 @@ function DialogOverlay({
         <motion.div
           variants={presets.overlayVariants}
           initial="closed"
-          animate="open"
+          animate={open === false ? "closed" : "open"}
           exit="closed"
           transition={presets.overlayTransition}
         />

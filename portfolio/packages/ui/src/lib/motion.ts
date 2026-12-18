@@ -1,3 +1,5 @@
+"use client"
+
 import { useReducedMotion, type Transition, type Variants } from "motion/react"
 
 export const overlayVariants: Variants = {

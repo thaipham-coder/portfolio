@@ -28,4 +28,11 @@ describe('useMotionPresets', () => {
     expect(result.current.popupTransition).toEqual({ duration: 0 });
     expect(result.current.popupVariants.closed).toEqual({ opacity: 0 });
   });
+
+  it('trả về cùng reference giữa các render để Motion không restart animation', () => {
+    const { result, rerender } = renderHook(() => useMotionPresets());
+    const first = result.current;
+    rerender();
+    expect(result.current).toBe(first);
+  });
 });
