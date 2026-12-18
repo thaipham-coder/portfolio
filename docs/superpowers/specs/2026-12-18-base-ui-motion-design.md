@@ -1,6 +1,6 @@
 # Thiết kế: Motion cho Base UI primitives trong packages/ui
 
-Ngày: 2026-12-18 · Trạng thái: **chờ phê duyệt** · Hướng đã chọn: **A — pilot rồi rollout**
+Ngày: 2026-12-18 · Trạng thái: **đã triển khai pilot** · Hướng đã chọn: **A — pilot rồi rollout**
 
 ## 1. Bối cảnh và hiện trạng đã xác minh
 
