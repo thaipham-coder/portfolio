@@ -2,13 +2,39 @@
 
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { AnimatePresence, motion } from "motion/react"
 import { cn } from "@thaipham-coder/ui/lib/utils"
+import { useMotionPresets } from "@thaipham-coder/ui/lib/motion"
 
 import { Button } from "@thaipham-coder/ui/components/button"
 import { XIcon } from "lucide-react"
 
-function DialogRoot({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+const DialogOpenContext = React.createContext<boolean | null>(null)
+
+function DialogRoot({
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  ...props
+}: DialogPrimitive.Root.Props) {
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen)
+  const open = openProp ?? uncontrolledOpen
+
+  return (
+    <DialogOpenContext.Provider value={open}>
+      <DialogPrimitive.Root
+        data-slot="dialog"
+        open={open}
+        onOpenChange={(nextOpen, details) => {
+          onOpenChange?.(nextOpen, details)
+          if (openProp === undefined && !details.isCanceled) {
+            setUncontrolledOpen(nextOpen)
+          }
+        }}
+        {...props}
+      />
+    </DialogOpenContext.Provider>
+  )
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
@@ -27,13 +53,25 @@ function DialogOverlay({
   className,
   ...props
 }: DialogPrimitive.Backdrop.Props) {
+  const open = React.useContext(DialogOpenContext)
+  const presets = useMotionPresets()
+
   return (
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-black/10 supports-backdrop-filter:backdrop-blur-xs",
         className
       )}
+      render={
+        <motion.div
+          variants={presets.overlayVariants}
+          initial="closed"
+          animate={open === false ? "closed" : "open"}
+          exit="closed"
+          transition={presets.overlayTransition}
+        />
+      }
       {...props}
     />
   )
@@ -47,36 +85,53 @@ function DialogContent({
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
 }) {
+  const open = React.useContext(DialogOpenContext) ?? false
+  const presets = useMotionPresets()
+
   return (
-    <DialogPortal>
-      <DialogOverlay />
-      <DialogPrimitive.Popup
-        data-slot="dialog-content"
-        className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-          className
-        )}
-        {...props}
-      >
-        {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
+    <AnimatePresence>
+      {open && (
+        <DialogPortal keepMounted>
+          <DialogOverlay />
+          <DialogPrimitive.Popup
+            data-slot="dialog-content"
+            className={cn(
+              "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 outline-none sm:max-w-sm",
+              className
+            )}
             render={
-              <Button
-                variant="ghost"
-                className="absolute top-2 right-2"
-                size="icon-sm"
+              <motion.div
+                variants={presets.popupVariants}
+                initial="closed"
+                animate="open"
+                exit="closed"
+                transition={presets.popupTransition}
+                style={{ x: "-50%", y: "-50%" }}
               />
             }
+            {...props}
           >
-            <XIcon
-            />
-            <span className="sr-only">Đóng</span>
-          </DialogPrimitive.Close>
-        )}
-      </DialogPrimitive.Popup>
-    </DialogPortal>
+            {children}
+            {showCloseButton && (
+              <DialogPrimitive.Close
+                data-slot="dialog-close"
+                render={
+                  <Button
+                    variant="ghost"
+                    className="absolute top-2 right-2"
+                    size="icon-sm"
+                  />
+                }
+              >
+                <XIcon
+                />
+                <span className="sr-only">Đóng</span>
+              </DialogPrimitive.Close>
+            )}
+          </DialogPrimitive.Popup>
+        </DialogPortal>
+      )}
+    </AnimatePresence>
   )
 }
 
