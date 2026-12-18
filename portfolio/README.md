@@ -34,7 +34,6 @@ portfolio/                     # gốc monorepo (mọi lệnh pnpm chạy tại 
 │   ├── ui/                    # component + theme + CLI demo (shadcn/Base UI)
 │   ├── blog/                  # types, Notion client, sync, CLI init
 │   └── scheduling/            # slots/timezone, Cal.com client, .ics, CLI demo
-├── content/blog/              # JSON do sync từ Notion sinh ra (commit vào repo)
 ├── config/packages.json       # scope + tên 3 package (nguồn chân lý)
 ├── scripts/upload-r2.ts       # upload asset lên Cloudflare R2
 └── docs/branch-protection.md
@@ -71,15 +70,15 @@ Copy `portfolio/.env.example` thành `apps/web/.env.local` (web app tự nạp) 
 
 | Biến | Dùng ở đâu |
 |---|---|
-| `NOTION_TOKEN`, `NOTION_DATABASE_ID` | Sync blog (`packages/blog`), workflow `sync-blog.yml` |
+| `NOTION_TOKEN`, `NOTION_DATABASE_ID` | `scripts/sync-blog-r2.ts`, workflow `sync-blog.yml` |
 | `CALCOM_API_KEY`, `CALCOM_EVENT_TYPE_ID` | `/api/availability`, `/api/book` (Cal.com) |
-| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | `scripts/upload-r2.ts` |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | `scripts/upload-r2.ts`, `scripts/sync-blog-r2.ts` |
 | `REVALIDATE_SECRET` | `POST /api/revalidate` (ISR on demand) |
 | `VERCEL_TOKEN` | Deploy workflow (Vercel CLI) |
 
 ## Blog, asset & đặt lịch
 
-- **Blog (Notion):** Notion database là nguồn chân lý. Sync thủ công từ gốc monorepo: `node --env-file=.env packages/blog/bin/sync.ts` sinh `content/blog/*.json` (hoặc `pnpm --filter @thaipham-coder/blog sync` nếu đã export biến môi trường). Workflow `sync-blog.yml` chạy mỗi 30 phút và mở PR với nội dung đã sync. App đọc JSON lúc build, cache `hours` (`cacheComponents`), có thể làm mới on-demand qua `POST /api/revalidate` (header `x-revalidate-secret`).
+- **Blog (Notion → R2):** Notion database là nguồn chân lý. Workflow `sync-blog.yml` chạy mỗi 30 phút: `node scripts/sync-blog-r2.ts` lấy các bài Published (kèm block) từ Notion, mirror ảnh lên Cloudflare R2 và publish `blog/posts.json`, rồi gọi `POST /api/revalidate` (header `x-revalidate-secret`). Web đọc `blog/posts.json` từ CDN lúc runtime qua Vercel Runtime Cache (`use cache: remote`) — nội dung blog không còn commit vào repo. Chạy tay từ gốc monorepo: `node --env-file=.env scripts/sync-blog-r2.ts`.
 - **Asset (Cloudflare R2):** `node --env-file=.env scripts/upload-r2.ts <slug> <file>` upload lên bucket `phamhongthai-assets`, phục vụ công khai qua `https://cdn.phamhongthai.cv` (đã cấu hình trong `apps/web/next.config.ts`).
 - **Đặt lịch (Cal.com):** `/book` gọi `/api/availability` và `/api/book`; Cal.com là nguồn chân lý cho slot trống và xử lý booking thật, sau đó trả file `.ics`.
 
@@ -91,7 +90,7 @@ Luồng deploy chuẩn (chỉ chạy sau khi CI xanh):
 2. CI thành công → workflow **Deploy** (`deploy.yml`) chạy qua `workflow_run` với điều kiện `conclusion == 'success'` và `event == 'push'` → `npx vercel deploy --prod --cwd apps/web`.
 3. Deploy cần GitHub **Variables** `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` và **Secret** `VERCEL_TOKEN`.
 4. Vercel Git auto-deploy production **đã tắt**: Settings → Build and Deployment → Ignored Build Step = **Don’t build anything** (CLI deploy trong `deploy.yml` không bị ảnh hưởng).
-5. `sync-blog.yml`: cron 30 phút + chạy tay → PR nội dung blog.
+5. `sync-blog.yml`: cron 30 phút + chạy tay → publish `blog/posts.json` + ảnh lên R2 → gọi `/api/revalidate`.
 6. `release.yml`: tag `v*` → publish 3 package lên **GitHub Packages** (`packages: write`, `NODE_AUTH_TOKEN: GITHUB_TOKEN`, `publishConfig.registry`). **Đã kích hoạt** — tag `v0.1.0` đã publish.
 
 - **DNS vẫn ở Cloudflare** cho `phamhongthai.cv` (nameserver Cloudflare); không chuyển nameserver sang Vercel. Vercel chỉ nhận domain qua bản ghi DNS.
