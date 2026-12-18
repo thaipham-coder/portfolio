@@ -102,7 +102,7 @@ Database Notion `Blogs` là nơi soạn: **mỗi hàng = một bài**, các cộ
 | `Excerpt` | rich_text | Mô tả ngắn |
 | `Cover` | url hoặc files | Ảnh bìa; orchestrator mirror sang R2 |
 
-**Nội dung bài nằm ở thân page (Notion blocks), không phải một cột.** Hiện `mapPageToPost()` gán `blocks: []` — bài mới từ Notion sẽ chỉ có tiêu đề/excerpt, **không có nội dung** (file `hello-world.json` hiện có blocks là do seed tay). Đây là lỗi phải sửa trong đợt này: `fetchPublishedPosts()` nhận option `includeBlocks` (workflow truyền `true`), dùng `page.id` để gọi `GET /v1/blocks/{id}/children` có phân trang, chuyển block có `rich_text` thành `{ type: <block.type>, text: <plain_text> }` — khớp `postBlockText()` ở `apps/web/src/lib/post-blocks.ts`. `Post` type không đổi. Block không có text (divider, image…) được bỏ qua.
+**Nội dung bài nằm ở thân page (Notion blocks), không phải một cột.** Hiện `mapPageToPost()` gán `blocks: []` — bài mới từ Notion sẽ chỉ có tiêu đề/excerpt, **không có nội dung** (file `hello-world.json` hiện có blocks là do seed tay). Đây là lỗi phải sửa trong đợt này: `fetchPublishedPosts()` nhận option `includeBlocks` (workflow truyền `true`), dùng `page.id` để gọi `GET /v1/blocks/{id}/children` có phân trang, chuyển block có `rich_text` thành `{ type: <block.type>, text: <plain_text> }` — khớp `postBlockText()` ở `apps/web/src/lib/post-blocks.ts`; riêng block `image` thành `{ type: 'image', src, alt: <caption> }` để bài có ảnh trong thân (xem mẫu §11). `Post` type không đổi. Block không có text/ảnh (divider, video…) được bỏ qua.
 
 Thiếu `Title`/`Slug` → bỏ bài đó và log cảnh báo, không làm hỏng `posts.json`. Với luồng mới, người dùng chỉ cần **tạo một hàng mới**, điền property, viết nội dung trong page và set `Status = Published`; không sửa code, không deploy.
 
@@ -113,7 +113,7 @@ Thiếu `Title`/`Slug` → bỏ bài đó và log cảnh báo, không làm hỏn
 - `packages/blog`: giữ `fetchPublishedPosts()` và `sanitizeSlug()`; thêm hàm `serializePosts()` trả chuỗi JSON (dùng chung cho file và test). Giữ `writePosts()` nếu vẫn có chỗ dùng; nếu không còn, xoá kèm test theo nguyên tắc không dead code.
 - `scripts/upload-r2.ts`: mở rộng `buildR2Key()` để nhận các key cố định nằm trong `blog/` (`blog/posts.json`, `blog/<slug>/cover.<ext>`), vẫn chặn path traversal (`sanitizeSlug`, `basename`). Helper upload nhận thêm `Cache-Control` theo từng object. Cập nhật `upload-r2.test.ts`.
 - **Cache-Control trên R2 (call của mình):** `posts.json` upload với `Cache-Control: no-cache` để Cloudflare revalidate mỗi lần đọc (kiểm tra thực tế object hiện tại trả `cf-cache-status: DYNAMIC`); ảnh bìa upload với `Cache-Control: public, max-age=300` để vẫn có giới hạn cũ khi bị ghi đè. Không cần purge Cloudflare; `revalidateTag('posts')` chỉ lo cache của Next.
-- Ảnh bìa: đọc từ property `Cover` của Notion (`notion.ts:readCover` hỗ trợ `url` lẫn `files`). Mọi URL `https://` **không** phải của `cdn.phamhongthai.cv` (file Notion lẫn external như Unsplash) đều được tải và mirror vào `blog/<slug>/cover.<ext>`, rồi `coverR2Url = https://cdn.phamhongthai.cv/blog/<slug>/cover.<ext>`; URL đã thuộc CDN này thì giữ nguyên. Từ chối URL không phải https hoặc ảnh quá lớn (ngưỡng cụ thể để builder chọn, đề xuất 10 MB). Nếu tải/upload lỗi → log cảnh báo, để `coverR2Url = null` nhưng **vẫn phát hành bài**; cron sau thử lại (upload idempotent).
+- Ảnh bìa: đọc từ property `Cover` của Notion (`notion.ts:readCover` hỗ trợ `url` lẫn `files`). Mọi URL `https://` **không** phải của `cdn.phamhongthai.cv` (file Notion lẫn external như Unsplash) đều được tải và mirror vào `blog/<slug>/cover.<ext>`, rồi `coverR2Url = https://cdn.phamhongthai.cv/blog/<slug>/cover.<ext>`; URL đã thuộc CDN này thì giữ nguyên. Từ chối URL không phải https hoặc ảnh quá lớn (ngưỡng cụ thể để builder chọn, đề xuất 10 MB). Nếu tải/upload lỗi → log cảnh báo, để `coverR2Url = null` nhưng **vẫn phát hành bài**; cron sau thử lại (upload idempotent). Ảnh trong thân bài (block `image`) đi theo cùng cơ chế: orchestrator tải `src`, upload vào `blog/<slug>/<filename>.<ext>` và ghi đè `src` thành URL CDN; rules https/kích thước/lỗi giữ nguyên như ảnh bìa.
 - Workflow `sync-blog.yml`: bỏ bước `peter-evans/create-pull-request` và `add-paths`; thay bằng bước chạy orchestrator upload R2 (dùng secrets sẵn có). Sau upload, gọi `POST ${SITE_URL}/api/revalidate` với header `x-revalidate-secret: ${{ secrets.REVALIDATE_SECRET }}`. `SITE_URL` mặc định `https://www.phamhongthai.cv`, có thể override bằng GitHub Variable `vars.SITE_URL` (call của mình — không bắt buộc tạo biến mới); nếu thiếu secret thì log cảnh báo và vẫn hoàn tất sync (cache ngắn là fallback).
 - `content/blog/*.json` bị xoá khỏi repo; fixture test nếu cần thì chuyển vào thư mục fixture của test. Không tạo file nội dung mới trong repo từ workflow.
 
@@ -127,6 +127,7 @@ Thiếu `Title`/`Slug` → bỏ bài đó và log cảnh báo, không làm hỏn
 ### 6.4 Giao diện Blog
 
 - `components/presentational/post-list.tsx`: khi `post.coverR2Url` có giá trị, render ảnh bìa bằng `<img>` thường (đã có tiền lệ dùng `<img>` trong `sample/page/education.tsx`), `loading="lazy"`, `alt` tiếng Việt có tên bài, CSS `aspect-video object-cover rounded-xl`; khi `null` thì không render khung ảnh (không placeholder/gãy ảnh). Phần chữ (tiêu đề, ngày, excerpt, tags, blocks mở rộng) giữ nguyên.
+- Ảnh trong thân bài: bổ sung `postBlockImage(block)` ở `apps/web/src/lib/post-blocks.ts` trả `{ src, alt } | null`; `PostList` khi gặp block dạng `image` render `<img>` (lazy, `alt` từ caption, class tương tự ảnh bìa). `postBlockText()` vẫn trả caption cho consumer cũ (agent/llms.txt), không phá vỡ hành vi hiện tại.
 - Không dùng `next/image` ở đợt này (repo hiện không import nó); `remotePatterns` trong `next.config.ts` giữ nguyên để dùng sau.
 
 ### 6.5 Test, dọn dẹp và tài liệu
@@ -164,3 +165,56 @@ Sau khi chủ site phê duyệt thiết kế này, bước tiếp theo là plan 
 - Next 16.5.1 (docs cài đặt trong `apps/web/node_modules/next/dist/docs/`): `app/getting-started/caching.md` (mục “Where cached content is stored”), `app/api-reference/directives/use-cache-remote.md` (mục “Persistence across deploys”), `app/api-reference/functions/cacheLife.md` (bảng preset + “Prerendering behavior”), `app/api-reference/functions/revalidateTag.md` (chữ ký 2 tham số, `expire: 0`), `app/api-reference/config/next-config-js/cacheHandlers.md` (distributed tags).
 - Vercel: [Runtime Cache](https://vercel.com/docs/runtime-cache) — bảng “Next.js 16 and above”, `use cache: remote`, điều kiện sống qua deploy (Next 16.5 + Turbopack + env đọc theo tên), Runtime Cache và ISR là hai lớp riêng, giới hạn purge; [Data Cache](https://vercel.com/docs/runtime-cache/data-cache) — revalidation lan tới mọi region trong ~300 ms, đang gộp vào Runtime Cache; [CDN Cache](https://vercel.com/docs/caching/cdn-cache).
 - Kết luận áp dụng: dùng `'use cache: remote'` + `cacheTag` + `cacheLife` tùy biến, `revalidateTag('posts', { expire: 0 })` kèm `revalidatePath`, không custom cache handler, không dùng `fetch`/`next.revalidate` kiểu cũ.
+
+## 11. Mẫu bài “Hello World” hoàn chỉnh (fixture + nghiệm thu)
+
+Mẫu này mô tả một bài đầy đủ: property trên Notion + thân page có chữ và ảnh. Plan sẽ dùng nó làm fixture test và mẫu nghiệm thu tay. **Chưa ghi vào Notion** — chỉ là nội dung mẫu để duyệt.
+
+### 11.1 Property của hàng trong database `Blogs`
+
+| Property | Giá trị mẫu |
+|---|---|
+| `Title` | `Xin chào thế giới` |
+| `Slug` | `hello-world` |
+| `Status` | `Published` |
+| `Tags` | `blog`, `gioi-thieu`, `nextjs` |
+| `PublishedAt` | `2026-12-18` |
+| `Excerpt` | `Bài mở đầu của blog: cách mình viết trên Notion và phát hành lên web mà không cần deploy lại.` |
+| `Cover` | `https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=80` (sẽ được mirror sang `blog/hello-world/cover.jpg`) |
+
+### 11.2 Thân page (Notion blocks)
+
+1. `heading_2`: **Chào mừng bạn đến với blog**
+2. `paragraph`: `Đây là bài đầu tiên. Mình viết trực tiếp trên Notion; hệ thống sẽ đồng bộ nội dung và ảnh xuống website trong vài phút.`
+3. `quote`: `Không sửa code, không tạo PR, không deploy lại — đó là tiêu chí của luồng blog mới.`
+4. `image`: src ảnh Unsplash ở trên, caption `Minh hoạ: bàn làm việc với code — ảnh trong thân bài cũng được đưa lên CDN.`
+5. `heading_2`: **Bài đi qua những bước nào?**
+6. `bulleted_list_item`: "Notion → fetchPublishedPosts() (kể cả blocks)."
+7. `bulleted_list_item`: "Orchestrator mirror ảnh lên R2, ghi blog/posts.json."
+8. `bulleted_list_item`: "Web fetch CDN, cache bằng use cache: remote; revalidateTag làm mới sau mỗi sync."
+9. `paragraph`: `Bạn đọc đến đây là luồng đã chạy xong. Hẹn gặp ở bài sau.`
+
+### 11.3 Kết quả `blog/posts.json` sau sync (rút gọn)
+
+```json
+{
+  "slug": "hello-world",
+  "title": "Xin chào thế giới",
+  "status": "Published",
+  "tags": ["blog", "gioi-thieu", "nextjs"],
+  "publishedAt": "2026-12-18T00:00:00.000Z",
+  "excerpt": "Bài mở đầu của blog: cách mình viết trên Notion và phát hành lên web mà không cần deploy lại.",
+  "coverR2Url": "https://cdn.phamhongthai.cv/blog/hello-world/cover.jpg",
+  "blocks": [
+    { "type": "heading_2", "text": "Chào mừng bạn đến với blog" },
+    { "type": "paragraph", "text": "Đây là bài đầu tiên..." },
+    { "type": "quote", "text": "Không sửa code, không tạo PR..." },
+    { "type": "image", "src": "https://cdn.phamhongthai.cv/blog/hello-world/hello-world-1.jpg", "alt": "Minh hoạ: bàn làm việc với code" },
+    { "type": "heading_2", "text": "Bài đi qua những bước nào?" },
+    { "type": "bulleted_list_item", "text": "Notion → fetchPublishedPosts() (kể cả blocks)." },
+    { "type": "paragraph", "text": "Hẹn gặp ở bài sau." }
+  ]
+}
+```
+
+Ghi chú: `src` của ảnh trong `blocks` và `coverR2Url` đều đã là URL CDN; `postBlockText()` vẫn đọc được `text` của mọi block, `postBlockImage()` chỉ xử lý block `image`. Mẫu này là cơ sở để test serializer, mirror ảnh và render bài.
