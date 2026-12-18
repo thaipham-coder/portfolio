@@ -151,7 +151,7 @@ export function SampleAgentConsole() {
                 ) : null}
               </MessageScrollerContent>
             </MessageScrollerViewport>
-            <MessageScrollerButton direction="end" aria-label="Cuộn xuống dưới cùng" />
+            <MessageScrollerButton direction="end" aria-label="Cuộn xuống dưới cùng" className="z-20" />
           </MessageScroller>
         </MessageScrollerProvider>
       </div>
