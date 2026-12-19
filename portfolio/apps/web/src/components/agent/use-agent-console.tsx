@@ -19,7 +19,7 @@ import type { Post } from '@thaipham-coder/blog';
 import { parseConsoleCommand, type ConsoleCommand } from '@/agent/console-parser';
 import { fetchSlots, runReadTool } from '@/agent/model/read-tools';
 import type { Profile } from '@/data/profile';
-import type { ChatLike, ChatMessageLike, ThreadItem } from './types';
+import type { ChatLike, ChatMessageLike, ChatRequestOptionsLike, ThreadItem } from './types';
 
 /** One tool call the model asked the client to run. */
 type ToolCallLike = {
@@ -81,11 +81,14 @@ async function handleReadToolCall({
   profile,
   posts,
   addToolOutput,
+  requestOptions,
 }: {
   toolCall: ToolCallLike;
   profile: Profile;
   posts: Post[];
   addToolOutput: ChatLike['addToolOutput'];
+  /** Forwarded to the AI SDK's automatic follow-up request. */
+  requestOptions?: ChatRequestOptionsLike;
 }): Promise<void> {
   let output: Awaited<ReturnType<typeof runReadTool>>;
 
@@ -101,6 +104,7 @@ async function handleReadToolCall({
       toolCallId: toolCall.toolCallId,
       state: 'output-error',
       errorText: error instanceof Error ? error.message : String(error),
+      ...(requestOptions ? { options: requestOptions } : {}),
     });
     return;
   }
@@ -111,6 +115,7 @@ async function handleReadToolCall({
       toolCallId: toolCall.toolCallId,
       state: 'output-error',
       errorText: output.message,
+      ...(requestOptions ? { options: requestOptions } : {}),
     });
     return;
   }
@@ -119,6 +124,7 @@ async function handleReadToolCall({
     tool: toolCall.toolName,
     toolCallId: toolCall.toolCallId,
     output,
+    ...(requestOptions ? { options: requestOptions } : {}),
   });
 }
 
@@ -288,6 +294,7 @@ export function AgentConsoleProvider({
         profile,
         posts,
         addToolOutput: addToolOutput.current,
+        requestOptions: activeId ? { body: { chatId: activeId } } : undefined,
       });
     },
     sendAutomaticallyWhen: ({ messages }) => {
