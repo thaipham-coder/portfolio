@@ -125,4 +125,43 @@ describe('POST /api/agent-chat', () => {
       spy.mockRestore();
     }
   });
+
+  it('tags streamText with functionId and no runtime context by default', async () => {
+    captured.configured = true;
+    try {
+      await POST(request());
+    } finally {
+      captured.configured = false;
+    }
+    const telemetry = captured.streamTextOptions?.telemetry as Record<string, unknown>;
+    expect(telemetry.functionId).toBe('agent-chat');
+    expect(captured.streamTextOptions?.runtimeContext).toBeUndefined();
+    expect(telemetry.includeRuntimeContext).toBeUndefined();
+  });
+
+  it('passes a valid chatId as filtered runtime context', async () => {
+    captured.configured = true;
+    try {
+      await POST(request({ messages: [], chatId: 'chat-123' }));
+    } finally {
+      captured.configured = false;
+    }
+    expect(captured.streamTextOptions?.runtimeContext).toEqual({ chatId: 'chat-123' });
+    const telemetry = captured.streamTextOptions?.telemetry as Record<string, unknown>;
+    expect(telemetry.includeRuntimeContext).toEqual({ chatId: true });
+  });
+
+  it('ignores an invalid chatId without failing the request', async () => {
+    captured.configured = true;
+    try {
+      const longId = 'x'.repeat(129);
+      for (const chatId of [42, '', longId, { nested: true }]) {
+        const response = await POST(request({ messages: [], chatId }));
+        expect(response.status).toBe(200);
+        expect(captured.streamTextOptions?.runtimeContext).toBeUndefined();
+      }
+    } finally {
+      captured.configured = false;
+    }
+  });
 });
