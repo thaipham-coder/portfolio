@@ -14,6 +14,7 @@ export const maxDuration = 60;
 
 interface AgentChatBody {
   messages?: unknown;
+  chatId?: unknown;
 }
 
 /**
@@ -33,6 +34,15 @@ function isSameOrigin(request: Request): boolean {
 }
 
 const ORPHAN_TOOL_CALL_TEXT = 'Đã bỏ qua thao tác không có kết quả.';
+
+/** Chat id do client gửi (dùng làm Langfuse session); rác thì bỏ qua. */
+const MAX_CHAT_ID_LENGTH = 128;
+
+function readChatId(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  if (value.length === 0 || value.length > MAX_CHAT_ID_LENGTH) return undefined;
+  return value;
+}
 
 /**
  * Stale history (an old session, an aborted run) can carry a tool call with no
@@ -126,12 +136,19 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Messages không hợp lệ' }, { status: 400 });
   }
 
+  const chatId = readChatId(body.chatId);
+
   const result = streamText({
     model,
     tools: agentTools,
     system: buildSystemPrompt(),
     messages: sanitizeMessages(messages),
     abortSignal: request.signal,
+    runtimeContext: chatId ? { chatId } : undefined,
+    telemetry: {
+      functionId: 'agent-chat',
+      ...(chatId ? { includeRuntimeContext: { chatId: true } } : {}),
+    },
     onError: ({ error }) => {
       // The SDK ignores this return value; the UI stream's onError below is
       // what the client displays. Log here so the server keeps the cause.

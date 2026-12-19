@@ -24,6 +24,11 @@ export type ChatMessageLike = {
   parts: readonly ChatPartLike[];
 };
 
+/** Per-request JSON body forwarded by the AI SDK transport. */
+export type ChatRequestOptionsLike = {
+  body?: Record<string, unknown>;
+};
+
 /**
  * The slice of `useChat` the console uses. Tests pass a fake; the real hook
  * result satisfies it in the browser. The `addToolOutput` union mirrors what
@@ -31,11 +36,22 @@ export type ChatMessageLike = {
  */
 export type ChatLike = {
   messages: readonly ChatMessageLike[];
-  sendMessage(message: { text: string }): Promise<void> | void;
+  sendMessage(message: { text: string }, options?: ChatRequestOptionsLike): Promise<void> | void;
   addToolOutput(
     options:
-      | { tool: string; toolCallId: string; output: unknown }
-      | { tool: string; toolCallId: string; state: 'output-error'; errorText: string },
+      | {
+          tool: string;
+          toolCallId: string;
+          output: unknown;
+          options?: ChatRequestOptionsLike;
+        }
+      | {
+          tool: string;
+          toolCallId: string;
+          state: 'output-error';
+          errorText: string;
+          options?: ChatRequestOptionsLike;
+        },
   ): void | PromiseLike<void>;
   setMessages(messages: ChatMessageLike[]): void;
   status: string;
