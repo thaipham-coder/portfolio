@@ -344,10 +344,11 @@ export function AgentConsoleProvider({
   const focusPrompt = useCallback(() => setFocusToken((token) => token + 1), []);
 
   /** Opens a session on the first model message; later messages keep its title. */
-  function ensureSession(title: string) {
+  function ensureSession(title: string): string {
     const id = crypto.randomUUID();
     setSessions((current) => [{ id, title, messages, thread }, ...current]);
     setActiveId(id);
+    return id;
   }
 
   function newChat() {
@@ -415,8 +416,8 @@ export function AgentConsoleProvider({
 
     // Slash lines stay local commands; anything else is a message to the model.
     if (raw && !raw.startsWith('/')) {
-      if (!activeId) ensureSession(raw.slice(0, 42));
-      void activeChat.sendMessage({ text: raw });
+      const chatId = activeId ?? ensureSession(raw.slice(0, 42));
+      void activeChat.sendMessage({ text: raw }, { body: { chatId } });
       return;
     }
 

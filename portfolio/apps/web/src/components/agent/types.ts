@@ -31,7 +31,10 @@ export type ChatMessageLike = {
  */
 export type ChatLike = {
   messages: readonly ChatMessageLike[];
-  sendMessage(message: { text: string }): Promise<void> | void;
+  sendMessage(
+    message: { text: string },
+    options?: { body?: Record<string, unknown> },
+  ): Promise<void> | void;
   addToolOutput(
     options:
       | { tool: string; toolCallId: string; output: unknown }
